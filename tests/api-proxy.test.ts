@@ -1,0 +1,190 @@
+// @vitest-environment node
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { proxyAuth } from "@/lib/server/api-proxy";
+import { getSessionCookie } from "@/lib/server/api";
+
+beforeEach(() => {
+  vi.stubEnv("API_BASE_URL", "http://localhost:8000");
+  vi.stubEnv("SESSION_COOKIE_NAME", "SESSION");
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+test("forwards cookies, body and CSRF while excluding untrusted forwarding headers", async () => {
+  const cookies = [
+    "SESSION=rotated; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800",
+    "other=value; Expires=Wed, 21 Oct 2030 07:28:00 GMT; Path=/",
+  ];
+  const upstream = new Headers({
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  cookies.forEach((cookie) => upstream.append("Set-Cookie", cookie));
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(
+      new Response('{"ok":true}', { status: 200, headers: upstream }),
+    );
+  vi.stubGlobal("fetch", fetch);
+  const result = await proxyAuth(
+    new Request("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: {
+        cookie: "SESSION=before; unrelated=secret",
+        "X-CSRF-TOKEN": "masked",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Forwarded-Host": "attacker.example",
+        Forwarded: "host=attacker.example",
+        Authorization: "Bearer unrelated-token",
+      },
+      body: "email=A%40example.com&password=p%26w",
+    }),
+    "/auth/login",
+  );
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe("http://localhost:8000/auth/login");
+  expect(options.headers.get("cookie")).toBe("SESSION=before");
+  expect(options.headers.get("X-CSRF-TOKEN")).toBe("masked");
+  expect(options.headers.has("X-Forwarded-Host")).toBe(false);
+  expect(options.headers.has("Forwarded")).toBe(false);
+  expect(options.headers.has("Authorization")).toBe(false);
+  expect(options.body).toBe("email=A%40example.com&password=p%26w");
+  expect(options.cache).toBe("no-store");
+  expect(options.redirect).toBe("manual");
+  expect(result.headers.getSetCookie()).toEqual(cookies);
+  expect(result.headers.get("cache-control")).toBe("no-store");
+  expect(await result.json()).toEqual({ ok: true });
+});
+
+test("preserves logout deletion and 204 without a response body", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(null, {
+          status: 204,
+          headers: { "Set-Cookie": "SESSION=; Path=/; Max-Age=0" },
+        }),
+      ),
+  );
+  const result = await proxyAuth(
+    new Request("http://localhost:3000/api/auth/logout", { method: "POST" }),
+    "/auth/logout",
+  );
+  expect(result.status).toBe(204);
+  expect(await result.text()).toBe("");
+  expect(result.headers.getSetCookie()).toEqual([
+    "SESSION=; Path=/; Max-Age=0",
+  ]);
+});
+
+test("preserves API errors and never caches them", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        Response.json(
+          { code: "INVALID_CREDENTIALS", message: "Sign-in failed" },
+          { status: 401 },
+        ),
+      ),
+  );
+  const result = await proxyAuth(
+    new Request("http://localhost:3000/api/auth/login", { method: "POST" }),
+    "/auth/login",
+  );
+  expect(result.status).toBe(401);
+  expect(await result.json()).toMatchObject({ code: "INVALID_CREDENTIALS" });
+  expect(result.headers.get("cache-control")).toBe("no-store");
+});
+
+test("returns a safe error without leaking upstream connection details", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockRejectedValue(new Error("private host details")),
+  );
+  const result = await proxyAuth(
+    new Request("http://localhost:3000/api/auth/me"),
+    "/auth/me",
+  );
+  expect(result.status).toBe(504);
+  expect(await result.text()).not.toContain("private host details");
+});
+
+test("supports the configured session cookie name", () => {
+  vi.stubEnv("SESSION_COOKIE_NAME", "CUSTOM_SESSION");
+  expect(getSessionCookie("SESSION=old; CUSTOM_SESSION=right; other=ignore")).toBe(
+    "CUSTOM_SESSION=right",
+  );
+});
+
+test.each(["TimeoutError", "AbortError"])(
+  "returns an uncached gateway timeout for %s",
+  async (name) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new DOMException("private upstream detail", name)),
+    );
+    const result = await proxyAuth(
+      new Request("http://localhost:3000/api/auth/me"),
+      "/auth/me",
+    );
+    expect(result.status).toBe(504);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toEqual({
+      code: "API_UNAVAILABLE",
+      message: "The sign-in service is temporarily unavailable.",
+    });
+  },
+);
+
+test.each([204, 205, 304])("preserves bodyless HTTP %s responses", async (status) => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status })));
+  const result = await proxyAuth(
+    new Request("http://localhost:3000/api/auth/me"),
+    "/auth/me",
+  );
+  expect(result.status).toBe(status);
+  expect(result.body).toBeNull();
+});
+
+test("forwards HEAD without reading or returning the upstream body", async () => {
+  const upstream = new Response("not a HEAD response body");
+  const fetch = vi.fn().mockResolvedValue(upstream);
+  vi.stubGlobal("fetch", fetch);
+  const result = await proxyAuth(
+    new Request("http://localhost:3000/api/auth/me", { method: "HEAD" }),
+    "/auth/me",
+  );
+  expect(fetch.mock.calls[0][1]).toMatchObject({ method: "HEAD", body: undefined });
+  expect(result.status).toBe(200);
+  expect(result.body).toBeNull();
+  expect(upstream.bodyUsed).toBe(false);
+});
+
+test.each([
+  "not a URL",
+  "ftp://localhost",
+  "https://user:password@api.example",
+  "https://api.example/nested",
+])("rejects invalid API configuration %s before sending a request", async (origin) => {
+  vi.stubEnv("API_BASE_URL", origin);
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const result = await proxyAuth(
+    new Request("http://localhost:3000/api/auth/me"),
+    "/auth/me",
+  );
+  expect(fetch).not.toHaveBeenCalled();
+  expect(result.status).toBe(504);
+  expect(await result.json()).toEqual({
+    code: "API_UNAVAILABLE",
+    message: "The sign-in service is temporarily unavailable.",
+  });
+});
