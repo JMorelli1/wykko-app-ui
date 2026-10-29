@@ -83,6 +83,7 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
     return () => {
       active = false;
       unsubscribe();
+      setTimeout(() => setNotice(undefined), 5000);
     };
   }, [client]);
 

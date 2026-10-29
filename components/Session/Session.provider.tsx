@@ -115,16 +115,19 @@ export function SessionProvider({
     const requestId = ++latestRequestId.current;
     setBusy(true);
     setNotice(undefined);
+    let isRedirecting = false;
     try {
       await client.logout();
       announceSessionChange();
       if (!isMounted.current || requestId !== latestRequestId.current) return;
       setStatus("checking");
+      isRedirecting = true;
       window.location.replace("/login?reason=signed-out");
     } catch (error) {
       if (!isMounted.current || requestId !== latestRequestId.current) return;
       if (error instanceof AuthError && error.code === "UNAUTHENTICATED") {
         setStatus("checking");
+        isRedirecting = true;
         window.location.replace("/login?reason=expired");
       } else {
         // A rejected sign-out leaves the session intact and lets the user retry.
@@ -132,9 +135,12 @@ export function SessionProvider({
         setStatus("ready");
       }
     } finally {
-      logoutInProgress.current = false;
-      if (isMounted.current && requestId === latestRequestId.current) {
-        setBusy(false);
+      // Keep checks paused until navigation finishes so they cannot replace the redirect reason.
+      if (!isRedirecting) {
+        logoutInProgress.current = false;
+        if (isMounted.current && requestId === latestRequestId.current) {
+          setBusy(false);
+        }
       }
     }
   }

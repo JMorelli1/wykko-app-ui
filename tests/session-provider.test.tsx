@@ -85,6 +85,8 @@ test("an in-flight session check cannot replace logout state or its failure feed
   await act(async () => logout.reject(new AuthError("FORBIDDEN")));
   expect(screen.getByRole("alert")).toHaveTextContent("Access denied.");
   expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+  fireEvent.focus(window);
+  await waitFor(() => expect(client.me).toHaveBeenCalledTimes(3));
 });
 
 test("session recovery replaces protected content and restores it after retry", async () => {
@@ -100,6 +102,44 @@ test("session recovery replaces protected content and restores it after retry", 
   await act(async () => retry.resolve(account));
   expect(screen.getByRole("heading", { name: "Administrator" })).toBeVisible();
 });
+
+test.each(["signed-out", "expired"] as const)(
+  "session events cannot replace the %s redirect while logout navigation is pending",
+  async (reason) => {
+    const replace = vi.fn();
+    vi.stubGlobal(
+      "window",
+      new Proxy(window, {
+        get(target, property) {
+          if (property === "location") return { replace };
+          return Reflect.get(target, property);
+        },
+      }),
+    );
+    await renderSession();
+    if (reason === "signed-out") {
+      client.logout.mockResolvedValueOnce(undefined);
+    } else {
+      client.logout.mockRejectedValueOnce(new AuthError("UNAUTHENTICATED"));
+    }
+    client.me.mockRejectedValue(new AuthError("UNAUTHENTICATED"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(`/login?reason=${reason}`),
+    );
+
+    // Navigation is asynchronous: the old page can still receive browser events.
+    await act(async () => {
+      fireEvent.focus(window);
+      fireEvent(document, new Event("visibilitychange"));
+      fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+
+    expect(replace.mock.calls).toEqual([[`/login?reason=${reason}`]]);
+    expect(client.me).toHaveBeenCalledTimes(1);
+  },
+);
 
 test("unmount removes event subscriptions and a late response cannot affect a new provider", async () => {
   const view = await renderSession();
