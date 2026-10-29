@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { readSession } from "@/lib/auth/server";
 import { landingPath } from "@/lib/auth/types";
-import { SessionLoading } from "@/components/auth/session-feedback";
+import { SessionLoading } from "@/components/Session";
 import LoginForm from "@/components/LoginForm";
 
 export const metadata = { title: "Sign in | RingReady" };
