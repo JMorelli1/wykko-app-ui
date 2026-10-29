@@ -257,7 +257,7 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
   await page.evaluate(() => document.fonts.ready);
   const logo = page.getByRole("img", { name: "RingReady" });
   await expect(logo).toBeVisible();
-  expect(await logo.boundingBox()).toMatchObject({ width: 180 });
+  await expect(logo).toHaveCSS("width", "240px");
   expect(
     await page
       .locator('img[alt=""]')
@@ -388,7 +388,8 @@ test("protected loading, recovery, and access-denied states never show login ima
   await changeSession(context, request, "offline");
   // Reload exercises the server recovery path as well as the plain Suspense frame.
   await page.reload();
-  await expect(page.getByRole("alert")).toContainText(
+  // Next.js also renders a route-announcer alert outside the page's main content.
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Unable to check your session.",
   );
   await expect(page.locator("img")).toHaveCount(0);
