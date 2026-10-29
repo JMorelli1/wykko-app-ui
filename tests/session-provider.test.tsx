@@ -1,0 +1,116 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { SessionBoundary, SessionProvider } from "@/components/Session";
+
+import { AuthError } from "@/lib/auth/errors";
+import type { CurrentAccount } from "@/lib/auth/types";
+import PageContentStub from "@/components/PageContentStub";
+
+const client = vi.hoisted(() => ({
+  me: vi.fn(),
+  logout: vi.fn(),
+  resetCsrf: vi.fn(),
+}));
+vi.mock("@/lib/auth/client", () => ({
+  createAuthClient: () => client,
+  announceSessionChange: vi.fn(),
+}));
+
+const account: CurrentAccount = {
+  id: "admin",
+  firstName: "Alex",
+  lastName: null,
+  email: "admin@example.com",
+  accountRole: "admin",
+  permissions: [],
+  expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+};
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+async function renderSession() {
+  const view = render(
+    <SessionProvider initialAccount={account}>
+      <SessionBoundary requiredRole="admin">
+        <PageContentStub title="Administrator" />
+      </SessionBoundary>
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(client.me).toHaveBeenCalledTimes(1));
+  return view;
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  client.me.mockResolvedValue(account);
+  vi.stubGlobal("BroadcastChannel", undefined);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+test("a stale session response cannot restore content after a newer role change", async () => {
+  await renderSession();
+  const older = deferred<CurrentAccount>();
+  const newer = deferred<CurrentAccount>();
+  client.me.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+  fireEvent.focus(window);
+  fireEvent.focus(window);
+  await act(async () => newer.resolve({ ...account, accountRole: "scorekeeper" }));
+  expect(screen.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  await act(async () => older.resolve(account));
+  expect(screen.queryByRole("heading", { name: "Administrator" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Access denied" })).toBeVisible();
+});
+
+test("an in-flight session check cannot replace logout state or its failure feedback", async () => {
+  await renderSession();
+  const check = deferred<CurrentAccount>();
+  const logout = deferred<void>();
+  client.me.mockReturnValueOnce(check.promise);
+  client.logout.mockReturnValueOnce(logout.promise);
+  fireEvent.focus(window);
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  fireEvent.focus(window);
+  expect(client.me).toHaveBeenCalledTimes(2);
+  await act(async () => check.reject(new AuthError("CONNECTION_ERROR")));
+  expect(screen.getByRole("button", { name: "Signing out…" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  await act(async () => logout.reject(new AuthError("FORBIDDEN")));
+  expect(screen.getByRole("alert")).toHaveTextContent("Access denied.");
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+});
+
+test("session recovery replaces protected content and restores it after retry", async () => {
+  await renderSession();
+  client.me.mockRejectedValueOnce(new AuthError("CONNECTION_ERROR"));
+  fireEvent.focus(window);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Unable to connect.");
+  expect(screen.queryByRole("heading", { name: "Administrator" })).toBeNull();
+  const retry = deferred<CurrentAccount>();
+  client.me.mockReturnValueOnce(retry.promise);
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Checking your session");
+  await act(async () => retry.resolve(account));
+  expect(screen.getByRole("heading", { name: "Administrator" })).toBeVisible();
+});
+
+test("unmount removes event subscriptions and a late response cannot affect a new provider", async () => {
+  const view = await renderSession();
+  const old = deferred<CurrentAccount>();
+  client.me.mockReturnValueOnce(old.promise);
+  fireEvent.focus(window);
+  view.unmount();
+  fireEvent.focus(window);
+  expect(client.me).toHaveBeenCalledTimes(2);
+  client.me.mockClear();
+  await renderSession();
+  await act(async () => old.resolve({ ...account, accountRole: "scorekeeper" }));
+  expect(screen.getByRole("heading", { name: "Administrator" })).toBeVisible();
+});
