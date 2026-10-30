@@ -36,5 +36,14 @@ jobs:
       - name: Run tests
         run: pnpm test
 
+      - name: Check types
+        run: pnpm typecheck
+
       - name: Build application
         run: pnpm build
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Test login in the browser
+        run: pnpm exec playwright test
