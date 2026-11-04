@@ -9,6 +9,19 @@
   font-weight: 600;
   line-height: 1.45;
 }
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.required {
+  color: #b4233a;
+}
+.required {
+  color: #b4233a;
+  margin-left: 4px;
+}
 .input {
   width: 100%;
   height: 52px;
