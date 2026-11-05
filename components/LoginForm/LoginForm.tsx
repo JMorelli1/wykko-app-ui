@@ -58,12 +58,16 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
     const checkExistingSession = async () => {
       if (submissionInProgress.current || signInSucceeded.current) return;
       try {
-        const account = await client.me();
+        await client.me();
         // The form may have unmounted or started signing in while this request was running.
-        if (!active || submissionInProgress.current || signInSucceeded.current) {
+        if (
+          !active ||
+          submissionInProgress.current ||
+          signInSucceeded.current
+        ) {
           return;
         }
-        window.location.replace(landingPath(account.accountRole));
+        window.location.replace(landingPath());
       } catch {
         /* A failed background check must not interrupt form entry. */
       }
@@ -112,12 +116,12 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
 
     try {
       // Call login service on the api.
-      const { account, csrfReady } = await client.login(email, password);
+      const { csrfReady } = await client.login(email, password);
 
       signInSucceeded.current = true;
       form.reset();
       announceSessionChange();
-      const path = landingPath(account.accountRole);
+      const path = landingPath();
 
       if (csrfReady) {
         window.location.replace(path);
@@ -200,7 +204,11 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
             readOnly={isSubmitting}
             aria-invalid={invalidCredentials}
           />
-          <Button type="submit" disabled={isSubmitting} className={styles.submit}>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className={styles.submit}
+          >
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </form>

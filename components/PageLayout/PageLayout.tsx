@@ -1,19 +1,29 @@
+"use client";
+
 import type { ReactNode } from "react";
 import styles from "./PageLayout.module.css";
+import { useSession } from "../Session";
+import { Alert } from "../ui/alert";
+import { Button } from "../ui/button";
 
 type PageLayoutProps = {
-  title: string;
   children: ReactNode;
 };
 
-export function PageLayout({ title, children }: PageLayoutProps) {
+export function PageLayout({ children }: PageLayoutProps) {
+  const { busy, logout, notice } = useSession();
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1>{title}</h1>
+        <Button disabled={busy} onClick={() => void logout()}>
+          {busy ? "Signing out…" : "Sign out"}
+        </Button>
       </header>
 
-      <main className={styles.content}>{children}</main>
+      <main className={styles.content}>
+        {children}
+        {notice && <Alert {...notice} />}
+      </main>
     </div>
   );
 }

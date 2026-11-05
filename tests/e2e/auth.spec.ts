@@ -53,7 +53,7 @@ test("rotates persistent HttpOnly cookies, restores identity, and deletes the co
   )!;
   expect(before.expires).toBe(-1);
   await signIn(page);
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   const cookies = await context.cookies();
   const session = cookies.find((cookie) => cookie.name === "SESSION")!;
   expect(session.value).not.toBe(before.value);
@@ -65,14 +65,14 @@ test("rotates persistent HttpOnly cookies, restores identity, and deletes the co
   expect(await page.evaluate(() => document.cookie)).not.toContain("SESSION=");
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Administrator", exact: true }),
+    page.getByLabel("Tournament Name", { exact: true }),
   ).toBeVisible();
   expect(
     (await context.cookies()).find((cookie) => cookie.name === "SESSION")!
       .expires,
   ).toBeLessThanOrEqual(session.expires);
   await page.goto("/login");
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "You’re signed out" }),
@@ -89,14 +89,16 @@ test("routes scorekeepers correctly and blocks administrator content", async ({
   page,
 }) => {
   await signIn(page, "scorekeeper@example.com");
-  await expect(page).toHaveURL(/\/scorekeeper$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await page.goto("/admin");
   await expect(
     page.getByRole("heading", { name: "Access denied" }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Administrator", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Tournament Name", { exact: true })).toHaveCount(
+    0,
+  );
   await page.getByRole("button", { name: "Go to your workspace" }).click();
-  await expect(page).toHaveURL(/\/scorekeeper$/);
+  await expect(page).toHaveURL(/\/overview$/);
 });
 
 test("restores a persistent session after closing and reopening the browser", async ({
@@ -109,7 +111,7 @@ test("restores a persistent session after closing and reopening the browser", as
       baseURL: "http://localhost:3001",
     });
     await signIn(context.pages()[0]);
-    await expect(context.pages()[0]).toHaveURL(/\/admin$/);
+    await expect(context.pages()[0]).toHaveURL(/\/overview$/);
     const original = (await context.cookies()).find(
       (cookie) => cookie.name === "SESSION",
     )!;
@@ -118,7 +120,7 @@ test("restores a persistent session after closing and reopening the browser", as
       baseURL: "http://localhost:3001",
     });
     await context.pages()[0].goto("/");
-    await expect(context.pages()[0]).toHaveURL(/\/admin$/);
+    await expect(context.pages()[0]).toHaveURL(/\/overview$/);
     const restored = (await context.cookies()).find(
       (cookie) => cookie.name === "SESSION",
     )!;
@@ -158,7 +160,7 @@ test("recovers from invalid CSRF only after an explicit retry", async ({
   request,
 }) => {
   await signIn(page);
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   // First rejected logout initializes the client's token without ending the session.
   await changeSession(context, request, "forbidLogout");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -171,7 +173,7 @@ test("recovers from invalid CSRF only after an explicit retry", async ({
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Your form has been refreshed.",
   );
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/reason=signed-out/);
 });
@@ -182,7 +184,7 @@ test("keeps login success distinct from a post-login CSRF refresh failure", asyn
   await signIn(page, "csrf-failure@example.com");
   await expect(page.getByRole("status")).toContainText("You’re signed in.");
   await page.getByRole("button", { name: "Continue to workspace" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
 });
 
 test("detects expiry on focus and distinguishes an API outage", async ({
@@ -191,17 +193,17 @@ test("detects expiry on focus and distinguishes an API outage", async ({
   request,
 }) => {
   await signIn(page);
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await changeSession(context, request, "offline");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Unable to connect.",
   );
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await changeSession(context, request, "online");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(
-    page.getByRole("heading", { name: "Administrator", exact: true }),
+    page.getByLabel("Tournament Name", { exact: true }),
   ).toBeVisible();
   await changeSession(context, request, "expire");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -213,7 +215,7 @@ test("detects expiry on focus and distinguishes an API outage", async ({
 
 test("checks the deadline while the page remains open", async ({ page }) => {
   await signIn(page, "short@example.com");
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await expect(page).toHaveURL(/reason=expired/, { timeout: 10_000 });
 });
 
@@ -223,22 +225,25 @@ test("signs out other tabs sharing the cookie without affecting a separate brows
   browser,
 }) => {
   await signIn(page);
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   const secondTab = await context.newPage();
   await secondTab.goto("/admin");
   await expect(
-    secondTab.getByRole("heading", { name: "Administrator", exact: true }),
+    secondTab.getByLabel("Tournament Name", { exact: true }),
   ).toBeVisible();
   const separate = await browser.newContext();
   try {
     const separatePage = await separate.newPage();
     await signIn(separatePage, "scorekeeper@example.com");
-    await expect(separatePage).toHaveURL(/\/scorekeeper$/);
+    await expect(separatePage).toHaveURL(/\/overview$/);
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(secondTab).toHaveURL(/\/login/);
     await separatePage.reload();
     await expect(
-      separatePage.getByRole("heading", { name: "Scorekeeper", exact: true }),
+      separatePage.getByRole("heading", {
+        name: "Scorekeeper Overview Page",
+        exact: true,
+      }),
     ).toBeVisible();
   } finally {
     await separate.close();
@@ -338,7 +343,9 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
   await page.setViewportSize({ width: 1023, height: 900 });
   expect((await page.locator('img[alt=""]').boundingBox())!.width).toBe(1023);
   expect(
-    await page.locator("section").evaluate((node) => getComputedStyle(node).borderRadius),
+    await page
+      .locator("section")
+      .evaluate((node) => getComputedStyle(node).borderRadius),
   ).toBe("20px");
   await page.setViewportSize({ width: 320, height: 480 });
   expect(
@@ -351,26 +358,32 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
   ).toBeVisible();
 });
 
-test("protected pages are plain stubs with working sign-out", async ({
+test("protected overview pages have working sign-out", async ({
   page,
 }, testInfo) => {
-  for (const [email, title, path] of [
-    ["admin@example.com", "Administrator", "/admin"],
-    ["scorekeeper@example.com", "Scorekeeper", "/scorekeeper"],
+  for (const [email, role] of [
+    ["admin@example.com", "admin"],
+    ["scorekeeper@example.com", "scorekeeper"],
   ]) {
     await signIn(page, email);
-    await expect(page).toHaveURL(path);
-    await expect(
-      page.getByRole("heading", { name: title, exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Your tournament workspace will appear here when it’s ready."),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/overview$/);
+    if (role === "admin") {
+      await expect(
+        page.getByLabel("Tournament Name", { exact: true }),
+      ).toBeVisible();
+    } else {
+      await expect(
+        page.getByRole("heading", {
+          name: "Scorekeeper Overview Page",
+          exact: true,
+        }),
+      ).toBeVisible();
+    }
     await expect(page.locator("img")).toHaveCount(0);
     await expect(page.getByText(email, { exact: true })).toHaveCount(0);
     await expect(page.locator("time")).toHaveCount(0);
     await page.screenshot({
-      path: testInfo.outputPath(`${title.toLowerCase()}-stub.png`),
+      path: testInfo.outputPath(`${role}-overview.png`),
       fullPage: true,
     });
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
@@ -384,7 +397,7 @@ test("protected loading, recovery, and access-denied states never show login ima
   request,
 }) => {
   await signIn(page);
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await changeSession(context, request, "offline");
   // Reload exercises the server recovery path as well as the plain Suspense frame.
   await page.reload();
@@ -396,7 +409,7 @@ test("protected loading, recovery, and access-denied states never show login ima
   await changeSession(context, request, "online");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(
-    page.getByRole("heading", { name: "Administrator", exact: true }),
+    page.getByLabel("Tournament Name", { exact: true }),
   ).toBeVisible();
 
   let release!: () => void;
@@ -408,16 +421,20 @@ test("protected loading, recovery, and access-denied states never show login ima
     await route.continue();
   });
   await page.evaluate(() =>
-    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
   );
   await expect(page.getByRole("status")).toHaveText("Checking your session…");
   await expect(page.locator("img")).toHaveCount(0);
   release();
   await expect(
-    page.getByRole("heading", { name: "Administrator", exact: true }),
+    page.getByLabel("Tournament Name", { exact: true }),
   ).toBeVisible();
   await page.unroute("**/api/auth/me");
   await page.goto("/scorekeeper");
-  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Access denied" }),
+  ).toBeVisible();
   await expect(page.locator("img")).toHaveCount(0);
 });

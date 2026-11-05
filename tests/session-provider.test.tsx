@@ -1,10 +1,16 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { SessionBoundary, SessionProvider } from "@/components/Session";
 
 import { AuthError } from "@/lib/auth/errors";
 import type { CurrentAccount } from "@/lib/auth/types";
-import PageContentStub from "@/components/PageContentStub";
+import { PageLayout } from "@/components/PageLayout";
 
 const client = vi.hoisted(() => ({
   me: vi.fn(),
@@ -40,7 +46,9 @@ async function renderSession() {
   const view = render(
     <SessionProvider initialAccount={account}>
       <SessionBoundary requiredRole="admin">
-        <PageContentStub title="Administrator" />
+        <PageLayout>
+          <h1>Administrator</h1>
+        </PageLayout>
       </SessionBoundary>
     </SessionProvider>,
   );
@@ -59,10 +67,14 @@ test("a stale session response cannot restore content after a newer role change"
   await renderSession();
   const older = deferred<CurrentAccount>();
   const newer = deferred<CurrentAccount>();
-  client.me.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+  client.me
+    .mockReturnValueOnce(older.promise)
+    .mockReturnValueOnce(newer.promise);
   fireEvent.focus(window);
   fireEvent.focus(window);
-  await act(async () => newer.resolve({ ...account, accountRole: "scorekeeper" }));
+  await act(async () =>
+    newer.resolve({ ...account, accountRole: "scorekeeper" }),
+  );
   expect(screen.getByRole("heading", { name: "Access denied" })).toBeVisible();
   await act(async () => older.resolve(account));
   expect(screen.queryByRole("heading", { name: "Administrator" })).toBeNull();
@@ -93,7 +105,9 @@ test("session recovery replaces protected content and restores it after retry", 
   await renderSession();
   client.me.mockRejectedValueOnce(new AuthError("CONNECTION_ERROR"));
   fireEvent.focus(window);
-  expect(await screen.findByRole("alert")).toHaveTextContent("Unable to connect.");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Unable to connect.",
+  );
   expect(screen.queryByRole("heading", { name: "Administrator" })).toBeNull();
   const retry = deferred<CurrentAccount>();
   client.me.mockReturnValueOnce(retry.promise);
@@ -133,7 +147,10 @@ test.each(["signed-out", "expired"] as const)(
     await act(async () => {
       fireEvent.focus(window);
       fireEvent(document, new Event("visibilitychange"));
-      fireEvent(window, new PageTransitionEvent("pageshow", { persisted: true }));
+      fireEvent(
+        window,
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
     });
 
     expect(replace.mock.calls).toEqual([[`/login?reason=${reason}`]]);
@@ -151,6 +168,8 @@ test("unmount removes event subscriptions and a late response cannot affect a ne
   expect(client.me).toHaveBeenCalledTimes(2);
   client.me.mockClear();
   await renderSession();
-  await act(async () => old.resolve({ ...account, accountRole: "scorekeeper" }));
+  await act(async () =>
+    old.resolve({ ...account, accountRole: "scorekeeper" }),
+  );
   expect(screen.getByRole("heading", { name: "Administrator" })).toBeVisible();
 });

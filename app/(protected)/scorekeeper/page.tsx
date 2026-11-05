@@ -1,12 +1,13 @@
-import PageContentStub from "@/components/PageContentStub";
-import ProtectedPage from "@/components/ProtectedPage";
+import ScorekeeperLayout from "../(scorekeeper)/_components/ScorekeeperLayout";
+import ScorekeeperOverviewPage from "../(scorekeeper)/_components/ScorekeeperOverviewPage";
 
 export const metadata = { title: "Scorekeeper | RingReady" };
 
+/** Retain the scorekeeper workspace URL while the shared overview is introduced. */
 export default function ScorekeeperPage() {
   return (
-    <ProtectedPage role="scorekeeper">
-      <PageContentStub title="Scorekeeper" />
-    </ProtectedPage>
+    <ScorekeeperLayout>
+      <ScorekeeperOverviewPage />
+    </ScorekeeperLayout>
   );
 }
