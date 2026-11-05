@@ -21,6 +21,7 @@ troubleshooting, deployment, and real API checks.
 
 ```sh
 pnpm lint
+pnpm format:check
 pnpm typecheck
 pnpm test
 pnpm exec playwright install chromium
