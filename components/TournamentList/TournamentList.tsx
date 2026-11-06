@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSession } from "@/components/Session";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
+import { StatusMessage } from "@/components/ui/status-message";
+import { createTournamentClient } from "@/lib/tournaments/client";
+import { formatStart } from "@/lib/tournaments/datetime";
+import { redirectIfSignedOut, tournamentNotice } from "@/lib/tournaments/errors";
+import { canManageTournaments } from "@/lib/tournaments/permissions";
+import type { Tournament } from "@/lib/tournaments/types";
+import styles from "./TournamentList.module.css";
+
+type ListState =
+  | { status: "loading" }
+  | { status: "error"; error: unknown }
+  | { status: "ready"; tournaments: Tournament[] };
+
+/** Every saved tournament, whoever created it, with a way to open one and (for administrators) to create one. */
+const TournamentList = () => {
+  const { account } = useSession();
+  // Keep one client so its in-memory CSRF token survives re-renders.
+  const [client] = useState(createTournamentClient);
+  const [state, setState] = useState<ListState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const canCreate = canManageTournaments(account);
+
+  useEffect(() => {
+    let active = true;
+    client.list().then(
+      (tournaments) => {
+        if (active) setState({ status: "ready", tournaments });
+      },
+      (error: unknown) => {
+        if (!active || redirectIfSignedOut(error)) return;
+        setState({ status: "error", error });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [client, attempt]);
+
+  const retry = () => {
+    setState({ status: "loading" });
+    setAttempt((count) => count + 1);
+  };
+
+  const isEmpty = state.status === "ready" && state.tournaments.length === 0;
+  const createAction = canCreate && (
+    <LinkButton href="/admin/tournaments/new">Create tournament</LinkButton>
+  );
+
+  return (
+    <section className={styles.section} aria-labelledby="tournaments-heading">
+      <LinkButton href="/admin" variant="link" size="sm" className={styles.back}>
+        ← Administrator home
+      </LinkButton>
+      <div className={styles.header}>
+        <h1 id="tournaments-heading" className={styles.heading}>
+          Tournaments
+        </h1>
+        {!isEmpty && createAction}
+      </div>
+
+      {state.status === "loading" && <StatusMessage>Loading tournaments…</StatusMessage>}
+
+      {state.status === "error" && (
+        <div className={styles.stack}>
+          <Alert {...tournamentNotice(state.error, "list")} />
+          <Button variant="outline" onClick={retry}>
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {isEmpty && (
+        <div className={styles.empty}>
+          <p>No tournaments have been created yet.</p>
+          {createAction || <p>An administrator can create the first one.</p>}
+        </div>
+      )}
+
+      {state.status === "ready" && state.tournaments.length > 0 && (
+        <ul className={styles.list}>
+          {state.tournaments.map((tournament) => (
+            <li key={tournament.id} className={styles.item}>
+              <div className={styles.summary}>
+                <h2 className={styles.name}>{tournament.name}</h2>
+                <p className={styles.meta}>
+                  <time dateTime={tournament.startTimestamp}>
+                    {formatStart(tournament.startTimestamp)}
+                  </time>
+                </p>
+              </div>
+              <LinkButton
+                variant="outline"
+                href={`/admin/tournaments/${tournament.id}`}
+                aria-label={`Open ${tournament.name}`}
+              >
+                Open
+              </LinkButton>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+export default TournamentList;
