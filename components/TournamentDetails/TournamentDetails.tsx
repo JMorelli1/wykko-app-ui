@@ -98,7 +98,7 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
               <dt>Starts</dt>
               <dd>
                 <time dateTime={state.tournament.startTimestamp}>
-                  {formatStart(state.tournament.startTimestamp)}
+                  {formatStart(state.tournament.startTimestamp, browserZone)}
                 </time>
                 {browserZone && (
                   <span className={styles.zone}>Shown in your time zone ({browserZone})</span>

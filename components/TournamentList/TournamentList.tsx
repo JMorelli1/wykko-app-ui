@@ -11,6 +11,7 @@ import { formatStart } from "@/lib/tournaments/datetime";
 import { redirectIfSignedOut, tournamentNotice } from "@/lib/tournaments/errors";
 import { canManageTournaments } from "@/lib/tournaments/permissions";
 import type { Tournament } from "@/lib/tournaments/types";
+import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import styles from "./TournamentList.module.css";
 
 type ListState =
@@ -25,6 +26,7 @@ const TournamentList = () => {
   const [client] = useState(createTournamentClient);
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const browserZone = useBrowserTimeZone();
   const canCreate = canManageTournaments(account);
 
   useEffect(() => {
@@ -91,7 +93,7 @@ const TournamentList = () => {
                 <h2 className={styles.name}>{tournament.name}</h2>
                 <p className={styles.meta}>
                   <time dateTime={tournament.startTimestamp}>
-                    {formatStart(tournament.startTimestamp)}
+                    {formatStart(tournament.startTimestamp, browserZone)}
                   </time>
                 </p>
               </div>
