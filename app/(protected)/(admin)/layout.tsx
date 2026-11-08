@@ -1,9 +1,12 @@
-import AdminLayout from "./_components/AdminLayout";
+import { PageLayout } from "@/components/PageLayout";
+import { SessionBoundary } from "@/components/Session";
 
-export const metadata = { title: "Administrator | RingReady" };
-
-const layout = ({ children }: { children: React.ReactNode }) => {
-  return <AdminLayout>{children}</AdminLayout>;
+const Layout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <SessionBoundary requiredRole="admin">
+      <PageLayout>{children}</PageLayout>
+    </SessionBoundary>
+  );
 };
 
-export default layout;
+export default Layout;

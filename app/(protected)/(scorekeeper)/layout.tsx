@@ -1,9 +1,12 @@
-import ScorekeeperLayout from "./_components/ScorekeeperLayout";
+import { PageLayout } from "@/components/PageLayout";
+import { SessionBoundary } from "@/components/Session";
 
-export const metadata = { title: "Scorekeeper | RingReady" };
-
-const layout = ({ children }: { children: React.ReactNode }) => {
-  return <ScorekeeperLayout>{children}</ScorekeeperLayout>;
+const Layout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <SessionBoundary requiredRole="scorekeeper">
+      <PageLayout>{children}</PageLayout>
+    </SessionBoundary>
+  );
 };
 
-export default layout;
+export default Layout;

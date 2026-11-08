@@ -1,6 +1,6 @@
 import PageContentStub from "@/components/PageContentStub";
 
-export default function MyEventsPage() {
+export default function RingsPage() {
   return (
     <PageContentStub
       title="Admin Ring Page"

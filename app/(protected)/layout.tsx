@@ -3,16 +3,18 @@ import {
   SessionProvider,
   SessionRecovery,
 } from "@/components/Session";
-import { readSession } from "@/lib/auth/server";
+import { readProtectedSession } from "@/lib/auth/server";
 import { redirect } from "next/navigation";
 import { ReactNode, Suspense } from "react";
 
 const ProtectedContent = async ({ children }: { children: ReactNode }) => {
-  const session = await readSession();
+  const session = await readProtectedSession();
 
-  if (session.status === "anonymous") redirect("/login");
   if (session.status !== "authenticated") {
-    return <SessionRecovery forbidden={session.status === "forbidden"} />;
+    if (session.status === "anonymous") {
+      redirect("/login");
+    }
+    return <SessionRecovery reason={session.status} />;
   }
 
   return (
@@ -22,12 +24,10 @@ const ProtectedContent = async ({ children }: { children: ReactNode }) => {
   );
 };
 
-const PageFrame = ({ children }: { children: ReactNode }) => {
+export default function ProtectedLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense fallback={<SessionLoading />}>
       <ProtectedContent>{children}</ProtectedContent>
     </Suspense>
   );
-};
-
-export default PageFrame;
+}
