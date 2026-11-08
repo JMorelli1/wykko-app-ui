@@ -30,7 +30,8 @@ pnpm test:e2e
 
 The browser tests build the app, start a test-only API on port 8001, and serve the
 standalone production UI on port 3001. They do not use or modify your real API.
-CI runs lint, type checking, unit tests, the production build, and Chromium tests.
+CI runs formatting, lint, type checking, unit tests, the production build, and
+Chromium tests.
 
 ## Styling
 

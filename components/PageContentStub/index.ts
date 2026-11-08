@@ -1,1 +1,1 @@
-export { default } from './PageContentStub'
+export { default } from "./PageContentStub";

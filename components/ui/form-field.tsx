@@ -5,7 +5,6 @@ type FormFieldProps = ComponentProps<"input"> & {
   id: string;
   label: string;
   error?: string;
-  required?: boolean;
 };
 
 export function FormField({

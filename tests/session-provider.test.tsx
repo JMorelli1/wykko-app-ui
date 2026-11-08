@@ -75,10 +75,11 @@ test("a stale session response cannot restore content after a newer role change"
   await act(async () =>
     newer.resolve({ ...account, accountRole: "scorekeeper" }),
   );
-  expect(screen.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  expect(screen.getByRole("alert")).toHaveTextContent("Access denied.");
+  expect(screen.getAllByRole("main")).toHaveLength(1);
   await act(async () => older.resolve(account));
   expect(screen.queryByRole("heading", { name: "Administrator" })).toBeNull();
-  expect(screen.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  expect(screen.getByRole("alert")).toHaveTextContent("Access denied.");
 });
 
 test("an in-flight session check cannot replace logout state or its failure feedback", async () => {
@@ -106,15 +107,18 @@ test("session recovery replaces protected content and restores it after retry", 
   client.me.mockRejectedValueOnce(new AuthError("CONNECTION_ERROR"));
   fireEvent.focus(window);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Unable to connect.",
+    "Unable to check your session.",
   );
+  expect(screen.getAllByRole("main")).toHaveLength(1);
   expect(screen.queryByRole("heading", { name: "Administrator" })).toBeNull();
   const retry = deferred<CurrentAccount>();
   client.me.mockReturnValueOnce(retry.promise);
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(screen.getByRole("status")).toHaveTextContent("Checking your session");
+  expect(screen.getAllByRole("main")).toHaveLength(1);
   await act(async () => retry.resolve(account));
   expect(screen.getByRole("heading", { name: "Administrator" })).toBeVisible();
+  expect(screen.getAllByRole("main")).toHaveLength(1);
 });
 
 test.each(["signed-out", "expired"] as const)(

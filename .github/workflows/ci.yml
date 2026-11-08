@@ -33,6 +33,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint application
+        run: pnpm lint
+
       - name: Run tests
         run: pnpm test
 
@@ -45,5 +51,5 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Test login in the browser
+      - name: Test authentication and workspace routes in the browser
         run: pnpm exec playwright test
