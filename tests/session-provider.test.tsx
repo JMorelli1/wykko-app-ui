@@ -6,11 +6,13 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { SessionBoundary, SessionProvider } from "@/components/Session";
+import { SessionProvider } from "@/components/Session/Session.provider";
+import SessionBoundary from "@/components/Session/SessionBoundary";
+import { PageLayout } from "@/components/PageLayout";
+import SessionRecovery from "@/components/Session/SessionRecovery";
 
 import { AuthError } from "@/lib/auth/errors";
 import type { CurrentAccount } from "@/lib/auth/types";
-import { PageLayout } from "@/components/PageLayout";
 
 const client = vi.hoisted(() => ({
   me: vi.fn(),
@@ -42,13 +44,19 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+function TestPage() {
+  return (
+    <PageLayout>
+      <h1>Administrator</h1>
+    </PageLayout>
+  );
+}
+
 async function renderSession() {
   const view = render(
     <SessionProvider initialAccount={account}>
       <SessionBoundary requiredRole="admin">
-        <PageLayout>
-          <h1>Administrator</h1>
-        </PageLayout>
+        <TestPage />
       </SessionBoundary>
     </SessionProvider>,
   );
@@ -62,6 +70,24 @@ beforeEach(() => {
   vi.stubGlobal("BroadcastChannel", undefined);
 });
 afterEach(() => vi.unstubAllGlobals());
+
+test.each(["unavailable", "forbidden"] as const)(
+  "renders %s recovery without a session provider",
+  (reason) => {
+    render(<SessionRecovery reason={reason} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      reason === "unavailable"
+        ? "Unable to check your session."
+        : "Access denied.",
+    );
+    expect(
+      screen.getByRole("button", {
+        name: reason === "unavailable" ? "Try again" : "Return to workspace",
+      }),
+    ).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  },
+);
 
 test("a stale session response cannot restore content after a newer role change", async () => {
   await renderSession();
@@ -82,7 +108,7 @@ test("a stale session response cannot restore content after a newer role change"
   expect(screen.getByRole("alert")).toHaveTextContent("Access denied.");
 });
 
-test("an in-flight session check cannot replace logout state or its failure feedback", async () => {
+test("an in-flight session check cannot replace logout state", async () => {
   await renderSession();
   const check = deferred<CurrentAccount>();
   const logout = deferred<void>();
@@ -96,7 +122,9 @@ test("an in-flight session check cannot replace logout state or its failure feed
   expect(screen.getByRole("button", { name: "Signing out…" })).toBeDisabled();
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   await act(async () => logout.reject(new AuthError("FORBIDDEN")));
-  expect(screen.getByRole("alert")).toHaveTextContent("Access denied.");
+  expect(
+    screen.getByRole("main").querySelector('[role="alert"]'),
+  ).toHaveTextContent("Access denied.");
   expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
   fireEvent.focus(window);
   await waitFor(() => expect(client.me).toHaveBeenCalledTimes(3));

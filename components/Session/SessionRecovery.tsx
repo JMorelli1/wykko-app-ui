@@ -43,11 +43,12 @@ const recoveryConfig = {
 export default function SessionRecovery({
   reason,
   onRetry,
+  showMenu = false,
 }: SessionRecoveryProps) {
   const recovery = recoveryConfig[reason];
 
   return (
-    <PageLayout>
+    <PageLayout showMenu={showMenu}>
       <Alert {...recovery.notice} />
       <Button onClick={onRetry ?? recovery.defaultAction}>
         {recovery.buttonText}

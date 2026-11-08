@@ -27,4 +27,5 @@ export interface SessionBoundaryProps {
 export interface SessionRecoveryProps {
   reason: SessionRecoveryReason;
   onRetry?: () => void;
+  showMenu?: boolean;
 }

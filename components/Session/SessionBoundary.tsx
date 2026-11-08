@@ -17,12 +17,16 @@ export default function SessionBoundary({
 
   if (status === "unavailable") {
     return (
-      <SessionRecovery reason="unavailable" onRetry={() => void retry()} />
+      <SessionRecovery
+        reason="unavailable"
+        onRetry={() => void retry()}
+        showMenu
+      />
     );
   }
 
   if (status === "forbidden" || account.accountRole !== requiredRole) {
-    return <SessionRecovery reason="forbidden" />;
+    return <SessionRecovery reason="forbidden" showMenu />;
   }
 
   return children;

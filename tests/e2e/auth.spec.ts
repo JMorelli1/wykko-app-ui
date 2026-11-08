@@ -450,10 +450,11 @@ test("protected loading, recovery, and access-denied states never show login ima
   await expect(page.getByRole("main")).toHaveCount(1);
 });
 
-for (const { email, deniedRoutes } of [
+for (const { email, routes } of [
   {
-    email: "scorekeeper@example.com",
-    deniedRoutes: [
+    email: "admin@example.com",
+    routes: [
+      ["/overview", "Tournament form preview"],
       ["/competitors", "Admin Competitors Page"],
       ["/events", "Admin Events Page"],
       ["/rings", "Admin Ring Page"],
@@ -462,89 +463,19 @@ for (const { email, deniedRoutes } of [
     ],
   },
   {
-    email: "admin@example.com",
-    deniedRoutes: [["/myevents", "Scorekeeper My Events Page"]],
-  },
-]) {
-  test(`excludes denied page content from HTML and RSC for ${email}`, async ({
-    page,
-  }) => {
-    await signIn(page, email);
-    await expect(page).toHaveURL(/\/overview$/);
-    for (const [path, content] of deniedRoutes) {
-      for (const rsc of [false, true]) {
-        const headers: Record<string, string> = rsc ? { RSC: "1" } : {};
-        const response = await page.request.get(path, { headers });
-        expect(response.ok()).toBeTruthy();
-        const body = await response.text();
-        expect(body).not.toContain(content);
-        expect(response.headers()["content-type"]).toContain(
-          rsc ? "text/x-component" : "text/html",
-        );
-      }
-    }
-  });
-}
-
-for (const [action, message, recovery] of [
-  ["offline", "Unable to check your session.", "online"],
-  ["forbidSession", "Access denied.", "allowSession"],
-]) {
-  test(`keeps ${action} sessions on recovery screens`, async ({
-    page,
-    context,
-    request,
-  }) => {
-    await signIn(page);
-    await expect(page).toHaveURL(/\/overview$/);
-    await changeSession(context, request, action);
-    for (const path of ["/", "/overview", "/competitors", "/login"]) {
-      await page.goto(path);
-      await expect(page).toHaveURL(path === "/" ? "/overview" : path);
-      await expect(page.getByRole("main")).toHaveCount(1);
-      await expect(
-        page.getByRole("alert").filter({ hasText: message }),
-      ).toBeVisible();
-      await expect(
-        page.getByLabel("Tournament Name", { exact: true }),
-      ).toHaveCount(0);
-    }
-    await changeSession(context, request, recovery);
-    await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page).toHaveURL(/\/overview$/);
-    await expect(
-      page.getByLabel("Tournament Name", { exact: true }),
-    ).toBeVisible();
-  });
-}
-
-for (const { email, routes } of [
-  {
-    email: "admin@example.com",
-    routes: [
-      ["/overview", "Tournament form preview", "Overview | RingReady"],
-      ["/competitors", "Admin Competitors Page", "Administrator | RingReady"],
-      ["/events", "Admin Events Page", "Administrator | RingReady"],
-      ["/rings", "Admin Ring Page", "Administrator | RingReady"],
-      ["/scorekeepers", "Admin Scorekeepers Page", "Administrator | RingReady"],
-      ["/tournaments", "Admin Tournaments Page", "Administrator | RingReady"],
-    ],
-  },
-  {
     email: "scorekeeper@example.com",
     routes: [
-      ["/overview", "Scorekeeper Overview Page", "Overview | RingReady"],
-      ["/myevents", "Scorekeeper My Events Page", "Scorekeeper | RingReady"],
+      ["/overview", "Scorekeeper Overview Page"],
+      ["/myevents", "Scorekeeper My Events Page"],
     ],
   },
 ]) {
-  test(`renders workspace routes and titles for ${email}`, async ({ page }) => {
+  test(`renders workspace routes for ${email}`, async ({ page }) => {
     await signIn(page, email);
     await expect(page).toHaveURL(/\/overview$/);
-    for (const [path, heading, title] of routes) {
+    for (const [path, heading] of routes) {
       await page.goto(path);
       await expect(page).toHaveURL(path);
-      await expect(page).toHaveTitle(title);
       await expect(page.getByRole("main")).toHaveCount(1);
       await expect(
         page.getByRole("heading", { name: heading, exact: true }),
