@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ProtectedPage from "@/components/ProtectedPage";
 import TournamentDetails from "@/components/TournamentDetails";
 
@@ -10,11 +11,32 @@ export default async function TournamentPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
-  const { id } = await params;
-  const { created } = await searchParams;
   return (
     <ProtectedPage role="admin">
-      <TournamentDetails id={id} justCreated={created === "1"} />
+      <Suspense fallback={<div>Loading tournament...</div>}>
+        <TournamentContent
+          params={params}
+          searchParams={searchParams}
+        />
+      </Suspense>
     </ProtectedPage>
+  );
+}
+
+async function TournamentContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
+}) {
+  const { id } = await params;
+  const { created } = await searchParams;
+
+  return (
+    <TournamentDetails
+      id={id}
+      justCreated={created === "1"}
+    />
   );
 }
