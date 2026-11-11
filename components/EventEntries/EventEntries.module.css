@@ -1,0 +1,78 @@
+.wrapper {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.controls {
+  display: grid;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.controls label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid #cdd2d7;
+  border-radius: 4px;
+  background: white;
+  color: #20252b;
+  font: inherit;
+}
+
+.select:focus-visible {
+  outline: 3px solid #8178ef;
+  outline-offset: -1px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.entries {
+  display: grid;
+  gap: 12px;
+}
+
+.entryList {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.entryList li {
+  padding: 6px 0;
+}
+
+.muted {
+  color: #65707a;
+}
+
+@media (max-width: 640px) {
+  .header {
+    flex-direction: column;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}
