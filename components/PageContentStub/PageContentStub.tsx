@@ -10,7 +10,6 @@ const PageContentStub = ({ title, children }: { title: string; children?: ReactN
   return (
     <>
       <h1>{title}</h1>
-      <p>Your tournament workspace will appear here when it’s ready.</p>
       {children}
       {notice && <Alert {...notice} />}
       <Button disabled={busy} onClick={() => void logout()}>

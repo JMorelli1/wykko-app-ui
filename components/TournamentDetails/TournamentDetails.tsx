@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { createTournamentClient } from "@/lib/tournaments/client";
+import { useSession } from "@/components/Session";
 import { formatStart } from "@/lib/tournaments/datetime";
 import {
   isNotFound,
@@ -24,6 +25,8 @@ type DetailsState =
 
 /** Read-only details, always retrieved from the API so they show what was actually saved. */
 const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) => {
+  const { account } = useSession();
+  const role = account?.accountRole;
   const [client] = useState(createTournamentClient);
   const [state, setState] = useState<DetailsState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -52,9 +55,11 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
 
   return (
     <section className={styles.section} aria-labelledby="tournament-heading">
-      <LinkButton href="/admin/tournaments" variant="link" size="sm" className={styles.back}>
-        ← All tournaments
-      </LinkButton>
+      {role && (
+        <LinkButton href={`/${role}/tournaments`} variant="link" size="sm" className={styles.back}>
+          ← All tournaments
+        </LinkButton>
+      )}
       <h1 id="tournament-heading" className={styles.heading}>
         {state.status === "ready" ? state.tournament.name : "Tournament"}
       </h1>

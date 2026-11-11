@@ -22,6 +22,7 @@ type ListState =
 /** Every saved tournament, whoever created it, with a way to open one and (for administrators) to create one. */
 const TournamentList = () => {
   const { account } = useSession();
+  const role = account?.accountRole;
   // Keep one client so its in-memory CSRF token survives re-renders.
   const [client] = useState(createTournamentClient);
   const [state, setState] = useState<ListState>({ status: "loading" });
@@ -57,9 +58,10 @@ const TournamentList = () => {
 
   return (
     <section className={styles.section} aria-labelledby="tournaments-heading">
-      <LinkButton href="/admin" variant="link" size="sm" className={styles.back}>
-        ← Administrator home
-      </LinkButton>
+      {role && (
+        <LinkButton href={`/${role}`} variant="link" size="sm" className={styles.back}>
+          ← Home
+        </LinkButton>)}
       <div className={styles.header}>
         <h1 id="tournaments-heading" className={styles.heading}>
           Tournaments
@@ -97,13 +99,15 @@ const TournamentList = () => {
                   </time>
                 </p>
               </div>
-              <LinkButton
-                variant="outline"
-                href={`/admin/tournaments/${tournament.id}`}
-                aria-label={`Open ${tournament.name}`}
-              >
-                Open
-              </LinkButton>
+              {role && (
+                <LinkButton
+                  variant="outline"
+                  href={`/${role}/tournaments/${tournament.id}`}
+                  aria-label={`Open ${tournament.name}`}
+                >
+                  Open
+                </LinkButton>
+              )}
             </li>
           ))}
         </ul>
