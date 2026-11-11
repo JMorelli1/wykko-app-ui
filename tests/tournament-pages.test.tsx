@@ -10,7 +10,6 @@ import NewTournamentPage from "@/app/(protected)/admin/tournaments/new/page";
 import TournamentPage from "@/app/(protected)/admin/tournaments/[id]/page";
 
 // Scorekeeper pages (read-only view of the same tournaments).
-// ASSUMPTION: adjust these three imports if your scorekeeper routes live elsewhere.
 import ScorekeeperPage from "@/app/(protected)/scorekeeper/page";
 import ScorekeeperTournamentsPage from "@/app/(protected)/scorekeeper/tournaments/page";
 import ScorekeeperTournamentPage from "@/app/(protected)/scorekeeper/tournaments/[id]/page";
