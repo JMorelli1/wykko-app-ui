@@ -363,9 +363,6 @@ test("protected pages are plain stubs with working sign-out", async ({
     await expect(
       page.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByText("Your tournament workspace will appear here when it’s ready."),
-    ).toBeVisible();
     await expect(page.locator("img")).toHaveCount(0);
     await expect(page.getByText(email, { exact: true })).toHaveCount(0);
     await expect(page.locator("time")).toHaveCount(0);

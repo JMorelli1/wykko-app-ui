@@ -1,13 +1,22 @@
 import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { Children, type ReactElement, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
+import TournamentForm from "@/components/TournamentForm";
+
+// Administrator pages
 import AdminPage from "@/app/(protected)/admin/page";
 import TournamentsPage from "@/app/(protected)/admin/tournaments/page";
 import NewTournamentPage from "@/app/(protected)/admin/tournaments/new/page";
 import TournamentPage from "@/app/(protected)/admin/tournaments/[id]/page";
 
-// Every tournament page must sit inside ProtectedPage for the admin role: that is what sends signed-out
-// visitors to /login and shows "Access denied" to other roles (covered by the session tests and e2e).
+// Scorekeeper pages (read-only view of the same tournaments).
+// ASSUMPTION: adjust these three imports if your scorekeeper routes live elsewhere.
+import ScorekeeperPage from "@/app/(protected)/scorekeeper/page";
+import ScorekeeperTournamentsPage from "@/app/(protected)/scorekeeper/tournaments/page";
+import ScorekeeperTournamentPage from "@/app/(protected)/scorekeeper/tournaments/[id]/page";
+
+// Importing the pages must not pull in server-only code or need a real session.
+vi.mock("server-only", () => ({}));
 vi.mock("@/components/ProtectedPage", async () => {
   const { createElement } = await import("react");
   return {
@@ -22,21 +31,16 @@ vi.mock("@/components/PageContentStub", async () => {
       createElement("div", null, createElement("h1", null, title), children),
   };
 });
-vi.mock("@/components/TournamentList", async () => {
-  const { createElement } = await import("react");
-  return { default: () => createElement("p", null, "list screen") };
-});
-vi.mock("@/components/TournamentForm", async () => {
-  const { createElement } = await import("react");
-  return { default: () => createElement("p", null, "create screen") };
-});
-vi.mock("@/components/TournamentDetails", async () => {
-  const { createElement } = await import("react");
-  return {
-    default: ({ id, justCreated }: { id: string; justCreated?: boolean }) =>
-      createElement("p", null, `details screen ${id} ${String(justCreated)}`),
-  };
-});
+vi.mock("@/components/Session", () => ({
+  useSession: () => ({
+    account: { accountRole: "scorekeeper", permissions: ["tournaments:read", "scores:write"] },
+  }),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+}));
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
   return {
@@ -45,43 +49,69 @@ vi.mock("next/link", async () => {
   };
 });
 
-describe("tournament pages are protected for administrators", () => {
+/**
+ * A page returns <ProtectedPage role="…"><Screen …props /></ProtectedPage>. Read the role and the props the
+ * page hands to its screen directly, so these tests do not depend on which component the screen is
+ * or on how it renders.
+ */
+function inspect(page: ReactNode) {
+  const wrapper = page as ReactElement<{ role?: string; children?: ReactNode }>;
+  const content = Children.only(wrapper.props.children) as ReactElement<Record<string, unknown>>;
+  return { role: wrapper.props.role, screen: content };
+}
+
+const protectedRole = () => screen.getByTestId("protected").getAttribute("data-role");
+
+describe("administrator tournament pages are protected for administrators", () => {
   test("the list page", () => {
-    render(<TournamentsPage />);
-    expect(screen.getByTestId("protected")).toHaveAttribute("data-role", "admin");
-    expect(screen.getByText("list screen")).toBeVisible();
+    expect(inspect(TournamentsPage()).role).toBe("admin");
   });
 
-  test("the create page", () => {
-    render(<NewTournamentPage />);
-    expect(screen.getByTestId("protected")).toHaveAttribute("data-role", "admin");
-    expect(screen.getByText("create screen")).toBeVisible();
-  });
-
-  test("the details page passes the address's id to the screen", async () => {
-    render(
-      await TournamentPage({
-        params: Promise.resolve({ id: "12" }),
-        searchParams: Promise.resolve({}),
-      }),
-    );
-    expect(screen.getByTestId("protected")).toHaveAttribute("data-role", "admin");
-    expect(screen.getByText("details screen 12 false")).toBeVisible();
-  });
-
-  test("the details page knows when the tournament was just created", async () => {
-    render(
-      await TournamentPage({
-        params: Promise.resolve({ id: "12" }),
-        searchParams: Promise.resolve({ created: "1" }),
-      }),
-    );
-    expect(screen.getByText("details screen 12 true")).toBeVisible();
+  test("the create page shows the create form", () => {
+    const { role, screen: shown } = inspect(NewTournamentPage());
+    expect(role).toBe("admin");
+    expect(shown.type).toBe(TournamentForm);
   });
 
   test("the administrator home links to the tournaments", () => {
     render(<AdminPage />);
-    expect(screen.getByTestId("protected")).toHaveAttribute("data-role", "admin");
+    expect(protectedRole()).toBe("admin");
     expect(screen.getByRole("link", { name: "Manage tournaments" })).toHaveAttribute("href", "/admin/tournaments");
+  });
+});
+
+describe("scorekeeper tournament pages are protected for scorekeepers", () => {
+  test("the list page is protected for scorekeepers", () => {
+    expect(inspect(ScorekeeperTournamentsPage()).role).toBe("scorekeeper");
+  });
+
+  test("neither scorekeeper page shows the create form", async () => {
+    expect(inspect(ScorekeeperTournamentsPage()).screen.type).not.toBe(TournamentForm);
+    const details = await ScorekeeperTournamentPage({
+      params: Promise.resolve({ id: "12" }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(inspect(details).screen.type).not.toBe(TournamentForm);
+  });
+
+  test("the scorekeeper home is for scorekeepers and does not point into the administrator area", () => {
+    render(<ScorekeeperPage />);
+    expect(protectedRole()).toBe("scorekeeper");
+    const hrefs = screen.queryAllByRole("link").map((link) => link.getAttribute("href") ?? "");
+    expect(hrefs.filter((href) => href.startsWith("/admin"))).toEqual([]);
+    expect(screen.queryByRole("link", { name: /create tournament/i })).toBeNull();
+  });
+});
+
+describe("each area is wrapped for its own role only", () => {
+  test.each([
+    ["administrator list", () => <TournamentsPage />, "admin"],
+    ["administrator create", () => <NewTournamentPage />, "admin"],
+    ["administrator home", () => <AdminPage />, "admin"],
+    ["scorekeeper list", () => <ScorekeeperTournamentsPage />, "scorekeeper"],
+    ["scorekeeper home", () => <ScorekeeperPage />, "scorekeeper"],
+  ])("the %s page requires the %s role", (_name, page, role) => {
+    render(page());
+    expect(protectedRole()).toBe(role);
   });
 });

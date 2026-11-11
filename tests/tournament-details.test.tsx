@@ -7,6 +7,16 @@ import type { Tournament } from "@/lib/tournaments/types";
 import { deferred, plain, stubLocationReplace } from "./helpers/location";
 
 const client = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), create: vi.fn() }));
+const session = vi.hoisted(() => ({
+  accountRole: "admin" as "admin" | "scorekeeper",
+  permissions: [] as string[],
+}));
+
+vi.mock("@/components/Session", () => ({
+  useSession: () => ({
+    account: { accountRole: session.accountRole, permissions: session.permissions },
+  }),
+}));
 
 vi.mock("@/lib/tournaments/client", () => ({ createTournamentClient: () => client }));
 vi.mock("@/lib/tournaments/use-browser-time-zone", () => ({ useBrowserTimeZone: () => "America/Chicago" }));
@@ -28,6 +38,8 @@ const sunshine: Tournament = {
 beforeEach(() => {
   vi.resetAllMocks();
   client.get.mockResolvedValue(sunshine);
+  session.accountRole = "admin";
+  session.permissions = ["tournaments:manage"];
 });
 afterEach(() => vi.unstubAllGlobals());
 

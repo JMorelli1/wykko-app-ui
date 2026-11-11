@@ -7,13 +7,18 @@ import type { Tournament } from "@/lib/tournaments/types";
 import { deferred, plain, stubLocationReplace } from "./helpers/location";
 
 const client = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), create: vi.fn() }));
-const session = vi.hoisted(() => ({ permissions: [] as string[] }));
+const session = vi.hoisted(() => ({
+  accountRole: "admin" as "admin" | "scorekeeper",
+  permissions: [] as string[],
+}));
+vi.mock("@/components/Session", () => ({
+  useSession: () => ({
+    account: { accountRole: session.accountRole, permissions: session.permissions },
+  }),
+}));
 
 vi.mock("@/lib/tournaments/client", () => ({ createTournamentClient: () => client }));
 vi.mock("@/lib/tournaments/use-browser-time-zone", () => ({ useBrowserTimeZone: () => "America/Chicago" }));
-vi.mock("@/components/Session", () => ({
-  useSession: () => ({ account: { permissions: session.permissions } }),
-}));
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
   return {
@@ -37,6 +42,7 @@ const southern: Tournament = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  session.accountRole = "admin";
   session.permissions = ["tournaments:manage"];
   client.list.mockResolvedValue([southern, sunshine]);
 });
@@ -97,13 +103,30 @@ describe("tournament list", () => {
   });
 
   test("an account without permission to manage tournaments sees no create action", async () => {
-    session.permissions = ["scores:write"];
-    render(<TournamentList />);
-    await screen.findByRole("heading", { level: 2, name: "Sunshine Classic" });
-    expect(screen.queryByRole("link", { name: "Create tournament" })).toBeNull();
-    // Opening is still offered.
-    expect(screen.getByRole("link", { name: "Open Sunshine Classic" })).toBeVisible();
+  session.accountRole = "scorekeeper";
+  session.permissions = ["tournaments:read"];
+
+  render(<TournamentList />);
+
+  await screen.findByRole("heading", {
+    level: 2,
+    name: "Sunshine Classic",
   });
+
+  // Scorekeepers can view tournaments but cannot create them.
+  expect(
+    screen.queryByRole("link", { name: "Create tournament" }),
+  ).toBeNull();
+
+  // Scorekeepers can still open tournament details.
+  expect(
+    screen.getByRole("link", { name: "Open Sunshine Classic" }),
+  ).toHaveAttribute("href", "/scorekeeper/tournaments/1");
+
+  expect(
+    screen.getByRole("link", { name: "Open Southern Region Open" }),
+  ).toHaveAttribute("href", "/scorekeeper/tournaments/2");
+});
 
   test("an empty list without permission explains who can create one and offers no action", async () => {
     session.permissions = [];
