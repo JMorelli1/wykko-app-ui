@@ -1,19 +1,35 @@
+"use client";
+
 import type { ReactNode } from "react";
+
+import Menu from "../Menu";
+import { useSession } from "../Session/Session.provider";
+import { Alert } from "../ui/alert";
 import styles from "./PageLayout.module.css";
 
 type PageLayoutProps = {
-  title: string;
   children: ReactNode;
+  showMenu?: boolean;
 };
 
-export function PageLayout({ title, children }: PageLayoutProps) {
+// Used to show users if there is a problem logging them out of the api.
+function SessionNotice() {
+  const { notice } = useSession();
+  return notice ? <Alert {...notice} /> : null;
+}
+
+export function PageLayout({ children, showMenu = true }: PageLayoutProps) {
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <h1>{title}</h1>
-      </header>
-
-      <main className={styles.content}>{children}</main>
+      {showMenu && (
+        <header className={styles.header}>
+          <Menu />
+        </header>
+      )}
+      <main className={styles.content}>
+        {showMenu && <SessionNotice />}
+        {children}
+      </main>
     </div>
   );
 }

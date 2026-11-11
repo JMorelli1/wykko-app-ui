@@ -9,10 +9,12 @@ export const currentAccountSchema = z.object({
   email: z.string(),
   accountRole: accountRoleSchema,
   permissions: z.array(z.string()),
-  expiresAt: z.string().refine(
-    (value) => Number.isFinite(Date.parse(value)),
-    "Invalid expiration date",
-  ),
+  expiresAt: z
+    .string()
+    .refine(
+      (value) => Number.isFinite(Date.parse(value)),
+      "Invalid expiration date",
+    ),
 });
 
 export const csrfTokenSchema = z.object({
@@ -28,10 +30,9 @@ export type AccountRole = z.infer<typeof accountRoleSchema>;
 export type CurrentAccount = z.infer<typeof currentAccountSchema>;
 export type CsrfToken = z.infer<typeof csrfTokenSchema>;
 
-
-/** Choose the signed-in landing page for the account's role. */
-export function landingPath(role: AccountRole) {
-  return role === "admin" ? "/admin" : "/scorekeeper";
+/** Choose the shared signed-in landing page. */
+export function landingPath() {
+  return "/overview";
 }
 
 /** Validate unknown data with a Zod schema, throwing the supplied error if validation fails. */

@@ -37,6 +37,8 @@ createServer(async (request, response) => {
     if (action === "csrf") target.csrf = randomUUID();
     if (action === "offline") target.offline = true;
     if (action === "online") target.offline = false;
+    if (action === "forbidSession") target.forbidden = true;
+    if (action === "allowSession") target.forbidden = false;
     if (action === "forbidLogout") target.forbidLogout = true;
     if (action === "allowLogout") target.forbidLogout = false;
     return json(response, 200, { ok: true });
@@ -126,6 +128,7 @@ createServer(async (request, response) => {
 
   if (url.pathname === "/auth/me" && ["GET", "HEAD"].includes(request.method)) {
     if (session?.offline) return fail(response, 503, "API_UNAVAILABLE");
+    if (session?.forbidden) return fail(response, 403, "FORBIDDEN");
     if (
       !session?.account ||
       Date.parse(session.account.expiresAt) <= Date.now()

@@ -1,6 +1,7 @@
 import "server-only";
 
-export type AuthPath = "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
+export type AuthPath =
+  "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
 
 interface ApiRequest {
   headers: Pick<Headers, "get">;
@@ -25,7 +26,7 @@ export function fetchApi(
 
 /** Build an endpoint URL, rejecting base URLs that contain more than an HTTP(S) origin. */
 function apiUrl(path: AuthPath): URL {
-  const base = new URL(process.env.API_BASE_URL || "http://localhost:8080");
+  const base = new URL(process.env.API_BASE_URL || "http://localhost:8000");
   if (
     !["http:", "https:"].includes(base.protocol) ||
     base.username ||

@@ -7,10 +7,10 @@ interface SessionEvents {
   onVisible?: () => void;
 }
 
-/** 
- * Subscribe to browser and cross-tab session events; return a function that removes subscriptions. 
- * Useful doc for understanding the subscription: https://stevekinney.com/courses/enterprise-ui/broadcast-channel 
-*/
+/**
+ * Subscribe to browser and cross-tab session events; return a function that removes subscriptions.
+ * Useful doc for understanding the subscription: https://stevekinney.com/courses/enterprise-ui/broadcast-channel
+ */
 export function subscribeToSessionEvents({
   onFocus,
   onRestore,
@@ -42,6 +42,7 @@ export function subscribeToSessionEvents({
     }
     window.removeEventListener("focus", onFocus);
     window.removeEventListener("pageshow", onPageShow);
-    if (onVisible) document.removeEventListener("visibilitychange", onVisibility);
+    if (onVisible)
+      document.removeEventListener("visibilitychange", onVisibility);
   };
 }

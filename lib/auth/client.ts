@@ -28,9 +28,9 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
     const err = parseOrThrow({
       schema: authErrorResponseSchema,
       value: body,
-      error: new AuthError("CONNECTION_ERROR", response.status)
-    })
-    throw new AuthError(err.code, response.status)
+      error: new AuthError("CONNECTION_ERROR", response.status),
+    });
+    throw new AuthError(err.code, response.status);
   }
   return body;
 }
@@ -40,7 +40,7 @@ function accountFrom(value: unknown) {
   return parseOrThrow({
     schema: currentAccountSchema,
     value,
-    error: new AuthError("INVALID_RESPONSE")
+    error: new AuthError("INVALID_RESPONSE"),
   });
 }
 
@@ -54,9 +54,9 @@ export function createAuthClient() {
     csrf = parseOrThrow({
       schema: csrfTokenSchema,
       value: await request("csrf"),
-      error: new AuthError("INVALID_RESPONSE")
+      error: new AuthError("INVALID_RESPONSE"),
     });
-    return csrf
+    return csrf;
   }
 
   /** Submit login or logout with a CSRF token to protect against cross-site request forgery. */

@@ -153,15 +153,18 @@ describe("session API client", () => {
     { token: "masked-token", headerName: "Authorization" },
     { token: 123, headerName: "X-CSRF-TOKEN" },
     { token: "masked-token" },
-  ])("does not submit credentials with an invalid CSRF response %j", async (body) => {
-    const fetch = vi.fn().mockResolvedValue(Response.json(body));
-    vi.stubGlobal("fetch", fetch);
-    await expect(
-      createAuthClient().login("Alex@example.com", "password"),
-    ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0][0]).toBe("/api/auth/csrf");
-  });
+  ])(
+    "does not submit credentials with an invalid CSRF response %j",
+    async (body) => {
+      const fetch = vi.fn().mockResolvedValue(Response.json(body));
+      vi.stubGlobal("fetch", fetch);
+      await expect(
+        createAuthClient().login("Alex@example.com", "password"),
+      ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch.mock.calls[0][0]).toBe("/api/auth/csrf");
+    },
+  );
 
   test.each([null, {}, { code: 401 }, "not an error object"])(
     "handles malformed API errors %j without exposing validation details",
