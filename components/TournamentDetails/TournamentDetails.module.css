@@ -1,0 +1,63 @@
+.section {
+  display: flex;
+  width: 100%;
+  max-width: 720px;
+  flex-direction: column;
+  gap: 16px;
+}
+.back {
+  align-self: flex-start;
+  min-height: 0;
+  padding-inline: 0;
+}
+.heading {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #cdd2d7;
+  border-radius: 8px;
+  background: white;
+}
+.field dt {
+  color: #686379;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.field dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.zone {
+  display: block;
+  margin-top: 2px;
+  color: #686379;
+  font-size: 13px;
+}
+@media (min-width: 768px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 20px;
+  }
+  .field:last-child {
+    grid-column: 1 / -1;
+  }
+}

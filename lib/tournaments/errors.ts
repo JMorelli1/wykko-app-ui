@@ -1,0 +1,82 @@
+import { AuthError, authNotice, type AuthNotice } from "@/lib/auth/errors";
+import type { FieldIssue } from "./types";
+
+export class TournamentError extends Error {
+  /** Store an error code, HTTP status (zero when none) and any per-field validation problems. */
+  constructor(
+    public code: string,
+    public status = 0,
+    public fields: FieldIssue[] = [],
+  ) {
+    super(code);
+    this.name = "TournamentError";
+  }
+}
+
+export type TournamentAction = "list" | "open" | "save";
+
+/** True when the tournament could not be found (unknown id or a malformed one). */
+export function isNotFound(error: unknown): boolean {
+  return (
+    error instanceof TournamentError &&
+    (error.code === "TOURNAMENT_NOT_FOUND" || error.code === "INVALID_ID")
+  );
+}
+
+/** Send the browser to sign-in when the session has ended. Returns true if it did. */
+export function redirectIfSignedOut(error: unknown): boolean {
+  if (error instanceof TournamentError && error.code === "UNAUTHENTICATED") {
+    window.location.replace("/login?reason=expired");
+    return true;
+  }
+  return false;
+}
+
+/** Map an error to a message for the screen the person is on. */
+export function tournamentNotice(error: unknown, action: TournamentAction): AuthNotice {
+  const code = error instanceof TournamentError ? error.code : "CONNECTION_ERROR";
+  switch (code) {
+    case "TOURNAMENT_NOT_FOUND":
+    case "INVALID_ID":
+      return {
+        title: "Tournament not found.",
+        message:
+          "It may have been removed, or the link may be incorrect. Return to the list and try again.",
+      };
+    case "INVALID_INPUT":
+      return {
+        title: "Check the highlighted fields.",
+        message: "Some details couldn’t be accepted. Fix them and try again.",
+      };
+    case "TOURNAMENT_SAVE_FAILED":
+      return {
+        title: "The tournament wasn’t saved.",
+        message:
+          "Something went wrong on the server. Your entries are still here, so you can try again.",
+      };
+    case "INVALID_RESPONSE":
+      return {
+        title: "Unexpected response.",
+        message:
+          "The server returned details we couldn’t read. Please try again or contact your tournament administrator.",
+      };
+    case "FORBIDDEN":
+    case "INVALID_CSRF":
+    case "CSRF_REFRESH_FAILED":
+    case "UNAUTHENTICATED":
+      return authNotice(new AuthError(code));
+    default:
+      if (action === "save") {
+        return {
+          title: "We couldn’t confirm the tournament was saved.",
+          message:
+            "Check the tournament list before trying again, in case it went through. Your entries are still here.",
+        };
+      }
+      return {
+        title:
+          action === "list" ? "Unable to load tournaments." : "Unable to load this tournament.",
+        message: "Check your connection and try again.",
+      };
+  }
+}
