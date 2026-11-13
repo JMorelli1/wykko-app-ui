@@ -1,0 +1,63 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--auth-primary, #4f46e5);
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: background 150ms;
+}
+.button:hover {
+  background: #4338ca;
+}
+.button:focus-visible {
+  outline: 3px solid #8178ef;
+  outline-offset: 3px;
+}
+.button:disabled,
+.button[data-disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.button[data-variant="outline"],
+.button[data-variant="secondary"] {
+  background: white;
+  color: #292545;
+  border-color: #cdd2d7;
+}
+.button[data-variant="ghost"],
+.button[data-variant="link"] {
+  background: transparent;
+  color: #4f46e5;
+}
+.button[data-variant="link"] {
+  text-decoration: underline;
+}
+.button[data-variant="destructive"] {
+  background: #b4233a;
+}
+.button[data-size="xs"],
+.button[data-size="sm"] {
+  padding: 6px 10px;
+}
+.button[data-size="lg"] {
+  padding: 12px 20px;
+}
+.button[data-size^="icon"] {
+  padding: 10px;
+  aspect-ratio: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

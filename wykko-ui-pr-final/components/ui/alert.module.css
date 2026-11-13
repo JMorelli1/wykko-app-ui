@@ -1,0 +1,24 @@
+.alert {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #edbac2;
+  border-radius: 9px;
+  background: #fff1f2;
+  color: #b4233a;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.alert p {
+  margin: 0;
+}
+.alert .title {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.alert[data-tone="success"] {
+  background: #edf7f0;
+  border-color: #c2e0c9;
+  color: #166534;
+}
