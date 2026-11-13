@@ -14,7 +14,7 @@ export async function proxyCompetitorApi(request: Request, segments: (string | u
   if (segments.some((part) => part !== undefined && !/^[1-9][0-9]*$/.test(part)))
     return Response.json({ code: "INVALID_ID", message: "Invalid tournament or registration ID." }, { status: 400, headers: baseHeaders });
   try {
-    const origin = new URL(process.env.API_BASE_URL || "http://localhost:8000");
+    const origin = new URL(process.env.API_BASE_URL || "http://localhost:8080");
     if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password ||
         origin.pathname !== "/" || origin.search || origin.hash)
       throw new Error("Invalid API_BASE_URL");
