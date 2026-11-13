@@ -73,7 +73,7 @@ export default function AdminOverviewPage() {
     <form onSubmit={(event) => void saveTournament(event)} style={{ display: "grid", gap: "20px" }}>
       <FormField
         id="tournament-name"
-        label="Tournament Name"
+        label="Quick setup name"
         placeholder="Enter tournament name"
         required
         maxLength={255}
@@ -84,7 +84,7 @@ export default function AdminOverviewPage() {
 
       <FormField
         id="venue"
-        label="Venue"
+        label="Quick setup venue"
         placeholder="Enter venue"
         required
         maxLength={255}
@@ -95,7 +95,7 @@ export default function AdminOverviewPage() {
 
       <FormField
         id="start-date"
-        label="Start Date"
+        label="Quick setup start date"
         type="date"
         required
         value={startDate}
@@ -105,7 +105,7 @@ export default function AdminOverviewPage() {
 
       <FormField
         id="start-time"
-        label="Start Time"
+        label="Quick setup start time"
         type="time"
         required
         value={startTime}

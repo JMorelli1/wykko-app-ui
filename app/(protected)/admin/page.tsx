@@ -10,10 +10,11 @@ export default function AdminPage() {
     <ProtectedPage role="admin">
       <AdminLayout>
         <nav aria-label="Administrator links" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
-          <LinkButton href="/admin/tournaments" variant="outline">Manage existing tournaments</LinkButton>
+          <LinkButton href="/admin/tournaments" variant="outline">Manage tournaments</LinkButton>
           <LinkButton href="/competitors" variant="outline">Competitor roster</LinkButton>
         </nav>
-        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 16 }}>Create tournament</h1>
+        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 16 }}>Administrator</h1>
+        <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 16 }}>Quick tournament setup</h2>
         <AdminOverviewPage />
       </AdminLayout>
     </ProtectedPage>
