@@ -1,4 +1,5 @@
-import PageContentStub from "@/components/PageContentStub";
+import AdminLayout from "../(admin)/_components/AdminLayout";
+import AdminOverviewPage from "../(admin)/_components/AdminOverviewPage";
 import ProtectedPage from "@/components/ProtectedPage";
 import { LinkButton } from "@/components/ui/link-button";
 
@@ -7,9 +8,14 @@ export const metadata = { title: "Administrator | RingReady" };
 export default function AdminPage() {
   return (
     <ProtectedPage role="admin">
-      <PageContentStub title="Administrator">
-        <LinkButton href="/admin/tournaments">Manage tournaments</LinkButton>
-      </PageContentStub>
+      <AdminLayout>
+        <nav aria-label="Administrator links" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
+          <LinkButton href="/admin/tournaments" variant="outline">Manage existing tournaments</LinkButton>
+          <LinkButton href="/competitors" variant="outline">Competitor roster</LinkButton>
+        </nav>
+        <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 16 }}>Create tournament</h1>
+        <AdminOverviewPage />
+      </AdminLayout>
     </ProtectedPage>
   );
 }
