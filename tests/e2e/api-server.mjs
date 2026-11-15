@@ -29,7 +29,9 @@ const START_PATTERN =
 function parseStart(value) {
   const match = typeof value === "string" ? START_PATTERN.exec(value) : null;
   if (!match) return undefined;
-  const [year, month, day, hour, minute, second = 0] = match.slice(1, 7).map(Number);
+  const [year, month, day, hour, minute, second = 0] = match
+    .slice(1, 7)
+    .map(Number);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth) return undefined;
   if (hour > 23 || minute > 59 || second > 59) return undefined;
@@ -40,7 +42,10 @@ function parseStart(value) {
     if (offsetHours > 18 || offsetMins > 59) return undefined;
     offsetMinutes = sign * (offsetHours * 60 + offsetMins);
   }
-  return Date.UTC(year, month - 1, day, hour, minute, second) - offsetMinutes * 60_000;
+  return (
+    Date.UTC(year, month - 1, day, hour, minute, second) -
+    offsetMinutes * 60_000
+  );
 }
 const asUtc = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 const publicTournament = (t) => ({
@@ -89,7 +94,12 @@ createServer(async (request, response) => {
     if (action === "failNextSave") failNextTournamentSave = true;
     if (action === "seed") {
       for (const { name, venue, startTimestamp } of seeded) {
-        tournaments.push({ id: nextTournamentId++, name, venue, startMs: parseStart(startTimestamp) });
+        tournaments.push({
+          id: nextTournamentId++,
+          name,
+          venue,
+          startMs: parseStart(startTimestamp),
+        });
       }
     }
     return json(response, 200, { ok: true, count: tournaments.length });
@@ -158,7 +168,8 @@ createServer(async (request, response) => {
         lastName: accountRole === "admin" ? null : "Morgan",
         email,
         accountRole,
-        permissions: accountRole === "admin" ? ["users:read", MANAGE_TOURNAMENTS] : [],
+        permissions:
+          accountRole === "admin" ? ["users:read", MANAGE_TOURNAMENTS] : [],
         expiresAt: new Date(Date.now() + lifetime).toISOString(),
       };
       sessions.delete(id);
@@ -191,17 +202,30 @@ createServer(async (request, response) => {
 
   // ---- tournaments: same status codes and bodies as the live API ----
   const tournamentRoute =
-    url.pathname === "/tournaments" ? "collection" : url.pathname.startsWith("/tournaments/") ? "item" : undefined;
+    url.pathname === "/tournaments"
+      ? "collection"
+      : url.pathname.startsWith("/tournaments/")
+        ? "item"
+        : undefined;
   if (tournamentRoute) {
     const isRead = request.method === "GET";
-    const isCreate = request.method === "POST" && tournamentRoute === "collection";
+    const isCreate =
+      request.method === "POST" && tournamentRoute === "collection";
     if (!isRead && !isCreate) return fail(response, 403, "FORBIDDEN");
     // Like the live security chain: CSRF for writes, then sign-in, then permission.
-    if (isCreate && (!session || request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf))
+    if (
+      isCreate &&
+      (!session ||
+        request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf)
+    )
       return fail(response, 403, "INVALID_CSRF");
-    if (!session?.account || Date.parse(session.account.expiresAt) <= Date.now())
+    if (
+      !session?.account ||
+      Date.parse(session.account.expiresAt) <= Date.now()
+    )
       return fail(response, 401, "UNAUTHENTICATED");
-    if (!session.account.permissions.includes(MANAGE_TOURNAMENTS)) return fail(response, 403, "FORBIDDEN");
+    if (!session.account.permissions.includes(MANAGE_TOURNAMENTS))
+      return fail(response, 403, "FORBIDDEN");
 
     if (isCreate) {
       let input;
@@ -213,12 +237,20 @@ createServer(async (request, response) => {
       const fields = [];
       for (const key of ["name", "venue"]) {
         const value = input?.[key];
-        if (typeof value !== "string" || value.trim() === "") fields.push({ field: key, message: `${key} is required` });
-        else if (value.length > 255) fields.push({ field: key, message: `${key} must be at most 255 characters` });
+        if (typeof value !== "string" || value.trim() === "")
+          fields.push({ field: key, message: `${key} is required` });
+        else if (value.length > 255)
+          fields.push({
+            field: key,
+            message: `${key} must be at most 255 characters`,
+          });
       }
       const startMs = parseStart(input?.startTimestamp);
       if (input?.startTimestamp == null || input.startTimestamp === "")
-        fields.push({ field: "startTimestamp", message: "startTimestamp is required" });
+        fields.push({
+          field: "startTimestamp",
+          message: "startTimestamp is required",
+        });
       else if (startMs === undefined)
         fields.push({
           field: "startTimestamp",
@@ -226,18 +258,29 @@ createServer(async (request, response) => {
             "startTimestamp must be a valid ISO-8601 date-time with an explicit offset, e.g. 2026-09-12T10:00:00-05:00 or 2026-09-12T15:00:00Z",
         });
       if (fields.length)
-        return json(response, 400, { code: "INVALID_INPUT", message: "One or more tournament fields are invalid", fields });
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "One or more tournament fields are invalid",
+          fields,
+        });
       if (failNextTournamentSave) {
         failNextTournamentSave = false;
         return fail(response, 500, "TOURNAMENT_SAVE_FAILED");
       }
-      const saved = { id: nextTournamentId++, name: input.name.trim(), venue: input.venue.trim(), startMs };
+      const saved = {
+        id: nextTournamentId++,
+        name: input.name.trim(),
+        venue: input.venue.trim(),
+        startMs,
+      };
       tournaments.push(saved);
       return json(response, 201, publicTournament(saved));
     }
 
     if (tournamentRoute === "collection") {
-      const latestFirst = [...tournaments].sort((a, b) => b.startMs - a.startMs || b.id - a.id);
+      const latestFirst = [...tournaments].sort(
+        (a, b) => b.startMs - a.startMs || b.id - a.id,
+      );
       return json(response, 200, latestFirst.map(publicTournament));
     }
     const idText = url.pathname.slice("/tournaments/".length);

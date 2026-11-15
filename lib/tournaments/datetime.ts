@@ -39,7 +39,14 @@ export function offsetMinutesAt(utcMs: number, timeZone: string): number {
   for (const part of wallClockFormatter(timeZone).formatToParts(whole)) {
     if (part.type !== "literal") wall[part.type] = Number(part.value);
   }
-  const wallAsUtc = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second);
+  const wallAsUtc = Date.UTC(
+    wall.year,
+    wall.month - 1,
+    wall.day,
+    wall.hour,
+    wall.minute,
+    wall.second,
+  );
   return Math.round((wallAsUtc - whole) / 60_000);
 }
 
@@ -70,8 +77,14 @@ export function zonedWallTimeToInstant(
     offsetMinutesAt(wallAsUtc + DAY_MS, timeZone),
   ]);
   return [...offsets]
-    .map((offsetMinutes) => ({ ms: wallAsUtc - offsetMinutes * 60_000, offsetMinutes }))
-    .filter((candidate) => offsetMinutesAt(candidate.ms, timeZone) === candidate.offsetMinutes)
+    .map((offsetMinutes) => ({
+      ms: wallAsUtc - offsetMinutes * 60_000,
+      offsetMinutes,
+    }))
+    .filter(
+      (candidate) =>
+        offsetMinutesAt(candidate.ms, timeZone) === candidate.offsetMinutes,
+    )
     .sort((a, b) => a.ms - b.ms)[0];
 }
 
@@ -84,8 +97,14 @@ export function formatOffset(offsetMinutes: number): string {
 }
 
 /** e.g. "America/Chicago (CDT, UTC-05:00)" at the given instant. */
-export function timeZoneLabel(timeZone: string, ms: number = Date.now()): string {
-  const short = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "short" })
+export function timeZoneLabel(
+  timeZone: string,
+  ms: number = Date.now(),
+): string {
+  const short = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    timeZoneName: "short",
+  })
     .formatToParts(ms)
     .find((part) => part.type === "timeZoneName")?.value;
   const offset = `UTC${formatOffset(offsetMinutesAt(ms, timeZone))}`;

@@ -31,6 +31,6 @@ This folder starts from the provided `wykko-app-ui-main(2).zip` and adds only th
 
 ## Review before PR
 
-For a clean pull request, use the team's current `main` as the Git base and copy *only the additions/changes in this archive* onto it. Do not include deletions of team tournament files. `git diff --stat` should have **no deleted files** when using the provided main ZIP as the base. Check for upstream changes since that ZIP was downloaded before PR creation.
+For a clean pull request, use the team's current `main` as the Git base and copy _only the additions/changes in this archive_ onto it. Do not include deletions of team tournament files. `git diff --stat` should have **no deleted files** when using the provided main ZIP as the base. Check for upstream changes since that ZIP was downloaded before PR creation.
 
 **Requirement change:** The original ticket requires email. The name-only feature intentionally omits it; confirm this change with the team before merging. Backend needs the separately provided optional-email implementation and scoring-module integration for delete restrictions.

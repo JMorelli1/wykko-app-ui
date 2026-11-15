@@ -6,7 +6,7 @@ export const metadata = { title: "Tournaments | RingReady" };
 export default function TournamentsPage() {
   return (
     <ProtectedPage role="scorekeeper">
-        <TournamentList />
+      <TournamentList />
     </ProtectedPage>
   );
 }

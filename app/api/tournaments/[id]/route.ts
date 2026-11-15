@@ -10,7 +10,10 @@ export async function GET(
   const { id } = await params;
   if (!TOURNAMENT_ID.test(id)) {
     return Response.json(
-      { code: "INVALID_ID", message: "The tournament identifier is not valid." },
+      {
+        code: "INVALID_ID",
+        message: "The tournament identifier is not valid.",
+      },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }

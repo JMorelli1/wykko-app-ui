@@ -33,8 +33,12 @@ export function redirectIfSignedOut(error: unknown): boolean {
 }
 
 /** Map an error to a message for the screen the person is on. */
-export function tournamentNotice(error: unknown, action: TournamentAction): AuthNotice {
-  const code = error instanceof TournamentError ? error.code : "CONNECTION_ERROR";
+export function tournamentNotice(
+  error: unknown,
+  action: TournamentAction,
+): AuthNotice {
+  const code =
+    error instanceof TournamentError ? error.code : "CONNECTION_ERROR";
   switch (code) {
     case "TOURNAMENT_NOT_FOUND":
     case "INVALID_ID":
@@ -75,7 +79,9 @@ export function tournamentNotice(error: unknown, action: TournamentAction): Auth
       }
       return {
         title:
-          action === "list" ? "Unable to load tournaments." : "Unable to load this tournament.",
+          action === "list"
+            ? "Unable to load tournaments."
+            : "Unable to load this tournament.",
         message: "Check your connection and try again.",
       };
   }

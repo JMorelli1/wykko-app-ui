@@ -8,7 +8,10 @@ import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { createTournamentClient } from "@/lib/tournaments/client";
 import { formatStart } from "@/lib/tournaments/datetime";
-import { redirectIfSignedOut, tournamentNotice } from "@/lib/tournaments/errors";
+import {
+  redirectIfSignedOut,
+  tournamentNotice,
+} from "@/lib/tournaments/errors";
 import { canManageTournaments } from "@/lib/tournaments/permissions";
 import type { Tournament } from "@/lib/tournaments/types";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
@@ -59,9 +62,15 @@ const TournamentList = () => {
   return (
     <section className={styles.section} aria-labelledby="tournaments-heading">
       {role && (
-        <LinkButton href={`/${role}`} variant="link" size="sm" className={styles.back}>
+        <LinkButton
+          href={`/${role}`}
+          variant="link"
+          size="sm"
+          className={styles.back}
+        >
           ← Home
-        </LinkButton>)}
+        </LinkButton>
+      )}
       <div className={styles.header}>
         <h1 id="tournaments-heading" className={styles.heading}>
           Tournaments
@@ -69,7 +78,9 @@ const TournamentList = () => {
         {!isEmpty && createAction}
       </div>
 
-      {state.status === "loading" && <StatusMessage>Loading tournaments…</StatusMessage>}
+      {state.status === "loading" && (
+        <StatusMessage>Loading tournaments…</StatusMessage>
+      )}
 
       {state.status === "error" && (
         <div className={styles.stack}>

@@ -81,7 +81,10 @@ export function createTournamentClient() {
           schema: tournamentSchema,
           value: await request("", {
             method: "POST",
-            headers: { "Content-Type": "application/json", [token.headerName]: token.token },
+            headers: {
+              "Content-Type": "application/json",
+              [token.headerName]: token.token,
+            },
             body: JSON.stringify(input),
           }),
           error: new TournamentError("INVALID_RESPONSE"),
@@ -95,7 +98,10 @@ export function createTournamentClient() {
             throw new TournamentError("CSRF_REFRESH_FAILED");
           }
         }
-        if (error instanceof TournamentError && error.code === "UNAUTHENTICATED") {
+        if (
+          error instanceof TournamentError &&
+          error.code === "UNAUTHENTICATED"
+        ) {
           csrf = undefined;
         }
         throw error;

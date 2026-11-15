@@ -1,5 +1,10 @@
 import "server-only";
-import { fetchApi, type ApiPath, type AuthPath, type TournamentPath } from "./api";
+import {
+  fetchApi,
+  type ApiPath,
+  type AuthPath,
+  type TournamentPath,
+} from "./api";
 
 /** Relay a request and its response cookies; return 504 if forwarding fails. */
 export async function proxyApi(
@@ -41,7 +46,11 @@ export async function proxyApi(
 
 /** Relay an auth request and its response cookies; return 504 if forwarding fails. */
 export function proxyAuth(request: Request, path: AuthPath): Promise<Response> {
-  return proxyApi(request, path, "The sign-in service is temporarily unavailable.");
+  return proxyApi(
+    request,
+    path,
+    "The sign-in service is temporarily unavailable.",
+  );
 }
 
 /** Relay a tournament request; return 504 if the API cannot be reached. */
@@ -49,5 +58,9 @@ export function proxyTournaments(
   request: Request,
   path: TournamentPath,
 ): Promise<Response> {
-  return proxyApi(request, path, "The tournament service is temporarily unavailable.");
+  return proxyApi(
+    request,
+    path,
+    "The tournament service is temporarily unavailable.",
+  );
 }

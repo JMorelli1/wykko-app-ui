@@ -24,7 +24,10 @@ type DetailsState =
   | { status: "ready"; tournament: Tournament };
 
 /** Read-only details, always retrieved from the API so they show what was actually saved. */
-const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) => {
+const TournamentDetails = ({
+  id,
+  justCreated = false,
+}: TournamentDetailsProps) => {
   const { account } = useSession();
   const role = account?.accountRole;
   const [client] = useState(createTournamentClient);
@@ -56,7 +59,12 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
   return (
     <section className={styles.section} aria-labelledby="tournament-heading">
       {role && (
-        <LinkButton href={`/${role}/tournaments`} variant="link" size="sm" className={styles.back}>
+        <LinkButton
+          href={`/${role}/tournaments`}
+          variant="link"
+          size="sm"
+          className={styles.back}
+        >
           ← All tournaments
         </LinkButton>
       )}
@@ -64,7 +72,9 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
         {state.status === "ready" ? state.tournament.name : "Tournament"}
       </h1>
 
-      {state.status === "loading" && <StatusMessage>Loading tournament…</StatusMessage>}
+      {state.status === "loading" && (
+        <StatusMessage>Loading tournament…</StatusMessage>
+      )}
 
       {state.status === "error" && (
         <div className={styles.stack}>
@@ -106,7 +116,9 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
                   {formatStart(state.tournament.startTimestamp, browserZone)}
                 </time>
                 {browserZone && (
-                  <span className={styles.zone}>Shown in your time zone ({browserZone})</span>
+                  <span className={styles.zone}>
+                    Shown in your time zone ({browserZone})
+                  </span>
                 )}
               </dd>
             </div>

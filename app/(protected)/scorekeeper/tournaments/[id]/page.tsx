@@ -14,10 +14,7 @@ export default async function TournamentPage({
   return (
     <ProtectedPage role="scorekeeper">
       <Suspense fallback={<div>Loading tournament...</div>}>
-        <TournamentContent
-          params={params}
-          searchParams={searchParams}
-        />
+        <TournamentContent params={params} searchParams={searchParams} />
       </Suspense>
     </ProtectedPage>
   );
@@ -33,10 +30,5 @@ async function TournamentContent({
   const { id } = await params;
   const { created } = await searchParams;
 
-  return (
-    <TournamentDetails
-      id={id}
-      justCreated={created === "1"}
-    />
-  );
+  return <TournamentDetails id={id} justCreated={created === "1"} />;
 }

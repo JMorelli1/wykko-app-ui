@@ -27,7 +27,12 @@ import type { FieldIssue } from "@/lib/tournaments/types";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import styles from "./TournamentForm.module.css";
 
-const emptyValues: TournamentFormValues = { name: "", venue: "", date: "", time: "" };
+const emptyValues: TournamentFormValues = {
+  name: "",
+  venue: "",
+  date: "",
+  time: "",
+};
 
 /** Show the API's own field problems next to the matching inputs. */
 function apiFieldErrors(fields: FieldIssue[]): TournamentFormErrors {
@@ -88,7 +93,8 @@ const TournamentForm = () => {
       setErrors(found);
       setNotice(undefined);
       const first = FORM_FIELD_ORDER.find((field) => found[field]);
-      if (first) form.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+      if (first)
+        form.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
       return;
     }
 
@@ -105,20 +111,29 @@ const TournamentForm = () => {
       if (redirectIfSignedOut(error)) return;
       // Entries stay exactly as typed, so the person only fixes what is wrong.
       setNotice(tournamentNotice(error, "save"));
-      if (error instanceof TournamentError) setErrors(apiFieldErrors(error.fields));
+      if (error instanceof TournamentError)
+        setErrors(apiFieldErrors(error.fields));
       submissionInProgress.current = false;
       setIsSubmitting(false);
     }
   };
 
   return (
-    <section className={styles.section} aria-labelledby="create-tournament-heading">
+    <section
+      className={styles.section}
+      aria-labelledby="create-tournament-heading"
+    >
       <h1 id="create-tournament-heading" className={styles.heading}>
         Create tournament
       </h1>
       <p className={styles.subtitle}>All fields are required.</p>
       {notice && <Alert {...notice} />}
-      <form noValidate onSubmit={handleSubmit} className={styles.form} aria-busy={isSubmitting}>
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className={styles.form}
+        aria-busy={isSubmitting}
+      >
         <FormField
           id="tournament-name"
           name="name"
