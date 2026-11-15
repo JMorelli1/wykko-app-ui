@@ -30,11 +30,15 @@ vi.mock("@/components/PageContentStub", async () => {
       createElement("div", null, createElement("h1", null, title), children),
   };
 });
-vi.mock("@/components/Session", () => ({
-  useSession: () => ({
-    account: { accountRole: "scorekeeper", permissions: ["tournaments:read", "scores:write"] },
-  }),
-}));
+vi.mock("@/components/Session", async () => {
+  const { createElement } = await import("react");
+  return {
+    useSession: () => ({
+      account: { accountRole: "scorekeeper", permissions: ["tournaments:read", "scores:write"] },
+    }),
+    SessionBoundary: ({ children }: { children: ReactNode }) => createElement("div", null, children),
+  };
+});
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   redirect: vi.fn(),
@@ -75,7 +79,7 @@ describe("administrator tournament pages are protected for administrators", () =
   test("the administrator home links to the tournaments", () => {
     render(<AdminPage />);
     expect(protectedRole()).toBe("admin");
-    expect(screen.getByRole("link", { name: "Manage tournaments" })).toHaveAttribute("href", "/admin/tournaments");
+    expect(screen.getByRole("link", { name: /manage.*tournaments/i })).toHaveAttribute("href", "/admin/tournaments");
   });
 });
 

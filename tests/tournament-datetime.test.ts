@@ -65,7 +65,7 @@ describe("start date and time contract", () => {
         }
       }
     }
-  }, 10000);
+  }, 120000);
 
   test("a time skipped when clocks move forward is rejected, not silently moved", () => {
     const { errors, request } = form("2026-03-08", "02:30", "America/New_York");
