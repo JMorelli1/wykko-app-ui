@@ -454,12 +454,12 @@ for (const { email, routes } of [
   {
     email: "admin@example.com",
     routes: [
-      ["/overview", "Tournament form preview"],
-      ["/competitors", "Admin Competitors Page"],
+      ["/overview", "Quick tournament setup"],
+      ["/competitors", "Competitors"],
       ["/events", "Admin Events Page"],
       ["/rings", "Admin Ring Page"],
       ["/scorekeepers", "Admin Scorekeepers Page"],
-      ["/tournaments", "Admin Tournaments Page"],
+      ["/tournaments", "Tournaments"],
     ],
   },
   {
@@ -483,13 +483,13 @@ for (const { email, routes } of [
       await expect(
         page.getByRole("button", { name: "Sign out", exact: true }),
       ).toBeVisible();
-      if (heading === "Tournament form preview") {
+      if (heading === "Quick tournament setup") {
         await expect(
           page.getByRole("button", { name: "Save Tournament" }),
-        ).toBeDisabled();
+        ).toBeEnabled();
         await expect(
           page.getByRole("button", { name: "Cancel" }),
-        ).toBeDisabled();
+        ).toBeEnabled();
       }
     }
   });

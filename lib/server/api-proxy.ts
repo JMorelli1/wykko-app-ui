@@ -1,10 +1,11 @@
 import "server-only";
-import { fetchApi, type AuthPath } from "./api";
+import { fetchApi, type ApiPath, type AuthPath, type TournamentPath } from "./api";
 
-/** Relay an auth request and its response cookies; return 504 if forwarding fails. */
-export async function proxyAuth(
+/** Relay a request and its response cookies; return 504 if forwarding fails. */
+export async function proxyApi(
   request: Request,
-  path: AuthPath,
+  path: ApiPath,
+  unavailableMessage: string,
 ): Promise<Response> {
   const headers = new Headers({ "Cache-Control": "no-store" });
 
@@ -32,11 +33,21 @@ export async function proxyAuth(
     return new Response(body, { status: upstream.status, headers });
   } catch {
     return Response.json(
-      {
-        code: "API_UNAVAILABLE",
-        message: "The sign-in service is temporarily unavailable.",
-      },
+      { code: "API_UNAVAILABLE", message: unavailableMessage },
       { status: 504, headers },
     );
   }
+}
+
+/** Relay an auth request and its response cookies; return 504 if forwarding fails. */
+export function proxyAuth(request: Request, path: AuthPath): Promise<Response> {
+  return proxyApi(request, path, "The sign-in service is temporarily unavailable.");
+}
+
+/** Relay a tournament request; return 504 if the API cannot be reached. */
+export function proxyTournaments(
+  request: Request,
+  path: TournamentPath,
+): Promise<Response> {
+  return proxyApi(request, path, "The tournament service is temporarily unavailable.");
 }

@@ -1,7 +1,9 @@
 import "server-only";
 
-export type AuthPath =
-  "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
+export type AuthPath = "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
+/** The tournament routes the UI may call. A tournament id is checked before it reaches this type. */
+export type TournamentPath = "/tournaments" | `/tournaments/${string}`;
+export type ApiPath = AuthPath | TournamentPath;
 
 interface ApiRequest {
   headers: Pick<Headers, "get">;
@@ -9,9 +11,9 @@ interface ApiRequest {
   body?: string;
 }
 
-/** Send an auth API request without caching or following redirects; time out after 10 seconds. */
+/** Send an API request without caching or following redirects; time out after 10 seconds. */
 export function fetchApi(
-  path: AuthPath,
+  path: ApiPath,
   { headers, method = "GET", body }: ApiRequest,
 ): Promise<Response> {
   return fetch(apiUrl(path), {
@@ -25,8 +27,8 @@ export function fetchApi(
 }
 
 /** Build an endpoint URL, rejecting base URLs that contain more than an HTTP(S) origin. */
-function apiUrl(path: AuthPath): URL {
-  const base = new URL(process.env.API_BASE_URL || "http://localhost:8000");
+function apiUrl(path: ApiPath): URL {
+  const base = new URL(process.env.API_BASE_URL || "http://localhost:8080");
   if (
     !["http:", "https:"].includes(base.protocol) ||
     base.username ||
