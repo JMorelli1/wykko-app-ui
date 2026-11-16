@@ -1,0 +1,81 @@
+/* Raw color values. Application styles use semantic roles. */
+:root {
+  /* Red */
+  --wykko-red-500: #ed0038;
+
+  /* Neutral */
+  --wykko-neutral-50: #f8f7fc;
+  --wykko-neutral-150: #eae7f0;
+  --wykko-neutral-200: #dedbe8;
+  --wykko-neutral-250: #d8d3e0;
+  --wykko-neutral-300: #c4bed2;
+  --wykko-neutral-400: #9c94ad;
+  --wykko-neutral-500: #686379;
+  --wykko-neutral-550: #625b78;
+  --wykko-neutral-700: #3b354c;
+  --wykko-neutral-800: #292545;
+  --wykko-neutral-900: #211e2d;
+  --wykko-neutral-950: #17141f;
+
+  /* Indigo */
+  --wykko-indigo-200: #c7d2fe;
+  --wykko-indigo-300: #a5b4fc;
+  --wykko-indigo-600: #4f46e5;
+  --wykko-indigo-700: #4338ca;
+  --wykko-indigo-800: #3730a3;
+  --wykko-indigo-900: #312e81;
+  --wykko-indigo-950: #1e1b4b;
+
+  /* Violet */
+  --wykko-violet-50: #f5f3ff;
+  --wykko-violet-100: #ede9fe;
+  --wykko-violet-200: #ddd6fe;
+  --wykko-violet-600: #7c3aed;
+
+  /* Base */
+  --wykko-white: #ffffff;
+  --wykko-black: #000000;
+
+  /* Rose */
+  --wykko-rose-50: #fff1f2;
+  --wykko-rose-200: #edbac2;
+  --wykko-rose-300: #fda4af;
+  --wykko-rose-700: #b4233a;
+  --wykko-rose-800: #951d30;
+  --wykko-rose-900: #7f1929;
+  --wykko-rose-950: #4c0519;
+
+  /* Green */
+  --wykko-green-50: #edf7f0;
+  --wykko-green-200: #c2e0c9;
+  --wykko-green-300: #86efac;
+  --wykko-green-800: #166534;
+  --wykko-green-950: #052e16;
+
+  /* Amber */
+  --wykko-amber-50: #fffbeb;
+  --wykko-amber-300: #fcd34d;
+  --wykko-amber-800: #92400e;
+  --wykko-amber-950: #451a03;
+
+  /* Gray */
+  --wykko-gray-200: #eaeaea;
+
+  /* Teal */
+  --wykko-teal-900: #153b44;
+
+  /* Slate */
+  --wykko-slate-50: #f5f7f8;
+  --wykko-slate-200: #dce4e8;
+  --wykko-slate-900: #172b35;
+
+  /* Blue */
+  --wykko-blue-300: #93c5fd;
+  --wykko-blue-950: #172554;
+
+  /* Bronze */
+  --wykko-bronze-50: #fff7ed;
+  --wykko-bronze-300: #fdba74;
+  --wykko-bronze-800: #9a3412;
+  --wykko-bronze-950: #431407;
+}

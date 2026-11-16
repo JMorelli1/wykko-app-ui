@@ -1,0 +1,17 @@
+/* Shared effects; component-specific measurements stay in CSS Modules. */
+:root,
+.dark {
+  --radius: 0.625rem;
+  --wykko-overlay: color-mix(in srgb, var(--wykko-black) 60%, transparent);
+  --wykko-photo-overlay: color-mix(
+    in srgb,
+    var(--wykko-neutral-950) 24%,
+    transparent
+  );
+  --wykko-shadow-card: 0 10px 40px
+    color-mix(in srgb, var(--wykko-black) 8%, transparent);
+  --wykko-shadow-dialog: 0 18px 60px
+    color-mix(in srgb, var(--wykko-black) 40%, transparent);
+  --wykko-shadow-control: 0 2px 7px
+    color-mix(in srgb, var(--wykko-black) 13%, transparent);
+}

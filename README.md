@@ -38,3 +38,7 @@ Chromium tests.
 Login, workspace placeholders, and their shared controls use CSS Modules.
 The login screen follows the Figma mobile design and adapts to desktop. The
 existing Tailwind setup remains available for unrelated features.
+
+Colors and effects are centralized in `app/theme`, with shared light and dark
+roles for CSS Modules and Tailwind. See [Application theme](docs/theme.md) for
+token names, examples, and guidance on adding colors.

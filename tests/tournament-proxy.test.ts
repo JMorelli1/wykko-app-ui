@@ -23,18 +23,16 @@ const forwardedHeaders = {
 };
 
 test("lists tournaments through the session cookie and returns the API response uncached", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json([
-        {
-          id: 1,
-          name: "A",
-          venue: "B",
-          startTimestamp: "2026-09-12T15:00:00Z",
-        },
-      ]),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json([
+      {
+        id: 1,
+        name: "A",
+        venue: "B",
+        startTimestamp: "2026-09-12T15:00:00Z",
+      },
+    ]),
+  );
   vi.stubGlobal("fetch", fetch);
   const result = await GET(
     new Request("http://localhost:3000/api/tournaments", {
@@ -119,16 +117,14 @@ test.each([
 });
 
 test("opens one tournament by its numeric id", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json({
-        id: 7,
-        name: "A",
-        venue: "B",
-        startTimestamp: "2026-09-12T15:00:00Z",
-      }),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json({
+      id: 7,
+      name: "A",
+      venue: "B",
+      startTimestamp: "2026-09-12T15:00:00Z",
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   const result = await getOne(
     new Request("http://localhost:3000/api/tournaments/7", {

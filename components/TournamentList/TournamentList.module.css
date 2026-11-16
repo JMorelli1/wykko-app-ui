@@ -42,9 +42,9 @@
   align-items: stretch;
   gap: 12px;
   padding: 16px;
-  border: 1px solid #cdd2d7;
+  border: 1px solid var(--wykko-control-border);
   border-radius: 8px;
-  background: white;
+  background: var(--wykko-surface-card);
 }
 .summary {
   min-width: 0;
@@ -58,7 +58,7 @@
 }
 .meta {
   margin: 4px 0 0;
-  color: #686379;
+  color: var(--wykko-text-muted);
   font-size: 14px;
 }
 .empty {
@@ -67,7 +67,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 24px 16px;
-  border: 1px dashed #cdd2d7;
+  border: 1px dashed var(--wykko-control-border);
   border-radius: 8px;
 }
 .empty p {

@@ -14,6 +14,15 @@ import SessionRecovery from "@/components/Session/SessionRecovery";
 import { AuthError } from "@/lib/auth/errors";
 import type { CurrentAccount } from "@/lib/auth/types";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/overview",
+}));
+vi.mock("next/image", () => ({
+  default: ({ alt, src }: { alt: string; src: string }) => (
+    <span role="img" aria-label={alt} data-src={src} />
+  ),
+}));
+
 const client = vi.hoisted(() => ({
   me: vi.fn(),
   logout: vi.fn(),

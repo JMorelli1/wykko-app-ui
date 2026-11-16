@@ -1,7 +1,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
   width: 100%;
 }
 .field label {
@@ -16,34 +16,39 @@
 }
 
 .required {
-  color: #b4233a;
+  color: var(--wykko-status-error-foreground);
 }
 .input {
   width: 100%;
   height: 52px;
   min-width: 0;
   padding: 12px;
-  border: 2px solid #cdd2d7;
+  border: 2px solid var(--wykko-control-border);
   border-radius: 4px;
-  color: #20252b;
-  background: white;
+  color: var(--wykko-text-primary);
+  background: var(--wykko-control-background);
   font: inherit;
   font-size: 14px;
   line-height: 1.45;
 }
 .input::placeholder {
-  color: #65707a;
+  color: var(--wykko-text-muted);
   opacity: 1;
 }
 .input:focus-visible {
-  outline: 3px solid #8178ef;
+  outline: 3px solid var(--wykko-control-focus-ring);
   outline-offset: -1px;
 }
+.input:disabled {
+  background: var(--wykko-action-disabled-background);
+  color: var(--wykko-action-disabled-foreground);
+  cursor: not-allowed;
+}
 .input[aria-invalid="true"] {
-  border-color: #b4233a;
+  border-color: var(--wykko-status-error-foreground);
 }
 .error {
-  color: #b4233a;
+  color: var(--wykko-status-error-foreground);
   margin: -8px 0 0;
   font-size: 12px;
 }

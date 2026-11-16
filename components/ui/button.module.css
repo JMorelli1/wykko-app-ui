@@ -7,8 +7,8 @@
   padding: 10px 16px;
   border: 1px solid transparent;
   border-radius: 4px;
-  background: var(--auth-primary, #4f46e5);
-  color: white;
+  background: var(--wykko-action-primary-background);
+  color: var(--wykko-action-primary-foreground);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -16,34 +16,57 @@
   cursor: pointer;
   transition: background 150ms;
 }
-.button:hover {
-  background: #4338ca;
+.button:hover:not(:disabled):not([data-disabled]) {
+  background: var(--wykko-action-primary-hover);
 }
 .button:focus-visible {
-  outline: 3px solid #8178ef;
+  outline: 3px solid var(--wykko-control-focus-ring);
   outline-offset: 3px;
 }
-.button:disabled,
-.button[data-disabled] {
-  opacity: 0.6;
-  cursor: not-allowed;
+.button[data-variant="outline"] {
+  background: var(--wykko-control-background);
+  color: var(--wykko-text-primary);
+  border-color: var(--wykko-control-border);
 }
-.button[data-variant="outline"],
 .button[data-variant="secondary"] {
-  background: white;
-  color: #292545;
-  border-color: #cdd2d7;
+  background: var(--wykko-action-secondary-background);
+  color: var(--wykko-action-secondary-foreground);
+}
+.button[data-variant="outline"]:hover:not(:disabled):not([data-disabled]),
+.button[data-variant="secondary"]:hover:not(:disabled):not([data-disabled]),
+.button[data-variant="ghost"]:hover:not(:disabled):not([data-disabled]) {
+  background: var(--wykko-action-secondary-hover);
+}
+.button[data-variant="secondary"]:hover:not(:disabled):not([data-disabled]) {
+  color: var(--wykko-action-secondary-hover-foreground);
 }
 .button[data-variant="ghost"],
 .button[data-variant="link"] {
   background: transparent;
-  color: #4f46e5;
+  color: var(--wykko-text-link);
 }
 .button[data-variant="link"] {
   text-decoration: underline;
 }
+.button[data-variant="link"]:hover:not(:disabled):not([data-disabled]) {
+  background: transparent;
+  text-decoration-thickness: 2px;
+}
 .button[data-variant="destructive"] {
-  background: #b4233a;
+  background: var(--wykko-action-danger-background);
+  color: var(--wykko-action-danger-foreground);
+}
+.button[data-variant="destructive"]:hover:not(:disabled):not([data-disabled]) {
+  background: var(--wykko-action-danger-hover);
+}
+.button:disabled,
+.button[data-disabled],
+.button[data-variant]:disabled,
+.button[data-variant][data-disabled] {
+  background: var(--wykko-action-disabled-background);
+  color: var(--wykko-action-disabled-foreground);
+  border-color: transparent;
+  cursor: not-allowed;
 }
 .button[data-size="xs"],
 .button[data-size="sm"] {

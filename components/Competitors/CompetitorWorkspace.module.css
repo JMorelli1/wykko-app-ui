@@ -1,54 +1,13 @@
 .workspace {
-  --purple: #5043e9;
-  --ink: #292643;
-  color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
-  background: #f8f7ff;
-  border: 1px solid #e9e5f3;
+  color: var(--wykko-text-primary);
+  font-family: var(--font-sans);
+  background: var(--wykko-surface-canvas);
+  border: 1px solid var(--wykko-border-default);
   border-radius: 18px;
   max-width: 950px;
   margin: 0 auto;
   overflow: hidden;
-  box-shadow: 0 10px 40px #1d174610;
-}
-.brand {
-  background: white;
-  font-size: 26px;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: -1.5px;
-  padding: 22px 25px 14px;
-  color: #171122;
-}
-.brand small {
-  float: right;
-  color: #77718c;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 500;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  padding-top: 7px;
-}
-.tabs {
-  display: flex;
-  gap: 22px;
-  overflow: auto;
-  white-space: nowrap;
-  background: white;
-  border-bottom: 1px solid #ddd9e9;
-  padding: 0 25px;
-}
-.tabs a {
-  font-size: 12px;
-  text-decoration: none;
-  color: #76718b;
-  padding: 13px 0;
-  border-bottom: 3px solid transparent;
-}
-.tabs a[aria-current="page"] {
-  border-color: var(--purple);
-  color: var(--purple);
+  box-shadow: var(--wykko-shadow-card);
 }
 .main {
   padding: 27px;
@@ -59,7 +18,7 @@
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.6px;
-  color: var(--purple);
+  color: var(--wykko-text-link);
   margin-bottom: 10px;
 }
 .heading {
@@ -75,50 +34,44 @@
   margin: 0 0 5px;
 }
 .heading p {
-  color: #76718b;
+  color: var(--wykko-text-muted);
   font-size: 13px;
   margin: 0;
 }
 .smallButton {
-  background: white;
-  border: 1px solid #c7c0fa;
+  background: var(--wykko-surface-card);
+  border: 1px solid var(--wykko-border-strong);
   border-radius: 5px;
-  color: var(--purple);
+  color: var(--wykko-text-link);
   font-size: 12px;
   padding: 9px 12px;
   cursor: pointer;
   white-space: nowrap;
-}
-.smallButton:disabled {
-  opacity: 0.5;
 }
 .primary,
 .secondary,
 .danger {
   width: 100%;
   border-radius: 5px;
-  border: 1px solid var(--purple);
+  border: 1px solid var(--wykko-text-link);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   padding: 12px 14px;
 }
 .primary {
-  color: white;
-  background: var(--purple);
+  color: var(--wykko-action-primary-foreground);
+  background: var(--wykko-action-primary-background);
+  border-color: var(--wykko-action-primary-background);
 }
 .secondary {
-  color: var(--purple);
-  background: #fff;
+  color: var(--wykko-text-link);
+  background: var(--wykko-surface-card);
 }
 .danger {
-  color: #b6283c;
-  background: white;
-  border-color: #dc6574;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.55;
+  color: var(--wykko-status-error-foreground);
+  background: var(--wykko-surface-card);
+  border-color: var(--wykko-status-error-border);
 }
 .tournamentChoice,
 .field {
@@ -137,22 +90,22 @@ button:disabled {
 .field input,
 .search input {
   font-size: 14px;
-  color: #25213b;
+  color: var(--wykko-text-primary);
   width: 100%;
-  background: white;
-  border: 1px solid #ccc9d6;
+  background: var(--wykko-control-background);
+  border: 1px solid var(--wykko-control-border);
   border-radius: 5px;
   padding: 11px 12px;
   outline-offset: 2px;
 }
 .field input[aria-invalid="true"] {
-  border-color: #c6364d;
+  border-color: var(--wykko-status-error-border);
 }
 .field span {
   font-size: 12px;
 }
 .errorText {
-  color: #b8263d;
+  color: var(--wykko-status-error-foreground);
   font-size: 12px;
   font-weight: 400;
 }
@@ -177,12 +130,13 @@ button:disabled {
   align-items: center;
   gap: 12px;
   padding: 14px;
-  border: 1px solid #e0dceb;
-  background: white;
+  border: 1px solid var(--wykko-table-divider);
+  background: var(--wykko-table-row-background);
+  color: var(--wykko-table-row-foreground);
   border-radius: 10px;
 }
 .entry:nth-child(even) {
-  background: #f3f1ff;
+  background: var(--wykko-table-row-alternate);
 }
 .avatar {
   display: grid;
@@ -190,8 +144,8 @@ button:disabled {
   flex: 0 0 38px;
   height: 38px;
   border-radius: 50%;
-  background: #ded8ff;
-  color: #4931bf;
+  background: var(--wykko-brand-subtle);
+  color: var(--wykko-brand-subtle-foreground);
   text-transform: uppercase;
   font-size: 12px;
   font-weight: 800;
@@ -208,7 +162,7 @@ button:disabled {
 }
 .person small {
   font-size: 12px;
-  color: #77718c;
+  color: var(--wykko-text-muted);
   overflow-wrap: anywhere;
 }
 .entryButtons {
@@ -219,31 +173,31 @@ button:disabled {
   justify-content: flex-end;
 }
 .entryButtons button {
-  background: white;
-  color: var(--purple);
-  border: 1px solid #b9b4fc;
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-link);
+  border: 1px solid var(--wykko-border-strong);
   border-radius: 5px;
   padding: 7px 9px;
   font-size: 12px;
   cursor: pointer;
 }
 .entryButtons button.redOutline {
-  border-color: #e0afb8;
-  color: #b52741;
+  border-color: var(--wykko-status-error-border);
+  color: var(--wykko-status-error-foreground);
 }
 .registered {
-  background: #e9f7ef;
-  color: #165b35;
-  border: 1px solid #9bd2ae;
+  background: var(--wykko-status-success-background);
+  color: var(--wykko-status-success-foreground);
+  border: 1px solid var(--wykko-status-success-border);
   border-radius: 4px;
   padding: 3px 6px;
   font-size: 10px;
   font-weight: 700;
 }
 .empty {
-  border: 1px dashed #d2cee0;
-  background: white;
-  color: #77718c;
+  border: 1px dashed var(--wykko-border-strong);
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-muted);
   text-align: center;
   padding: 32px;
   border-radius: 9px;
@@ -259,19 +213,19 @@ button:disabled {
   margin: 12px 0;
 }
 .success {
-  background: #edf9f1;
-  color: #135a34;
-  border: 1px solid #b3dcbc;
+  background: var(--wykko-status-success-background);
+  color: var(--wykko-status-success-foreground);
+  border: 1px solid var(--wykko-status-success-border);
 }
 .error {
-  background: #fff0f2;
-  border: 1px solid #f2b7c3;
-  color: #a52238;
+  background: var(--wykko-status-error-background);
+  border: 1px solid var(--wykko-status-error-border);
+  color: var(--wykko-status-error-foreground);
 }
 .warning {
-  background: #fff5f3;
-  color: #973b30;
-  border: 1px solid #ecc5bb;
+  background: var(--wykko-status-warning-background);
+  color: var(--wykko-status-warning-foreground);
+  border: 1px solid var(--wykko-status-warning-border);
 }
 .backdrop {
   position: fixed;
@@ -280,7 +234,7 @@ button:disabled {
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #29223988;
+  background: var(--wykko-overlay);
   padding: 17px;
   overflow-y: auto;
 }
@@ -288,10 +242,10 @@ button:disabled {
   width: min(100%, 420px);
   max-height: calc(100dvh - 34px);
   overflow-y: auto;
-  background: white;
+  background: var(--wykko-surface-popover);
   padding: 25px 24px;
   border-radius: 15px;
-  box-shadow: 0 18px 60px #150d3c66;
+  box-shadow: var(--wykko-shadow-dialog);
 }
 .dialogTitle {
   display: flex;
@@ -306,10 +260,10 @@ button:disabled {
   margin: 0 0 19px;
 }
 .close {
-  border: 1px solid #e0dce9;
+  border: 1px solid var(--wykko-border-default);
   border-radius: 4px;
-  background: white;
-  box-shadow: 0 2px 7px #0002;
+  background: var(--wykko-surface-card);
+  box-shadow: var(--wykko-shadow-control);
   width: 30px;
   height: 30px;
   cursor: pointer;
@@ -318,12 +272,12 @@ button:disabled {
 }
 .muted {
   font-size: 12px;
-  color: #77718c;
+  color: var(--wykko-text-muted);
   line-height: 1.6;
   margin: 6px 0 16px;
 }
 .highlight {
-  background: #ddd7ff;
+  background: var(--wykko-brand-subtle);
   border-radius: 12px;
   margin: 15px 0 20px;
   padding: 20px;
@@ -338,13 +292,13 @@ button:disabled {
 }
 .highlight small {
   font-size: 12px;
-  color: #4c3ac5;
+  color: var(--wykko-brand-subtle-foreground);
 }
 .actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-top: 1px solid #e1deeb;
+  border-top: 1px solid var(--wykko-border-default);
   padding-top: 16px;
   margin-top: 20px;
 }
@@ -357,17 +311,6 @@ button:disabled {
   white-space: nowrap;
 }
 @media (max-width: 610px) {
-  .brand {
-    padding: 16px;
-    font-size: 24px;
-  }
-  .brand small {
-    display: none;
-  }
-  .tabs {
-    padding: 0 15px;
-    gap: 16px;
-  }
   .main {
     padding: 19px 14px;
   }
@@ -392,17 +335,37 @@ button:disabled {
   }
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 8px;
-  padding-bottom: 5px;
+.primary:hover:enabled {
+  background: var(--wykko-action-primary-hover);
+  border-color: var(--wykko-action-primary-hover);
 }
-.brand img {
-  display: block;
-  object-fit: contain;
+.secondary:hover:enabled,
+.smallButton:hover:enabled,
+.entryButtons button:hover:enabled,
+.close:hover:enabled {
+  background: var(--wykko-action-secondary-hover);
 }
-.brand small {
-  float: none;
+.danger:hover:enabled,
+.entryButtons button.redOutline:hover:enabled {
+  background: var(--wykko-status-error-background);
+}
+.workspace button:focus-visible,
+.workspace input:focus-visible,
+.workspace select:focus-visible {
+  outline: 3px solid var(--wykko-control-focus-ring);
+  outline-offset: 2px;
+}
+.workspace input::placeholder {
+  color: var(--wykko-text-muted);
+  opacity: 1;
+}
+
+.workspace button:disabled,
+.entryButtons button:disabled,
+.workspace input:disabled,
+.workspace select:disabled {
+  background: var(--wykko-action-disabled-background);
+  color: var(--wykko-action-disabled-foreground);
+  border-color: transparent;
+  cursor: not-allowed;
 }

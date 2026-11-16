@@ -7,8 +7,6 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import Link from "next/link";
-import Image from "next/image";
 import { useSession } from "@/components/Session";
 import { competitorApi, CompetitorApiError } from "@/lib/competitors/client";
 import {
@@ -359,25 +357,6 @@ export default function CompetitorWorkspace({
     );
   return (
     <div className={styles.workspace}>
-      <div className={styles.brand}>
-        <Image
-          src="/images/auth/ring-ready.svg"
-          alt="RingReady"
-          width={125}
-          height={55}
-          priority
-        />
-        <small>Tournament administration</small>
-      </div>
-      <nav className={styles.tabs} aria-label="Tournament navigation">
-        <Link href="/overview">Overview</Link>
-        <Link href="/scorekeepers">Scorekeepers</Link>
-        <Link href="/competitors" aria-current="page">
-          Competitors
-        </Link>
-        <Link href="/events">Events</Link>
-        <Link href="/rings">Rings</Link>
-      </nav>
       <div className={styles.main}>
         <span className={styles.eyebrow}>TOURNAMENT SETUP</span>
         <div className={styles.heading}>
