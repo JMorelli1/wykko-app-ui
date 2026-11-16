@@ -13,31 +13,6 @@
   padding: 27px;
   min-height: 430px;
 }
-.eyebrow {
-  display: block;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  color: var(--wykko-text-link);
-  margin-bottom: 10px;
-}
-.heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 23px;
-}
-.heading h1 {
-  font-size: 28px;
-  font-weight: 800;
-  margin: 0 0 5px;
-}
-.heading p {
-  color: var(--wykko-text-muted);
-  font-size: 13px;
-  margin: 0;
-}
 .smallButton {
   background: var(--wykko-surface-card);
   border: 1px solid var(--wykko-border-strong);
@@ -313,13 +288,6 @@
 @media (max-width: 610px) {
   .main {
     padding: 19px 14px;
-  }
-  .heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .heading h1 {
-    font-size: 24px;
   }
   .entry {
     flex-wrap: wrap;

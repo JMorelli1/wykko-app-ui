@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSession } from "@/components/Session";
+import { PageContentHeader } from "@/components/PageContentHeader/PageContentHeader";
 import { competitorApi, CompetitorApiError } from "@/lib/competitors/client";
 import {
   validateCompetitor,
@@ -358,21 +359,21 @@ export default function CompetitorWorkspace({
   return (
     <div className={styles.workspace}>
       <div className={styles.main}>
-        <span className={styles.eyebrow}>TOURNAMENT SETUP</span>
-        <div className={styles.heading}>
-          <div>
-            <h1>Competitors</h1>
-            <p>Manage registrations for a selected tournament.</p>
-          </div>
-          <button
-            type="button"
-            className={styles.smallButton}
-            disabled={!selectedId || rosterState === "loading"}
-            onClick={() => selectedId && void refresh(selectedId)}
-          >
-            Refresh roster
-          </button>
-        </div>
+        <PageContentHeader
+          eyebrow="TOURNAMENT SETUP"
+          title="Competitors"
+          description="Manage registrations for a selected tournament."
+          actions={
+            <button
+              type="button"
+              className={styles.smallButton}
+              disabled={!selectedId || rosterState === "loading"}
+              onClick={() => selectedId && void refresh(selectedId)}
+            >
+              Refresh roster
+            </button>
+          }
+        />
         {tournamentState === "loading" && (
           <p role="status">Loading tournaments…</p>
         )}
