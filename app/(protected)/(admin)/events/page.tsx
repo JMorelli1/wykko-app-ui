@@ -1,5 +1,13 @@
-import Link from "next/link";
+import { LinkButton } from "@/components/ui/link-button";
+
 export const metadata = { title: "Events | RingReady" };
+
 export default function EventsPage() {
-  return <section><h1>Events</h1><p>This section is being developed by the assigned team member.</p><Link href="/competitors">Return to competitors</Link></section>;
+  return (
+    <section>
+      <h1>Events</h1>
+      <p>Select a tournament to manage its events.</p>
+      <LinkButton href="/admin/tournaments">Choose a tournament</LinkButton>
+    </section>
+  );
 }

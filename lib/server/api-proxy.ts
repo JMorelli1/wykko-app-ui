@@ -13,7 +13,7 @@ export async function proxyApi(
     const upstream = await fetchApi(path, {
       method: request.method,
       headers: request.headers,
-      body: request.method === "POST" ? await request.text() : undefined,
+      body: ["POST", "PATCH"].includes(request.method) ? await request.text() : undefined,
     });
     const contentType = upstream.headers.get("content-type");
     // HEAD requests and these status codes must return a response without a body.

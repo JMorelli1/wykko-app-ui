@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { GET, POST } from "@/app/api/tournaments/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
+import { PATCH as patchEvent, DELETE as deleteEvent } from "@/app/api/tournaments/[id]/events/[eventId]/route";
 
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "http://localhost:8000");
@@ -130,4 +131,35 @@ test("returns a safe, uncached gateway error when the API cannot be reached", as
     code: "API_UNAVAILABLE",
     message: "The tournament service is temporarily unavailable.",
   });
+});
+test.each([
+  { handler: patchEvent, method: "PATCH", body: '{"name":"Saved name"}', status: 200 },
+  { handler: deleteEvent, method: "DELETE", body: undefined, status: 204 },
+])("relays event $method with the scoped IDs and CSRF header", async ({ handler, method, body, status }) => {
+  const upstream = status === 204 ? new Response(null, { status }) : Response.json({ name: "Saved name" });
+  const fetch = vi.fn().mockResolvedValue(upstream);
+  vi.stubGlobal("fetch", fetch);
+  const result = await handler(
+    new Request("http://localhost:3000/api/tournaments/7/events/41", { method, headers: forwardedHeaders, body }),
+    { params: Promise.resolve({ id: "7", eventId: "41" }) },
+  );
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe("http://localhost:8000/tournaments/7/events/41");
+  expect(options.method).toBe(method);
+  expect(options.body).toBe(body);
+  expect(options.headers.get("x-csrf-token")).toBe("masked");
+  expect(options.headers.get("cookie")).toBe("SESSION=abc");
+  expect(result.status).toBe(status);
+  if (status === 204) expect(await result.text()).toBe("");
+});
+
+test("rejects a malformed event ID before proxying mutations", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const result = await deleteEvent(
+    new Request("http://localhost:3000/api/tournaments/7/events/x", { method: "DELETE" }),
+    { params: Promise.resolve({ id: "7", eventId: "../42" }) },
+  );
+  expect(result.status).toBe(400);
+  expect(fetch).not.toHaveBeenCalled();
 });
