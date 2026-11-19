@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   act,
   fireEvent,
@@ -16,6 +17,7 @@ import type { CurrentAccount } from "@/lib/auth/types";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/overview",
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("next/image", () => ({
   default: ({ alt, src }: { alt: string; src: string }) => (
@@ -213,4 +215,82 @@ test("unmount removes event subscriptions and a late response cannot affect a ne
     old.resolve({ ...account, accountRole: "scorekeeper" }),
   );
   expect(screen.getByRole("heading", { name: "Administrator" })).toBeVisible();
+});
+
+test("changing account identity clears cached records and detaches late reads", async () => {
+  const { useQueryClient } = await import("@tanstack/react-query");
+  let cache!: ReturnType<typeof useQueryClient>;
+  function Probe() {
+    const client = useQueryClient();
+    useEffect(() => {
+      cache = client;
+    }, [client]);
+    return null;
+  }
+  render(
+    <SessionProvider initialAccount={account}>
+      <Probe />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(client.me).toHaveBeenCalled());
+  cache.setQueryData(["private-record"], "Old account data");
+  const request = deferred<string>();
+  const late = cache
+    .fetchQuery({ queryKey: ["late-record"], queryFn: () => request.promise })
+    .catch(() => undefined);
+  client.me.mockResolvedValue({ ...account, id: "another-account" });
+  await act(async () => {
+    fireEvent.focus(window);
+  });
+  await waitFor(() =>
+    expect(cache.getQueryData(["private-record"])).toBeUndefined(),
+  );
+  await act(async () => {
+    request.resolve("Old late response");
+    await late;
+  });
+  expect(cache.getQueryData(["late-record"])).toBeUndefined();
+});
+
+test("successful logout clears query data while a rejected logout retains it", async () => {
+  const { useQueryClient } = await import("@tanstack/react-query");
+  let cache!: ReturnType<typeof useQueryClient>;
+  function Probe() {
+    const client = useQueryClient();
+    useEffect(() => {
+      cache = client;
+    }, [client]);
+    return null;
+  }
+  render(
+    <SessionProvider initialAccount={account}>
+      <Probe />
+      <TestPage />
+    </SessionProvider>,
+  );
+  await waitFor(() => expect(client.me).toHaveBeenCalled());
+  cache.setQueryData(["private-record"], "Current account data");
+  client.logout.mockRejectedValueOnce(new AuthError("FORBIDDEN"));
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled(),
+  );
+  expect(cache.getQueryData(["private-record"])).toBe("Current account data");
+  const replace = vi.fn();
+  vi.stubGlobal(
+    "window",
+    new Proxy(window, {
+      get(target, property) {
+        return property === "location"
+          ? { replace }
+          : Reflect.get(target, property);
+      },
+    }),
+  );
+  client.logout.mockResolvedValueOnce(undefined);
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await waitFor(() =>
+    expect(replace).toHaveBeenCalledWith("/login?reason=signed-out"),
+  );
+  expect(cache.getQueryData(["private-record"])).toBeUndefined();
 });

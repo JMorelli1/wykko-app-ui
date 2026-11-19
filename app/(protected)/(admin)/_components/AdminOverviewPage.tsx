@@ -1,22 +1,24 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCreateTournament } from "@/lib/tournaments/queries";
+import { TournamentError, tournamentNotice } from "@/lib/tournaments/errors";
+import { tournamentHref } from "@/lib/tournaments/url";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 
-type ApiError = {
-  message?: string;
-  fields?: Array<{ field: string; message: string }>;
-};
+import styles from './AdminOverviewPage.module.css';
 
 export default function AdminOverviewPage() {
   const router = useRouter();
+  const params = useSearchParams();
+  const creation = useCreateTournament();
+  const saving = creation.isPending;
   const [name, setName] = useState("");
   const [venue, setVenue] = useState("");
   const [startDate, setStartDate] = useState("");
   const [startTime, setStartTime] = useState("");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const savingRef = useRef(false);
 
@@ -32,79 +34,29 @@ export default function AdminOverviewPage() {
     }
 
     savingRef.current = true;
-    setSaving(true);
     try {
-      const tokenResponse = await fetch("/api/auth/csrf", {
-        credentials: "same-origin",
-        cache: "no-store",
+      const saved = await creation.mutateAsync({
+        name: name.trim(),
+        venue: venue.trim(),
+        startTimestamp: start.toISOString(),
       });
-      if (!tokenResponse.ok)
-        throw new Error("Could not verify your session. Please sign in again.");
-      const token: { token?: unknown; headerName?: unknown } =
-        await tokenResponse.json();
-      if (
-        typeof token.token !== "string" ||
-        token.token.length === 0 ||
-        token.headerName !== "X-CSRF-TOKEN"
-      ) {
-        throw new Error(
-          "The security token was invalid. Please refresh and try again.",
-        );
-      }
-
-      const response = await fetch("/api/tournaments", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-TOKEN": token.token,
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          venue: venue.trim(),
-          startTimestamp: start.toISOString(),
-        }),
-      });
-
-      if (!response.ok) {
-        const details: ApiError | null = await response
-          .json()
-          .catch(() => null);
-        const fieldMessage = details?.fields
-          ?.map((issue) => issue.message)
-          .filter(Boolean)
-          .join(" ");
-        throw new Error(
-          fieldMessage ||
-            details?.message ||
-            `Unable to save tournament (HTTP ${response.status}).`,
-        );
-      }
-
-      const saved: { id?: unknown } = await response.json().catch(() => ({}));
-      const savedId =
-        typeof saved.id === "number" &&
-        Number.isSafeInteger(saved.id) &&
-        saved.id > 0
-          ? saved.id
-          : null;
-      router.push(
-        savedId ? `/tournaments/${savedId}/competitors` : "/competitors",
-      );
+      router.push(tournamentHref("/competitors", params, saved.tournamentId));
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to save tournament. Please try again.",
+        cause instanceof TournamentError
+          ? cause.fields.map((issue) => issue.message).join(" ") ||
+              tournamentNotice(cause, "save").message
+          : cause instanceof Error
+            ? cause.message
+            : "Unable to save tournament. Please try again.",
       );
     } finally {
       savingRef.current = false;
-      setSaving(false);
     }
   }
 
   return (
+    <div className={styles.page}>
     <form
       onSubmit={(event) => void saveTournament(event)}
       style={{ display: "grid", gap: "20px" }}
@@ -171,5 +123,6 @@ export default function AdminOverviewPage() {
         </Button>
       </div>
     </form>
+    </div>
   );
 }

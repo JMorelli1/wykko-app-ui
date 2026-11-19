@@ -1,9 +1,13 @@
 "use client";
 
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createQueryClient } from "@/lib/query/client";
+
 import { announceSessionChange, createAuthClient } from "@/lib/auth/client";
 import { AuthError, authNotice, type AuthNotice } from "@/lib/auth/errors";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
@@ -27,6 +31,8 @@ export function SessionProvider({
 }: SessionProviderProps) {
   // Keep one client so its in-memory CSRF token survives re-renders.
   const [client] = useState(createAuthClient);
+  const [queryClient] = useState(createQueryClient);
+  const identity = useRef(initialAccount.id);
   const [account, setAccount] = useState(initialAccount);
   const [status, setStatus] = useState<SessionStatus>("ready");
   const [busy, setBusy] = useState(false);
@@ -47,12 +53,17 @@ export function SessionProvider({
       const updatedAccount = await client.me();
       // Only the latest request may update a provider that is still mounted.
       if (!isMounted.current || requestId !== latestRequestId.current) return;
+      if (identity.current !== updatedAccount.id) {
+        queryClient.clear();
+        identity.current = updatedAccount.id;
+      }
       setAccount(updatedAccount);
       setStatus("ready");
     } catch (error) {
       if (!isMounted.current || requestId !== latestRequestId.current) return;
       if (error instanceof AuthError && error.code === "UNAUTHENTICATED") {
         client.resetCsrf();
+        queryClient.clear();
         setStatus("checking");
         // A full navigation discards the previous session's router state.
         window.location.replace("/login?reason=expired");
@@ -64,7 +75,7 @@ export function SessionProvider({
         );
       }
     }
-  }, [client]);
+  }, [client, queryClient]);
 
   const retry = useCallback(async () => {
     if (logoutInProgress.current) return;
@@ -118,6 +129,7 @@ export function SessionProvider({
     let isRedirecting = false;
     try {
       await client.logout();
+      queryClient.clear();
       announceSessionChange();
       if (!isMounted.current || requestId !== latestRequestId.current) return;
       setStatus("checking");
@@ -126,6 +138,7 @@ export function SessionProvider({
     } catch (error) {
       if (!isMounted.current || requestId !== latestRequestId.current) return;
       if (error instanceof AuthError && error.code === "UNAUTHENTICATED") {
+        queryClient.clear();
         setStatus("checking");
         isRedirecting = true;
         window.location.replace("/login?reason=expired");
@@ -146,9 +159,11 @@ export function SessionProvider({
   }
 
   return (
-    <SessionContext value={{ account, status, retry, busy, notice, logout }}>
-      {children}
-    </SessionContext>
+    <QueryClientProvider client={queryClient}>
+      <SessionContext value={{ account, status, retry, busy, notice, logout }}>
+        <Fragment key={account.id}>{children}</Fragment>
+      </SessionContext>
+    </QueryClientProvider>
   );
 }
 

@@ -1,11 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import Menu from "@/components/Menu";
 import { PageLayout } from "@/components/PageLayout";
-import CompetitorWorkspace from "@/components/Competitors/CompetitorWorkspace";
+import CompetitorsPage from "@/app/(protected)/(admin)/competitors/page";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/overview",
+  params: new URLSearchParams(),
   session: {
     account: { accountRole: "admin" },
     status: "ready",
@@ -16,6 +19,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mocks.pathname,
+  useSearchParams: () => mocks.params,
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock("@/components/Session", () => ({
   useSession: () => mocks.session,
@@ -23,12 +28,21 @@ vi.mock("@/components/Session", () => ({
 vi.mock("@/components/Session/Session.provider", () => ({
   useSession: () => mocks.session,
 }));
-vi.mock("@/lib/competitors/client", () => ({
-  competitorApi: { tournaments: vi.fn().mockResolvedValue([]) },
+vi.mock("@/lib/tournaments/client", () => ({
+  createTournamentClient: () => ({ list: async () => [] }),
 }));
+function render(node: ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return rtlRender(
+    <QueryClientProvider client={client}>{node}</QueryClientProvider>,
+  );
+}
 
 beforeEach(() => {
   mocks.pathname = "/overview";
+  mocks.params = new URLSearchParams();
   mocks.session.account.accountRole = "admin";
   mocks.session.status = "ready";
   mocks.session.busy = false;
@@ -109,7 +123,7 @@ test("signs out and prevents another click while busy", () => {
 test("renders one shared header around the competitor workspace", async () => {
   render(
     <PageLayout>
-      <CompetitorWorkspace />
+      <CompetitorsPage />
     </PageLayout>,
   );
   await screen.findByText(/No tournaments yet/);
@@ -121,9 +135,6 @@ test("renders one shared header around the competitor workspace", async () => {
   expect(
     screen.getByRole("heading", { name: "Competitors" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "Refresh roster" }),
-  ).toBeInTheDocument();
 });
 
 test("showMenu=false hides the shared header", () => {
@@ -133,4 +144,14 @@ test("showMenu=false hides the shared header", () => {
   expect(
     screen.queryByRole("button", { name: "Sign out" }),
   ).not.toBeInTheDocument();
+});
+
+test("carries tournament identity and unrelated parameters through navigation", () => {
+  mocks.params = new URLSearchParams("tournamentId=7&view=compact");
+  render(<Menu />);
+  for (const link of screen.getAllByRole("link")) {
+    const url = new URL(link.getAttribute("href")!, "http://localhost");
+    expect(url.searchParams.get("tournamentId")).toBe("7");
+    expect(url.searchParams.get("view")).toBe("compact");
+  }
 });

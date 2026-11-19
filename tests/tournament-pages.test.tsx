@@ -4,9 +4,11 @@ import { describe, expect, test, vi } from "vitest";
 import TournamentForm from "@/components/TournamentForm";
 
 // Administrator pages
-import AdminPage from "@/app/(protected)/admin/page";
-import TournamentsPage from "@/app/(protected)/admin/tournaments/page";
-import NewTournamentPage from "@/app/(protected)/admin/tournaments/new/page";
+import AdminPage from "@/components/Workspace/AdminOverviewPage";
+import AdminLayout from "@/app/(protected)/(admin)/layout";
+import TournamentList from "@/components/TournamentList";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import TournamentsPage from "@/app/(protected)/(admin)/tournaments/page";
 
 // Scorekeeper pages (read-only view of the same tournaments).
 import ScorekeeperPage from "@/app/(protected)/scorekeeper/page";
@@ -61,6 +63,7 @@ vi.mock("@/components/PageLayout", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams("tournamentId=7"),
   redirect: vi.fn(),
   notFound: vi.fn(),
 }));
@@ -96,21 +99,21 @@ const protectedRole = () =>
 
 describe("administrator tournament pages are protected for administrators", () => {
   test("the list page", () => {
-    expect(inspect(TournamentsPage()).role).toBe("admin");
-  });
-
-  test("the create page shows the create form", () => {
-    const { role, screen: shown } = inspect(NewTournamentPage());
-    expect(role).toBe("admin");
-    expect(shown.type).toBe(TournamentForm);
+    expect(TournamentsPage().type).toBe(TournamentList);
+    render(<AdminLayout>Administrator content</AdminLayout>);
+    expect(protectedRole()).toBe("admin");
   });
 
   test("the administrator home links to the tournaments", () => {
-    render(<AdminPage />);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AdminPage />
+      </QueryClientProvider>,
+    );
     expect(protectedRole()).toBe("admin");
     expect(
       screen.getByRole("link", { name: /manage.*tournaments/i }),
-    ).toHaveAttribute("href", "/admin/tournaments");
+    ).toHaveAttribute("href", "/tournaments?tournamentId=7");
   });
 });
 
@@ -145,9 +148,16 @@ describe("scorekeeper tournament pages are protected for scorekeepers", () => {
 
 describe("each area is wrapped for its own role only", () => {
   test.each([
-    ["administrator list", () => <TournamentsPage />, "admin"],
-    ["administrator create", () => <NewTournamentPage />, "admin"],
-    ["administrator home", () => <AdminPage />, "admin"],
+    ["administrator layout", () => <AdminLayout>Content</AdminLayout>, "admin"],
+    [
+      "administrator home",
+      () => (
+        <QueryClientProvider client={new QueryClient()}>
+          <AdminPage />
+        </QueryClientProvider>
+      ),
+      "admin",
+    ],
     ["scorekeeper list", () => <ScorekeeperTournamentsPage />, "scorekeeper"],
     ["scorekeeper home", () => <ScorekeeperPage />, "scorekeeper"],
   ])("the %s page requires the %s role", (_name, page, role) => {

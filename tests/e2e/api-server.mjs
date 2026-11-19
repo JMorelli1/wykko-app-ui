@@ -6,6 +6,8 @@ const sessions = new Map();
 // Tournaments are shared by every session, like the real API's database.
 let tournaments = [];
 let nextTournamentId = 1;
+let competitors = [];
+let nextRegistrationId = 1;
 let failNextTournamentSave = false;
 
 const cookie = (id, age) =>
@@ -88,6 +90,8 @@ createServer(async (request, response) => {
     const { action, tournaments: seeded = [] } = JSON.parse(body || "{}");
     if (action === "reset") {
       tournaments = [];
+      competitors = [];
+      nextRegistrationId = 1;
       nextTournamentId = 1;
       failNextTournamentSave = false;
     }
@@ -198,6 +202,79 @@ createServer(async (request, response) => {
     )
       return fail(response, 401, "UNAUTHENTICATED");
     return json(response, 200, session.account);
+  }
+
+  const registrationRoute =
+    /^\/tournaments\/(\d+)\/competitors(?:\/(\d+))?$/.exec(url.pathname);
+  if (registrationRoute) {
+    if (
+      !session?.account ||
+      Date.parse(session.account.expiresAt) <= Date.now()
+    )
+      return fail(response, 401, "UNAUTHENTICATED");
+    if (session.account.accountRole !== "admin")
+      return fail(response, 403, "FORBIDDEN");
+    if (
+      request.method !== "GET" &&
+      request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf
+    )
+      return fail(response, 403, "INVALID_CSRF");
+    const tournamentId = Number(registrationRoute[1]);
+    const registrationId = Number(registrationRoute[2]);
+    if (!tournaments.some((t) => t.id === tournamentId))
+      return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+    const found = competitors.find(
+      (c) =>
+        c.tournamentId === tournamentId && c.registrationId === registrationId,
+    );
+    if (registrationRoute[2] && !found)
+      return fail(response, 404, "REGISTRATION_NOT_FOUND");
+    if (request.method === "GET")
+      return json(
+        response,
+        200,
+        registrationRoute[2]
+          ? found
+          : competitors.filter((c) => c.tournamentId === tournamentId),
+      );
+    if (request.method === "DELETE" && found) {
+      competitors = competitors.filter((c) => c !== found);
+      return json(response, 204);
+    }
+    if (["POST", "PATCH"].includes(request.method)) {
+      const input = JSON.parse(body || "{}");
+      const fields = ["firstName", "lastName"]
+        .filter(
+          (key) =>
+            typeof input[key] !== "string" ||
+            !input[key].trim() ||
+            input[key].trim().length > 100,
+        )
+        .map((field) => ({ field, message: "Enter a valid name." }));
+      if (fields.length)
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "Check the registration.",
+          fields,
+        });
+      if (found) {
+        Object.assign(found, {
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+        });
+        return json(response, 200, found);
+      }
+      const saved = {
+        registrationId: nextRegistrationId++,
+        tournamentId,
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
+        email: null,
+      };
+      competitors.push(saved);
+      return json(response, 201, saved);
+    }
+    return fail(response, 405, "METHOD_NOT_ALLOWED");
   }
 
   // ---- tournaments: same status codes and bodies as the live API ----

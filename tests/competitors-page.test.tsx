@@ -1,16 +1,23 @@
 import {
   fireEvent,
-  render,
+  render as rtlRender,
+  act,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import CompetitorWorkspace from "@/components/Competitors/CompetitorWorkspace";
+import CompetitorsPage from "@/app/(protected)/(admin)/competitors/page";
+import TournamentCompetitorsPage from "@/app/(protected)/(admin)/tournaments/[tournamentId]/competitors/page";
 import { CompetitorApiError } from "@/lib/competitors/client";
 
 const mocks = vi.hoisted(() => ({
   role: "admin",
+  params: new URLSearchParams("tournamentId=3"),
+  replace: vi.fn(),
+  redirect: vi.fn(),
   tournaments: vi.fn(),
   list: vi.fn(),
   get: vi.fn(),
@@ -18,6 +25,27 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
 }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => mocks.params,
+  usePathname: () => "/competitors",
+  useRouter: () => ({ replace: mocks.replace }),
+  redirect: mocks.redirect,
+}));
+vi.mock("@/lib/tournaments/client", () => ({
+  createTournamentClient: () => ({
+    list: mocks.tournaments,
+    get: async (id: number) => ({ id, name: "Pinecrest Fall Tournament" }),
+  }),
+}));
+let queryClient: QueryClient;
+function render(node: ReactNode) {
+  const client = queryClient;
+  return rtlRender(node, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+}
 vi.mock("@/components/Session", () => ({
   useSession: () => ({ account: { accountRole: mocks.role }, status: "ready" }),
 }));
@@ -50,27 +78,57 @@ const jordan = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.role = "admin";
+  mocks.params = new URLSearchParams("tournamentId=3");
+  queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, staleTime: 30_000 },
+      mutations: { retry: false },
+    },
+  });
   mocks.tournaments.mockResolvedValue([
     { id: 3, name: "Pinecrest Fall Tournament" },
   ]);
-  mocks.list.mockResolvedValue([casey, jordan]);
+  let roster = [casey, jordan];
+  mocks.list.mockImplementation(async () => [...roster]);
   mocks.get.mockImplementation(async (_tid, id) => (id === 9 ? casey : jordan));
-  mocks.create.mockResolvedValue({
-    registrationId: 11,
-    tournamentId: 3,
-    firstName: "Taylor",
-    lastName: "Chen",
-    email: null,
+  mocks.create.mockImplementation(async (_id, input) => {
+    const created = { ...casey, ...input, registrationId: 11 };
+    roster = [...roster, created];
+    return created;
   });
-  mocks.update.mockResolvedValue({ ...casey, lastName: "Reed" });
-  mocks.remove.mockResolvedValue(undefined);
+  mocks.update.mockImplementation(async (_id, registrationId, input) => {
+    const updated = { ...casey, ...input };
+    roster = roster.map((entry) =>
+      entry.registrationId === registrationId ? updated : entry,
+    );
+    return updated;
+  });
+  mocks.remove.mockImplementation(async (_id, registrationId) => {
+    roster = roster.filter((entry) => entry.registrationId !== registrationId);
+  });
 });
 async function ready() {
-  render(<CompetitorWorkspace />);
+  render(<CompetitorsPage />);
   await screen.findByText("Casey Brooks");
 }
 
 describe("competitor roster and forms", () => {
+  test("redirects the scoped route to the query URL and preserves other parameters", async () => {
+    await TournamentCompetitorsPage({
+      params: Promise.resolve({ tournamentId: "7" }),
+      searchParams: Promise.resolve({ search: "Casey" }),
+    });
+    expect(mocks.redirect).toHaveBeenCalledWith(
+      "/competitors?search=Casey&tournamentId=7",
+    );
+  });
+  test("uses the query tournament instead of the newest tournament", async () => {
+    mocks.params = new URLSearchParams("tournamentId=7");
+    await ready();
+    expect(mocks.list).toHaveBeenCalledWith(7);
+    expect(mocks.tournaments).not.toHaveBeenCalled();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
   test("loads the selected tournament and its saved values", async () => {
     await ready();
     expect(screen.getByText("Pinecrest Fall Tournament")).toBeInTheDocument();
@@ -136,7 +194,7 @@ describe("competitor roster and forms", () => {
   test("edits fetched registration and uses returned saved values", async () => {
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Edit Casey Brooks" }));
-    await screen.findByRole("dialog");
+    await screen.findByRole("textbox", { name: /Last name/ });
     fireEvent.change(screen.getByRole("textbox", { name: /Last name/ }), {
       target: { value: "Reed" },
     });
@@ -155,14 +213,16 @@ describe("competitor roster and forms", () => {
       screen.getByRole("button", { name: "Delete Casey Brooks" }),
     );
     expect(
-      within(screen.getByRole("dialog")).getByText("Casey Brooks"),
+      await within(screen.getByRole("dialog")).findByText("Casey Brooks"),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(mocks.remove).not.toHaveBeenCalled();
     fireEvent.click(
       screen.getByRole("button", { name: "Delete Casey Brooks" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Confirm deletion" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm deletion" }),
+    );
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith(3, 9));
     await waitFor(() =>
       expect(screen.queryByText("Casey Brooks")).not.toBeInTheDocument(),
@@ -181,7 +241,9 @@ describe("competitor roster and forms", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Delete Casey Brooks" }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Confirm deletion" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Confirm deletion" }),
+    );
     expect(
       await screen.findByText("Scores have already been posted."),
     ).toBeInTheDocument();
@@ -215,7 +277,7 @@ describe("competitor roster and forms", () => {
   });
   test("renders empty, not found, and denied screens", async () => {
     mocks.list.mockResolvedValue([]);
-    render(<CompetitorWorkspace />);
+    render(<CompetitorsPage />);
     expect(
       await screen.findByText(/No competitors registered yet/),
     ).toBeInTheDocument();
@@ -228,7 +290,7 @@ describe("competitor roster and forms", () => {
           reject = fail;
         }),
     );
-    render(<CompetitorWorkspace />);
+    render(<CompetitorsPage />);
     expect(
       await screen.findByText("Loading registered competitors…"),
     ).toBeInTheDocument();
@@ -240,7 +302,7 @@ describe("competitor roster and forms", () => {
       ),
     );
     expect(
-      await screen.findByText("Tournament not found."),
+      await screen.findByText("Tournament or registration not found."),
     ).toBeInTheDocument();
   });
   test("pending deletion cannot be submitted twice", async () => {
@@ -255,22 +317,145 @@ describe("competitor roster and forms", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Delete Casey Brooks" }),
     );
-    const confirm = screen.getByRole("button", { name: "Confirm deletion" });
+    const confirm = await screen.findByRole("button", {
+      name: "Confirm deletion",
+    });
     fireEvent.click(confirm);
     fireEvent.click(confirm);
-    expect(mocks.remove).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.remove).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("button", { name: "Deleting…" })).toBeDisabled();
-    finish();
+    await act(async () => finish());
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
   test("scorekeepers cannot use registration controls", () => {
     mocks.role = "scorekeeper";
-    render(<CompetitorWorkspace />);
+    render(<CompetitorsPage />);
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Only signed-in administrators",
     );
     expect(mocks.list).not.toHaveBeenCalled();
   });
+});
+
+test("resolves the newest tournament and preserves unrelated query parameters", async () => {
+  mocks.params = new URLSearchParams("view=compact");
+  mocks.tournaments.mockResolvedValue([
+    { id: 7, name: "Newest" },
+    { id: 3, name: "Earlier" },
+  ]);
+  render(<CompetitorsPage />);
+  await waitFor(() =>
+    expect(mocks.replace).toHaveBeenCalledWith(
+      "/competitors?view=compact&tournamentId=7",
+      { scroll: false },
+    ),
+  );
+  expect(mocks.list).not.toHaveBeenCalled();
+});
+
+test("shows setup guidance when no tournaments exist", async () => {
+  mocks.params = new URLSearchParams();
+  mocks.tournaments.mockResolvedValue([]);
+  render(<CompetitorsPage />);
+  await screen.findByText(/No tournaments yet/);
+  expect(mocks.replace).not.toHaveBeenCalled();
+  expect(mocks.list).not.toHaveBeenCalled();
+});
+
+test("invalid query IDs do not fall back to another tournament", () => {
+  mocks.params = new URLSearchParams("tournamentId=invalid");
+  render(<CompetitorsPage />);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Invalid tournament link",
+  );
+  expect(mocks.list).not.toHaveBeenCalled();
+  expect(mocks.tournaments).not.toHaveBeenCalled();
+});
+
+test("initial roster errors retry through the boundary without losing the heading", async () => {
+  mocks.list.mockRejectedValueOnce(
+    new CompetitorApiError(500, "UNAVAILABLE", "Roster unavailable"),
+  );
+  render(<CompetitorsPage />);
+  await screen.findByText("Roster unavailable");
+  expect(screen.getByRole("heading", { name: "Competitors" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await screen.findByText("Casey Brooks");
+});
+
+test("background refresh preserves the roster and reports failures beside it", async () => {
+  await ready();
+  mocks.list.mockRejectedValueOnce(
+    new CompetitorApiError(500, "UNAVAILABLE", "Refresh failed"),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Refresh roster" }));
+  expect(screen.getByText("Casey Brooks")).toBeVisible();
+  await screen.findByText(/Could not refresh roster/);
+  expect(screen.getByText("Casey Brooks")).toBeVisible();
+});
+
+test("switching the URL closes a pending detail dialog and cannot reopen it", async () => {
+  let complete!: (value: typeof casey) => void;
+  mocks.get.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        complete = resolve;
+      }),
+  );
+  const view = render(<CompetitorsPage />);
+  await screen.findByText("Casey Brooks");
+  fireEvent.click(screen.getByRole("button", { name: "View Casey Brooks" }));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  expect(screen.getByText("Loading competitor details…")).toBeVisible();
+  mocks.params = new URLSearchParams("tournamentId=7");
+  mocks.list.mockResolvedValue([{ ...jordan, tournamentId: 7 }]);
+  view.rerender(<CompetitorsPage />);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  await act(async () => complete(casey));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.queryByText("Casey Brooks")).not.toBeInTheDocument();
+  expect(mocks.list).toHaveBeenCalledWith(7);
+});
+
+test("a mutation submitted in another tournament cannot change the new workspace", async () => {
+  let complete!: (value: typeof casey) => void;
+  mocks.create.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        complete = resolve;
+      }),
+  );
+  const view = render(<CompetitorsPage />);
+  await screen.findByText("Casey Brooks");
+  fireEvent.click(screen.getByText("Register competitor / walk-in"));
+  fireEvent.change(screen.getByRole("textbox", { name: /First name/ }), {
+    target: { value: "Taylor" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: /Last name/ }), {
+    target: { value: "Chen" },
+  });
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Register competitor",
+    }),
+  );
+  await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+  mocks.params = new URLSearchParams("tournamentId=7");
+  mocks.list.mockResolvedValue([{ ...jordan, tournamentId: 7 }]);
+  view.rerender(<CompetitorsPage />);
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  await act(async () =>
+    complete({ ...casey, firstName: "Taylor", lastName: "Chen" }),
+  );
+  expect(
+    screen.queryByText("Competitor registered successfully."),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Taylor Chen")).not.toBeInTheDocument();
+  expect(mocks.create.mock.calls[0][0]).toBe(3);
 });

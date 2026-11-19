@@ -3,7 +3,8 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
 import { useSession } from "../Session";
 import { Button } from "../ui/button";
 
@@ -19,6 +20,8 @@ const tabs = [
 
 function TournamentNavigation() {
   const pathname = usePathname();
+  const params = useSearchParams();
+  const identity = parseTournamentId(params);
   return (
     <nav className={styles.tabs} aria-label="Tournament navigation">
       {tabs.map(({ label, href }) => {
@@ -32,7 +35,11 @@ function TournamentNavigation() {
         return (
           <Link
             key={href}
-            href={href}
+            href={
+              identity.status === "valid"
+                ? tournamentHref(href, params, identity.id)
+                : href
+            }
             aria-current={active ? "page" : undefined}
           >
             {label}

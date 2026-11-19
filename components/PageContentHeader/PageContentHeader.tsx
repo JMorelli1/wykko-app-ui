@@ -15,7 +15,7 @@ export function PageContentHeader({
   actions,
 }: PageContentHeaderProps) {
   return (
-    <header>
+    <div>
       {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
       <div className={styles.heading}>
         <div>
@@ -24,6 +24,6 @@ export function PageContentHeader({
         </div>
         {actions}
       </div>
-    </header>
+    </div>
   );
 }

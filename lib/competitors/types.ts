@@ -5,7 +5,6 @@ export const competitorSchema = z.object({
   tournamentId: z.number().int().positive(),
   firstName: z.string(),
   lastName: z.string(),
-  email: z.string().nullable(),
 });
 export const rosterSchema = z.array(competitorSchema);
 export const tournamentSchema = z.object({

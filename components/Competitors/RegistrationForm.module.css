@@ -1,0 +1,99 @@
+.primary,
+.secondary {
+  width: 100%;
+  border-radius: 5px;
+  border: 1px solid var(--wykko-text-link);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 12px 14px;
+}
+.primary {
+  color: var(--wykko-action-primary-foreground);
+  background: var(--wykko-action-primary-background);
+  border-color: var(--wykko-action-primary-background);
+}
+.secondary {
+  color: var(--wykko-text-link);
+  background: var(--wykko-surface-card);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 14px 0;
+}
+.field input {
+  font-size: 14px;
+  color: var(--wykko-text-primary);
+  width: 100%;
+  background: var(--wykko-control-background);
+  border: 1px solid var(--wykko-control-border);
+  border-radius: 5px;
+  padding: 11px 12px;
+  outline-offset: 2px;
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--wykko-status-error-border);
+}
+.field span {
+  font-size: 12px;
+}
+.errorText {
+  color: var(--wykko-status-error-foreground);
+  font-size: 12px;
+  font-weight: 400;
+}
+.error {
+  padding: 11px 13px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.error {
+  background: var(--wykko-status-error-background);
+  border: 1px solid var(--wykko-status-error-border);
+  color: var(--wykko-status-error-foreground);
+}
+.muted {
+  font-size: 12px;
+  color: var(--wykko-text-muted);
+  line-height: 1.6;
+  margin: 6px 0 16px;
+}
+.highlight {
+  background: var(--wykko-brand-subtle);
+  border-radius: 12px;
+  margin: 15px 0 20px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  flex-direction: column;
+}
+.highlight strong {
+  font-size: 17px;
+}
+.highlight small {
+  font-size: 12px;
+  color: var(--wykko-brand-subtle-foreground);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--wykko-border-default);
+  padding-top: 16px;
+  margin-top: 20px;
+}
+.primary:hover:enabled {
+  background: var(--wykko-action-primary-hover);
+  border-color: var(--wykko-action-primary-hover);
+}
+.secondary:hover:enabled {
+  background: var(--wykko-action-secondary-hover);
+}

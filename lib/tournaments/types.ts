@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const tournamentSchema = z.object({
-  id: z.number().int(),
+  tournamentId: z.number().int(),
   name: z.string(),
   venue: z.string(),
   // UTC instant from the API, e.g. "2026-09-12T15:00:00Z".

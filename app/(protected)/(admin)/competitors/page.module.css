@@ -1,17 +1,6 @@
-.workspace {
-  color: var(--wykko-text-primary);
-  font-family: var(--font-sans);
-  background: var(--wykko-surface-canvas);
-  border: 1px solid var(--wykko-border-default);
-  border-radius: 18px;
+.page {
   max-width: 950px;
   margin: 0 auto;
-  overflow: hidden;
-  box-shadow: var(--wykko-shadow-card);
-}
-.main {
-  padding: 27px;
-  min-height: 430px;
 }
 .smallButton {
   background: var(--wykko-surface-card);
@@ -48,8 +37,7 @@
   background: var(--wykko-surface-card);
   border-color: var(--wykko-status-error-border);
 }
-.tournamentChoice,
-.field {
+.tournamentChoice {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -62,7 +50,6 @@
   margin-bottom: 19px;
 }
 .tournamentChoice select,
-.field input,
 .search input {
   font-size: 14px;
   color: var(--wykko-text-primary);
@@ -72,17 +59,6 @@
   border-radius: 5px;
   padding: 11px 12px;
   outline-offset: 2px;
-}
-.field input[aria-invalid="true"] {
-  border-color: var(--wykko-status-error-border);
-}
-.field span {
-  font-size: 12px;
-}
-.errorText {
-  color: var(--wykko-status-error-foreground);
-  font-size: 12px;
-  font-weight: 400;
 }
 .search {
   display: block;
@@ -134,11 +110,6 @@
 }
 .person strong {
   font-size: 14px;
-}
-.person small {
-  font-size: 12px;
-  color: var(--wykko-text-muted);
-  overflow-wrap: anywhere;
 }
 .entryButtons {
   display: flex;
@@ -202,49 +173,6 @@
   color: var(--wykko-status-warning-foreground);
   border: 1px solid var(--wykko-status-warning-border);
 }
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: var(--wykko-overlay);
-  padding: 17px;
-  overflow-y: auto;
-}
-.modal {
-  width: min(100%, 420px);
-  max-height: calc(100dvh - 34px);
-  overflow-y: auto;
-  background: var(--wykko-surface-popover);
-  padding: 25px 24px;
-  border-radius: 15px;
-  box-shadow: var(--wykko-shadow-dialog);
-}
-.dialogTitle {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-.dialogTitle h2 {
-  font-size: 19px;
-  line-height: 1.3;
-  font-weight: 800;
-  margin: 0 0 19px;
-}
-.close {
-  border: 1px solid var(--wykko-border-default);
-  border-radius: 4px;
-  background: var(--wykko-surface-card);
-  box-shadow: var(--wykko-shadow-control);
-  width: 30px;
-  height: 30px;
-  cursor: pointer;
-  font-size: 24px;
-  line-height: 1;
-}
 .muted {
   font-size: 12px;
   color: var(--wykko-text-muted);
@@ -286,9 +214,6 @@
   white-space: nowrap;
 }
 @media (max-width: 610px) {
-  .main {
-    padding: 19px 14px;
-  }
   .entry {
     flex-wrap: wrap;
   }
@@ -298,40 +223,34 @@
   .registered {
     margin-right: auto;
   }
-  .modal {
-    padding: 20px;
-  }
 }
-
 .primary:hover:enabled {
   background: var(--wykko-action-primary-hover);
   border-color: var(--wykko-action-primary-hover);
 }
 .secondary:hover:enabled,
 .smallButton:hover:enabled,
-.entryButtons button:hover:enabled,
-.close:hover:enabled {
+.entryButtons button:hover:enabled {
   background: var(--wykko-action-secondary-hover);
 }
 .danger:hover:enabled,
 .entryButtons button.redOutline:hover:enabled {
   background: var(--wykko-status-error-background);
 }
-.workspace button:focus-visible,
-.workspace input:focus-visible,
-.workspace select:focus-visible {
+.page button:focus-visible,
+.page input:focus-visible,
+.page select:focus-visible {
   outline: 3px solid var(--wykko-control-focus-ring);
   outline-offset: 2px;
 }
-.workspace input::placeholder {
+.page input::placeholder {
   color: var(--wykko-text-muted);
   opacity: 1;
 }
-
-.workspace button:disabled,
+.page button:disabled,
 .entryButtons button:disabled,
-.workspace input:disabled,
-.workspace select:disabled {
+.page input:disabled,
+.page select:disabled {
   background: var(--wykko-action-disabled-background);
   color: var(--wykko-action-disabled-foreground);
   border-color: transparent;
