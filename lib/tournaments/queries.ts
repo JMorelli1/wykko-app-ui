@@ -44,7 +44,11 @@ export function useCreateTournament() {
       return saved;
     },
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: tournamentKeys.list });
+      // Let Overview select the saved ID before resolving the tournament list again.
+      void client.invalidateQueries({
+        queryKey: tournamentKeys.list,
+        refetchType: "none",
+      });
     },
   });
 }

@@ -1,5 +1,5 @@
 import { formatOffset, zonedWallTimeToInstant } from "./datetime";
-import type { CreateTournamentRequest } from "./types";
+import type { CreateTournamentRequest, FieldIssue } from "./types";
 
 export const MAX_TEXT_LENGTH = 255;
 
@@ -22,6 +22,17 @@ export const FORM_FIELD_ORDER: readonly TournamentFormField[] = [
   "date",
   "time",
 ];
+
+export function tournamentApiFieldErrors(
+  fields: FieldIssue[],
+): TournamentFormErrors {
+  const errors: TournamentFormErrors = {};
+  for (const { field, message } of fields) {
+    if (field === "name" || field === "venue") errors[field] = message;
+    else if (field === "startTimestamp") errors.date = message;
+  }
+  return errors;
+}
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
