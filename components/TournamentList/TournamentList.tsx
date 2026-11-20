@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageContentHeader } from "@/components/PageContentHeader";
 import { useSession } from "@/components/Session";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -71,12 +72,11 @@ const TournamentList = () => {
           ← Home
         </LinkButton>
       )}
-      <div className={styles.header}>
-        <h1 id="tournaments-heading" className={styles.heading}>
-          Tournaments
-        </h1>
-        {!isEmpty && createAction}
-      </div>
+      <PageContentHeader
+        title="Tournaments"
+        titleId="tournaments-heading"
+        actions={!isEmpty && createAction}
+      />
 
       {state.status === "loading" && (
         <StatusMessage>Loading tournaments…</StatusMessage>

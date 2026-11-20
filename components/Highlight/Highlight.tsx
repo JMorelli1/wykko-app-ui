@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styles from "./Hightlight.module.css";
+import styles from "./Highlight.module.css";
 
 export function Highlight({
   title,

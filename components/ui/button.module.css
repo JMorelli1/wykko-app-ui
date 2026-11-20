@@ -53,8 +53,9 @@
   text-decoration-thickness: 2px;
 }
 .button[data-variant="destructive"] {
-  background: var(--wykko-action-danger-background);
-  color: var(--wykko-action-danger-foreground);
+  background: var(--wykko-surface-card);
+  border-color: var(--wykko-action-danger-background);
+  color: var(--wykko-action-danger-background);
 }
 .button[data-variant="destructive"]:hover:not(:disabled):not([data-disabled]) {
   background: var(--wykko-action-danger-hover);

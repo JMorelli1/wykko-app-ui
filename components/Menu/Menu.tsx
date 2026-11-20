@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -18,12 +18,47 @@ const tabs = [
   { label: "Rings", href: "/rings" },
 ];
 
+function centerActiveTab(nav: HTMLElement | null) {
+  if (
+    !nav ||
+    nav.scrollWidth <= nav.clientWidth ||
+    !window.matchMedia("(max-width: 768px)").matches
+  ) {
+    return;
+  }
+
+  const activeTab = nav.querySelector('a[aria-current="page"]');
+  if (!activeTab) return;
+
+  const tabBounds = activeTab.getBoundingClientRect();
+  const tabCenter = tabBounds.left + tabBounds.width / 2;
+  const navCenter =
+    nav.getBoundingClientRect().left + nav.clientLeft + nav.clientWidth / 2;
+
+  nav.scrollBy({
+    left: tabCenter - navCenter,
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
+}
+
 function TournamentNavigation() {
   const pathname = usePathname();
   const params = useSearchParams();
   const identity = parseTournamentId(params);
+  const navigation = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    centerActiveTab(navigation.current);
+  }, [pathname]);
+
   return (
-    <nav className={styles.tabs} aria-label="Tournament navigation">
+    <nav
+      ref={navigation}
+      className={styles.tabs}
+      aria-label="Tournament navigation"
+    >
       {tabs.map(({ label, href }) => {
         const active =
           pathname === href ||
@@ -41,6 +76,9 @@ function TournamentNavigation() {
                 : href
             }
             aria-current={active ? "page" : undefined}
+            onNavigate={
+              active ? () => centerActiveTab(navigation.current) : undefined
+            }
           >
             {label}
           </Link>

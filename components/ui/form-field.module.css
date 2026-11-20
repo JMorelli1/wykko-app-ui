@@ -18,42 +18,9 @@
 .required {
   color: var(--wykko-status-error-foreground);
 }
-.input {
-  width: 100%;
-  height: 52px;
-  min-width: 0;
-  padding: 12px;
-  border: 2px solid var(--wykko-control-border);
-  border-radius: 4px;
-  color: var(--wykko-text-primary);
-  background: var(--wykko-control-background);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.input::placeholder {
-  color: var(--wykko-text-muted);
-  opacity: 1;
-}
-.input:focus-visible {
-  outline: 3px solid var(--wykko-control-focus-ring);
-  outline-offset: -1px;
-}
-.input:disabled {
-  background: var(--wykko-action-disabled-background);
-  color: var(--wykko-action-disabled-foreground);
-  cursor: not-allowed;
-}
-.input[aria-invalid="true"] {
-  border-color: var(--wykko-status-error-foreground);
-}
+
 .error {
   color: var(--wykko-status-error-foreground);
   margin: -8px 0 0;
   font-size: 12px;
-}
-@media (pointer: coarse) {
-  .input {
-    font-size: 16px;
-  }
 }

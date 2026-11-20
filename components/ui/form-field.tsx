@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import styles from "./form-field.module.css";
+import { Input } from "./input";
 
 type FormFieldProps = ComponentProps<"input"> & {
   id: string;
@@ -26,11 +27,10 @@ export function FormField({
         )}
       </div>
 
-      <input
+      <Input
         {...props}
         id={id}
         required={required}
-        className={styles.input}
         aria-invalid={Boolean(error) || props["aria-invalid"]}
         aria-describedby={error ? `${id}-error` : props["aria-describedby"]}
       />

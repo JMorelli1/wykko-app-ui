@@ -43,7 +43,7 @@
   gap: 6px;
   overflow-x: auto;
   white-space: nowrap;
-  padding: 0 24px;
+  padding: 0;
 }
 
 .tabs a {
@@ -51,15 +51,15 @@
   font-weight: 600;
   text-decoration: none;
   color: var(--wykko-nav-foreground);
-  padding: 8px 15px;
+  padding: 8px 30px;
   border-bottom: 3px solid transparent;
   border-radius: 5px 5px 0 0;
 }
 
 .tabs a[aria-current="page"] {
-  border-color: var(--wykko-nav-indicator);
-  color: var(--wykko-nav-active-foreground);
-  background: var(--wykko-nav-active-background);
+  border-color: var(--wykko-nav-indicator) !important;
+  color: var(--wykko-nav-active-foreground) !important;
+  background: var(--wykko-nav-active-background) !important;
 }
 
 .tabs a:focus-visible {
@@ -69,7 +69,7 @@
 
 .tabs a:hover {
   background: var(--wykko-nav-hover-background);
-  border-bottom-color: var(--wykko-nav-indicator);
+  border-bottom-color: var(--wykko-nav-hover-indicator);
 }
 
 @media (max-width: 768px) {
@@ -79,8 +79,7 @@
   }
 
   .tabs {
-    padding: 0 16px;
-    gap: 16px;
+    padding: 0px;
   }
 }
 

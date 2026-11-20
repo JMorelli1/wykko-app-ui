@@ -1,4 +1,7 @@
 import { requestMessage } from "@/components/Query/QueryBoundary";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   useCompetitorMutations,
   useCompetitors,
@@ -93,14 +96,15 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
     <>
       <CompetitorsHeader
         actions={
-          <button
+          <Button
             type="button"
-            className={styles.smallButton}
+            variant="outline"
+            size="sm"
             disabled={roster.isFetching}
             onClick={() => void roster.refetch()}
           >
             {roster.isFetching ? "Refreshing roster…" : "Refresh roster"}
-          </button>
+          </Button>
         }
       />
       {roster.error && (
@@ -111,19 +115,26 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
       {tournament.error && (
         <p role="alert">
           Could not refresh tournament. {requestMessage(tournament.error)}{" "}
-          <button onClick={() => void tournament.refetch()}>Try again</button>
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => void tournament.refetch()}
+          >
+            Try again
+          </Button>
         </p>
       )}
-      <button
-        className={styles.primary}
+      <Button
+        type="button"
+        className={styles.registerButton}
         ref={registerButton}
         onClick={(event) => show({ kind: "register" }, event.currentTarget)}
       >
         Register competitor / walk-in
-      </button>
+      </Button>
       <label className={styles.search}>
-        <span className={styles.srOnly}>Search competitors</span>
-        <input
+        <span className="sr-only">Search competitors</span>
+        <Input
           placeholder="Search competitors"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -133,9 +144,9 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
         Total competitors: <b>{roster.data.length}</b>
       </p>
       {notice && (
-        <p role="status" className={styles.success}>
-          {notice}
-        </p>
+        <div className={styles.notice}>
+          <Alert tone="success" message={notice} />
+        </div>
       )}
       {roster.data.length === 0 && (
         <p className={styles.empty}>
@@ -158,9 +169,12 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
             </div>
             <div className={styles.entryButtons}>
               {(["edit", "delete"] as const).map((kind) => (
-                <button
+                <Button
                   key={kind}
-                  className={kind === "delete" ? styles.redOutline : undefined}
+                  style={{minWidth: '50px'}}
+                  type="button"
+                  variant={kind === "delete" ? "destructive" : "outline"}
+                  size="sm"
                   aria-label={`${actionLabels[kind]} ${entry.firstName} ${entry.lastName}`}
                   onClick={(event) =>
                     show(
@@ -174,7 +188,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
                   }
                 >
                   {actionLabels[kind]}
-                </button>
+                </Button>
               ))}
             </div>
           </li>

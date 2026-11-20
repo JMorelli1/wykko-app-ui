@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
@@ -68,9 +69,10 @@ const TournamentDetails = ({
           ← All tournaments
         </LinkButton>
       )}
-      <h1 id="tournament-heading" className={styles.heading}>
-        {state.status === "ready" ? state.tournament.name : "Tournament"}
-      </h1>
+      <PageContentHeader
+        title={state.status === "ready" ? state.tournament.name : "Tournament"}
+        titleId="tournament-heading"
+      />
 
       {state.status === "loading" && (
         <StatusMessage>Loading tournament…</StatusMessage>
@@ -92,7 +94,7 @@ const TournamentDetails = ({
       )}
 
       {state.status === "ready" && (
-        <>
+        <div className={styles.details}>
           {justCreated && (
             <Alert
               tone="success"
@@ -123,7 +125,7 @@ const TournamentDetails = ({
               </dd>
             </div>
           </dl>
-        </>
+        </div>
       )}
     </section>
   );

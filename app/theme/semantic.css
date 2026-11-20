@@ -32,7 +32,7 @@
 
   /* Destructive actions */
   --wykko-action-danger-background: var(--wykko-rose-700);
-  --wykko-action-danger-hover: var(--wykko-rose-800);
+  --wykko-action-danger-hover: var(--wykko-rose-50);
   --wykko-action-danger-foreground: var(--wykko-white);
 
   /* Disabled actions */
@@ -47,10 +47,11 @@
   /* Navigation */
   --wykko-nav-background: var(--wykko-white);
   --wykko-nav-foreground: var(--wykko-neutral-500);
-  --wykko-nav-hover-background: var(--wykko-violet-50);
-  --wykko-nav-active-background: var(--wykko-violet-200);
+  --wykko-nav-hover-background: var(--wykko-violet-25);
+  --wykko-nav-active-background: var(--wykko-white);
   --wykko-nav-active-foreground: var(--wykko-indigo-800);
   --wykko-nav-indicator: var(--wykko-indigo-700);
+  --wykko-nav-hover-indicator: var(--wykko-indigo-200);
 
   /* Brand */
   --wykko-brand-subtle: var(--wykko-violet-200);
