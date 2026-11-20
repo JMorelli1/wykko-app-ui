@@ -1,48 +1,68 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { Dialog as Primitive } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
+import type { ReactNode } from "react";
+import { Button } from "./button";
 import styles from "./dialog.module.css";
 
 export function Dialog({
   title,
+  description,
   children,
   onClose,
-  disabled = false,
+  busy = false,
+  finalFocus,
 }: {
   title: string;
+  description?: ReactNode;
   children: ReactNode;
   onClose: () => void;
-  disabled?: boolean;
+  busy?: boolean;
+  finalFocus?: Primitive.Popup.Props["finalFocus"];
 }) {
-  useEffect(() => {
-    const handler = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !disabled) onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [disabled, onClose]);
   return (
-    <div className={styles.backdrop}>
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={styles.modal}
-      >
-        <div className={styles.dialogTitle}>
-          <h2>{title}</h2>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={onClose}
-            aria-label="Close dialog"
-            className={styles.close}
-          >
-            ×
-          </button>
-        </div>
-        {children}
-      </section>
-    </div>
+    <Primitive.Root
+      open
+      onOpenChange={(open, event) => {
+        if (open) return;
+        if (busy) event.cancel();
+        else onClose();
+      }}
+    >
+      <Primitive.Portal>
+        <Primitive.Backdrop className={styles.backdrop} />
+        <Primitive.Popup
+          className={styles.modal}
+          finalFocus={finalFocus}
+          initialFocus={true}
+          aria-modal="true"
+        >
+          <header className={styles.header}>
+            <div>
+              <Primitive.Title className={styles.title}>
+                {title}
+              </Primitive.Title>
+              {description != null && (
+                <Primitive.Description
+                  render={<div />}
+                  className={styles.description}
+                >
+                  {description}
+                </Primitive.Description>
+              )}
+            </div>
+            <Primitive.Close
+              render={<Button variant="ghost" size="icon" />}
+              disabled={busy}
+              aria-label="Close dialog"
+            >
+              <X size={18} aria-hidden="true" />
+            </Primitive.Close>
+          </header>
+          {children}
+        </Primitive.Popup>
+      </Primitive.Portal>
+    </Primitive.Root>
   );
 }

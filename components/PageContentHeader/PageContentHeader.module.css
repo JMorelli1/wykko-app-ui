@@ -4,24 +4,31 @@
   font-weight: 800;
   letter-spacing: 0.6px;
   color: var(--wykko-text-link);
-  margin-bottom: 10px;
 }
 .heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
   margin-bottom: 23px;
 }
 .heading h1 {
   font-size: 28px;
-  font-weight: 800;
-  margin: 0 0 5px;
+  font-weight: 600;
 }
 .heading p {
   color: var(--wykko-text-muted);
   font-size: 13px;
   margin: 0;
+}
+
+.actions {
+  align-self: flex-start;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 @media (max-width: 610px) {
   .heading {

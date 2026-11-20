@@ -15,15 +15,13 @@ export function PageContentHeader({
   actions,
 }: PageContentHeaderProps) {
   return (
-    <div>
-      {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
-      <div className={styles.heading}>
-        <div>
-          <h1>{title}</h1>
-          {description && <p>{description}</p>}
-        </div>
-        {actions}
+    <div className={styles.heading}>
+      <div className={styles.titleBlock}>
+        {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
+        <h1>{title}</h1>
+        {description && <p>{description}</p>}
       </div>
+      <div className={styles.actions}>{actions}</div>
     </div>
   );
 }

@@ -1,0 +1,29 @@
+import type { ComponentProps, ReactNode } from "react";
+import type { Dialog } from "@/components/ui/dialog";
+import type { Button } from "@/components/ui/button";
+
+type ActionAppearance = {
+  id: string;
+  label: ReactNode;
+  variant?: ComponentProps<typeof Button>["variant"];
+  disabled?: boolean;
+  pending?: boolean;
+  pendingLabel?: ReactNode;
+};
+
+export type DialogAction = ActionAppearance &
+  (
+    { kind: "button"; onClick: () => void } | { kind: "submit"; formId: string }
+  );
+
+export interface DialogConfig {
+  title: string;
+  description?: ReactNode;
+  summary?: ReactNode;
+  body?: ReactNode;
+  feedback?: ReactNode;
+  actions?: readonly DialogAction[];
+  onClose: () => void;
+  busy?: boolean;
+  finalFocus?: ComponentProps<typeof Dialog>["finalFocus"];
+}

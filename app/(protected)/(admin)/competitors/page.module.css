@@ -12,44 +12,17 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.primary,
-.secondary,
-.danger {
+.primary {
   width: 100%;
   border-radius: 5px;
-  border: 1px solid var(--wykko-text-link);
+  border: 1px solid var(--wykko-action-primary-background);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   padding: 12px 14px;
-}
-.primary {
   color: var(--wykko-action-primary-foreground);
   background: var(--wykko-action-primary-background);
-  border-color: var(--wykko-action-primary-background);
 }
-.secondary {
-  color: var(--wykko-text-link);
-  background: var(--wykko-surface-card);
-}
-.danger {
-  color: var(--wykko-status-error-foreground);
-  background: var(--wykko-surface-card);
-  border-color: var(--wykko-status-error-border);
-}
-.tournamentChoice {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  margin: 14px 0;
-}
-.tournamentChoice {
-  max-width: 540px;
-  margin-bottom: 19px;
-}
-.tournamentChoice select,
 .search input {
   font-size: 14px;
   color: var(--wykko-text-primary);
@@ -149,61 +122,15 @@
   border-radius: 9px;
   font-size: 13px;
 }
-.success,
-.error,
-.warning {
+.success {
   padding: 11px 13px;
   border-radius: 6px;
   font-size: 13px;
   line-height: 1.5;
   margin: 12px 0;
-}
-.success {
   background: var(--wykko-status-success-background);
   color: var(--wykko-status-success-foreground);
   border: 1px solid var(--wykko-status-success-border);
-}
-.error {
-  background: var(--wykko-status-error-background);
-  border: 1px solid var(--wykko-status-error-border);
-  color: var(--wykko-status-error-foreground);
-}
-.warning {
-  background: var(--wykko-status-warning-background);
-  color: var(--wykko-status-warning-foreground);
-  border: 1px solid var(--wykko-status-warning-border);
-}
-.muted {
-  font-size: 12px;
-  color: var(--wykko-text-muted);
-  line-height: 1.6;
-  margin: 6px 0 16px;
-}
-.highlight {
-  background: var(--wykko-brand-subtle);
-  border-radius: 12px;
-  margin: 15px 0 20px;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  text-align: center;
-  gap: 9px;
-  flex-direction: column;
-}
-.highlight strong {
-  font-size: 17px;
-}
-.highlight small {
-  font-size: 12px;
-  color: var(--wykko-brand-subtle-foreground);
-}
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border-top: 1px solid var(--wykko-border-default);
-  padding-top: 16px;
-  margin-top: 20px;
 }
 .srOnly {
   position: absolute;
@@ -228,12 +155,10 @@
   background: var(--wykko-action-primary-hover);
   border-color: var(--wykko-action-primary-hover);
 }
-.secondary:hover:enabled,
 .smallButton:hover:enabled,
 .entryButtons button:hover:enabled {
   background: var(--wykko-action-secondary-hover);
 }
-.danger:hover:enabled,
 .entryButtons button.redOutline:hover:enabled {
   background: var(--wykko-status-error-background);
 }

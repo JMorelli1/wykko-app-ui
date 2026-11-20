@@ -12,7 +12,13 @@ const subscribe = () => () => {};
 const browser = () => true;
 const server = () => false;
 
-function ResolveTournament({ empty }: { empty?: ReactNode }) {
+function ResolveTournament({
+  empty,
+  fallbackHeader,
+}: {
+  empty?: ReactNode;
+  fallbackHeader?: ReactNode;
+}) {
   const { data } = useTournaments();
   const router = useRouter();
   const pathname = usePathname();
@@ -22,32 +28,50 @@ function ResolveTournament({ empty }: { empty?: ReactNode }) {
     if (id)
       router.replace(tournamentHref(pathname, params, id), { scroll: false });
   }, [id, params, pathname, router]);
-  if (!id)
-    return (
-      empty ?? (
-        <p>
-          No tournaments yet. <Link href="/overview">Create a tournament</Link>{" "}
-          before registering competitors.
-        </p>
-      )
-    );
-  return <p role="status">Opening current tournament…</p>;
+  return (
+    <>
+      {fallbackHeader}
+      {id ? (
+        <p role="status">Opening current tournament…</p>
+      ) : (
+        (empty ?? (
+          <p>
+            No tournaments yet.{" "}
+            <Link href="/overview">Create a tournament</Link> before registering
+            competitors.
+          </p>
+        ))
+      )}
+    </>
+  );
 }
 
 export function TournamentScope({
   children,
   empty,
+  fallbackHeader,
 }: {
   children: ReactNode | ((id: number) => ReactNode);
   empty?: ReactNode;
+  fallbackHeader?: ReactNode;
 }) {
   const { status } = useSession();
   const hydrated = useSyncExternalStore(subscribe, browser, server);
   if (!hydrated || status !== "ready")
-    return <p role="status">Loading tournament workspace…</p>;
+    return (
+      <>
+        {fallbackHeader}
+        <p role="status">Loading tournament workspace…</p>
+      </>
+    );
   return (
-    <QueryBoundary loading="Loading tournament workspace…">
-      <TournamentRoute empty={empty}>{children}</TournamentRoute>
+    <QueryBoundary
+      loading="Loading tournament workspace…"
+      fallbackHeader={fallbackHeader}
+    >
+      <TournamentRoute empty={empty} fallbackHeader={fallbackHeader}>
+        {children}
+      </TournamentRoute>
     </QueryBoundary>
   );
 }
@@ -55,25 +79,37 @@ export function TournamentScope({
 function TournamentRoute({
   children,
   empty,
+  fallbackHeader,
 }: {
   children: ReactNode | ((id: number) => ReactNode);
   empty?: ReactNode;
+  fallbackHeader?: ReactNode;
 }) {
   const identity = useTournamentId();
   if (identity.status === "invalid")
     return (
-      <p role="alert">
-        Invalid tournament link. The tournamentId must be a positive integer.
-      </p>
+      <>
+        {fallbackHeader}
+        <p role="alert">
+          Invalid tournament link. The tournamentId must be a positive integer.
+        </p>
+      </>
     );
   if (identity.status === "missing")
     return (
-      <QueryBoundary loading="Loading tournaments…">
-        <ResolveTournament empty={empty} />
+      <QueryBoundary
+        loading="Loading tournaments…"
+        fallbackHeader={fallbackHeader}
+      >
+        <ResolveTournament empty={empty} fallbackHeader={fallbackHeader} />
       </QueryBoundary>
     );
   return (
-    <QueryBoundary key={identity.id} loading="Loading tournament…">
+    <QueryBoundary
+      key={identity.id}
+      loading="Loading tournament…"
+      fallbackHeader={fallbackHeader}
+    >
       <ExistingTournament id={identity.id}>{children}</ExistingTournament>
     </QueryBoundary>
   );

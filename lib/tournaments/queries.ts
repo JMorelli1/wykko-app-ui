@@ -17,7 +17,7 @@ export const tournamentKeys = {
 export const tournamentListOptions = () =>
   queryOptions({
     queryKey: tournamentKeys.list,
-    queryFn: () => createTournamentClient().list()
+    queryFn: () => createTournamentClient().list(),
   });
 
 export const tournamentOptions = (id: number) =>

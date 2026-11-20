@@ -1,6 +1,7 @@
 import {
   queryOptions,
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ export function useCompetitors(id: number) {
 }
 
 export function useCompetitor(id: number, registrationId: number) {
-  return useSuspenseQuery({
+  return useQuery({
     queryKey: competitorKeys.detail(id, registrationId),
     queryFn: () => competitorApi.get(id, registrationId),
   });

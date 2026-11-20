@@ -23,6 +23,7 @@ class ErrorBoundary extends Component<
   {
     children: ReactNode;
     onReset: () => void;
+    fallbackHeader?: ReactNode;
   },
   { error: Error | null }
 > {
@@ -33,18 +34,21 @@ class ErrorBoundary extends Component<
   render() {
     if (this.state.error)
       return (
-        <div role="alert">
-          <p>{requestMessage(this.state.error)}</p>
-          <button
-            type="button"
-            onClick={() => {
-              this.props.onReset();
-              this.setState({ error: null });
-            }}
-          >
-            Try again
-          </button>
-        </div>
+        <>
+          {this.props.fallbackHeader}
+          <div role="alert">
+            <p>{requestMessage(this.state.error)}</p>
+            <button
+              type="button"
+              onClick={() => {
+                this.props.onReset();
+                this.setState({ error: null });
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        </>
       );
     return this.props.children;
   }
@@ -53,15 +57,24 @@ class ErrorBoundary extends Component<
 export function QueryBoundary({
   children,
   loading,
+  fallbackHeader,
 }: {
   children: ReactNode;
   loading: string;
+  fallbackHeader?: ReactNode;
 }) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
-        <ErrorBoundary onReset={reset}>
-          <Suspense fallback={<p role="status">{loading}</p>}>
+        <ErrorBoundary onReset={reset} fallbackHeader={fallbackHeader}>
+          <Suspense
+            fallback={
+              <>
+                {fallbackHeader}
+                <p role="status">{loading}</p>
+              </>
+            }
+          >
             {children}
           </Suspense>
         </ErrorBoundary>

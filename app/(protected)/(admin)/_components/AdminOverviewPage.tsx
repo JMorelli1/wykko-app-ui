@@ -8,7 +8,7 @@ import { tournamentHref } from "@/lib/tournaments/url";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 
-import styles from './AdminOverviewPage.module.css';
+import styles from "./AdminOverviewPage.module.css";
 
 export default function AdminOverviewPage() {
   const router = useRouter();
@@ -57,72 +57,72 @@ export default function AdminOverviewPage() {
 
   return (
     <div className={styles.page}>
-    <form
-      onSubmit={(event) => void saveTournament(event)}
-      style={{ display: "grid", gap: "20px" }}
-    >
-      <FormField
-        id="tournament-name"
-        label="Tournament Name"
-        placeholder="Enter tournament name"
-        required
-        maxLength={255}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        disabled={saving}
-      />
-
-      <FormField
-        id="venue"
-        label="Venue"
-        placeholder="Enter venue"
-        required
-        maxLength={255}
-        value={venue}
-        onChange={(event) => setVenue(event.target.value)}
-        disabled={saving}
-      />
-
-      <FormField
-        id="start-date"
-        label="Start Date"
-        type="date"
-        required
-        value={startDate}
-        onChange={(event) => setStartDate(event.target.value)}
-        disabled={saving}
-      />
-
-      <FormField
-        id="start-time"
-        label="Start Time"
-        type="time"
-        required
-        value={startTime}
-        onChange={(event) => setStartTime(event.target.value)}
-        disabled={saving}
-      />
-
-      {error && (
-        <p role="alert" style={{ color: "#b42318" }}>
-          {error}
-        </p>
-      )}
-
-      <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving..." : "Save Tournament"}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
+      <form
+        onSubmit={(event) => void saveTournament(event)}
+        style={{ display: "grid", gap: "20px" }}
+      >
+        <FormField
+          id="tournament-name"
+          label="Tournament Name"
+          placeholder="Enter tournament name"
+          required
+          maxLength={255}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           disabled={saving}
-          onClick={() => router.push("/competitors")}
-        >
-          Cancel
-        </Button>
-      </div>
-    </form>
+        />
+
+        <FormField
+          id="venue"
+          label="Venue"
+          placeholder="Enter venue"
+          required
+          maxLength={255}
+          value={venue}
+          onChange={(event) => setVenue(event.target.value)}
+          disabled={saving}
+        />
+
+        <FormField
+          id="start-date"
+          label="Start Date"
+          type="date"
+          required
+          value={startDate}
+          onChange={(event) => setStartDate(event.target.value)}
+          disabled={saving}
+        />
+
+        <FormField
+          id="start-time"
+          label="Start Time"
+          type="time"
+          required
+          value={startTime}
+          onChange={(event) => setStartTime(event.target.value)}
+          disabled={saving}
+        />
+
+        {error && (
+          <p role="alert" style={{ color: "#b42318" }}>
+            {error}
+          </p>
+        )}
+
+        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving..." : "Save Tournament"}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={saving}
+            onClick={() => router.push("/competitors")}
+          >
+            Cancel
+          </Button>
+        </div>
+      </form>
     </div>
   );
 }
