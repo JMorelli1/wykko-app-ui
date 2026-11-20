@@ -4,7 +4,7 @@ import styles from "./PageContentHeader.module.css";
 type PageContentHeaderProps = {
   eyebrow?: string;
   title: string;
-  description?: string;
+  description?: ReactNode;
   actions?: ReactNode;
 };
 

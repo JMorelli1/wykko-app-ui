@@ -7,9 +7,9 @@ import { PageLayout } from "@/components/PageLayout";
 import { SessionBoundary } from "@/components/Session";
 import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
 import { Button } from "@/components/ui/button";
-import { useTournament } from "@/lib/tournaments/queries";
 import { tournamentHref } from "@/lib/tournaments/url";
 import { TournamentCreationDialog } from "./TournamentCreationDialog";
+import SelectedTournamentOverview from "./SelectedTournamentOverview";
 import styles from "./AdminOverviewPage.module.css";
 
 export default function AdminOverviewPage() {
@@ -67,17 +67,5 @@ function EmptyTournamentOverview() {
         />
       )}
     </>
-  );
-}
-
-function SelectedTournamentOverview({
-  tournamentId,
-}: {
-  tournamentId: number;
-}) {
-  const { data: tournament } = useTournament(tournamentId);
-
-  return (
-    <PageContentHeader title={tournament.name} eyebrow="Tournament Setup" />
   );
 }

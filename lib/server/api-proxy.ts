@@ -64,3 +64,24 @@ export function proxyTournaments(
     "The tournament service is temporarily unavailable.",
   );
 }
+
+export function proxyTournamentById(
+  request: Request,
+  id: string,
+  collection?: "events" | "rings",
+): Promise<Response> | Response {
+  // Only numeric IDs may form part of the upstream path.
+  if (!/^\d{1,18}$/.test(id)) {
+    return Response.json(
+      {
+        code: "INVALID_ID",
+        message: "The tournament identifier is not valid.",
+      },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  return proxyTournaments(
+    request,
+    collection ? `/tournaments/${id}/${collection}` : `/tournaments/${id}`,
+  );
+}

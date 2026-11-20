@@ -1,7 +1,3 @@
-.page {
-  max-width: 950px;
-  margin: 0 auto;
-}
 .smallButton {
   background: var(--wykko-surface-card);
   border: 1px solid var(--wykko-border-strong);

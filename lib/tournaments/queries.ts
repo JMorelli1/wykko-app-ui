@@ -12,6 +12,8 @@ export const tournamentKeys = {
   all: ["tournaments"] as const,
   list: ["tournaments", "list"] as const,
   detail: (id: number) => ["tournaments", id] as const,
+  events: (id: number) => [...tournamentKeys.detail(id), "events"] as const,
+  rings: (id: number) => [...tournamentKeys.detail(id), "rings"] as const,
 };
 
 export const tournamentListOptions = () =>
@@ -24,6 +26,18 @@ export const tournamentOptions = (id: number) =>
   queryOptions({
     queryKey: tournamentKeys.detail(id),
     queryFn: () => createTournamentClient().get(id),
+  });
+
+export const tournamentEventsOptions = (id: number) =>
+  queryOptions({
+    queryKey: tournamentKeys.events(id),
+    queryFn: () => createTournamentClient().listEvents(id),
+  });
+
+export const tournamentRingsOptions = (id: number) =>
+  queryOptions({
+    queryKey: tournamentKeys.rings(id),
+    queryFn: () => createTournamentClient().listRings(id),
   });
 
 export function useTournaments() {

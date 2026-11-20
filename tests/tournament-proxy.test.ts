@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { GET, POST } from "@/app/api/tournaments/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
+import { GET as getEvents } from "@/app/api/tournaments/[id]/events/route";
+import { GET as getRings } from "@/app/api/tournaments/[id]/rings/route";
 
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "http://localhost:8000");
@@ -138,6 +140,29 @@ test("opens one tournament by its numeric id", async () => {
   expect(fetch.mock.calls[0][1].headers.get("cookie")).toBe("SESSION=abc");
   expect(result.status).toBe(200);
 });
+
+test.each([
+  ["events", getEvents],
+  ["rings", getRings],
+] as const)(
+  "relays the %s collection with the current session",
+  async (collection, handler) => {
+    const fetch = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetch);
+    const result = await handler(
+      new Request(`http://localhost:3000/api/tournaments/7/${collection}`, {
+        headers: forwardedHeaders,
+      }),
+      { params: Promise.resolve({ id: "7" }) },
+    );
+    expect(fetch.mock.calls[0][0].toString()).toBe(
+      `http://localhost:8000/tournaments/7/${collection}`,
+    );
+    expect(fetch.mock.calls[0][1].headers.get("cookie")).toBe("SESSION=abc");
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toEqual([]);
+  },
+);
 
 test("passes a not-found response through", async () => {
   vi.stubGlobal(

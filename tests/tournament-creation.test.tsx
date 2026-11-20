@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import WorkspaceOverview from "@/components/Workspace/WorkspaceOverview";
 import { TournamentError } from "@/lib/tournaments/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   get: vi.fn(),
   list: vi.fn(),
+  fetch: vi.fn<(url: string) => Promise<Response>>(),
   replace: vi.fn(),
   params: new URLSearchParams(),
 }));
@@ -36,13 +37,18 @@ vi.mock("@/components/PageLayout", () => ({
     <main>{children}</main>
   ),
 }));
-vi.mock("@/lib/tournaments/client", () => ({
-  createTournamentClient: () => ({
-    create: mocks.create,
-    get: mocks.get,
-    list: mocks.list,
-  }),
-}));
+vi.mock("@/lib/tournaments/client", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/lib/tournaments/client")>();
+  return {
+    createTournamentClient: () => ({
+      ...original.createTournamentClient(),
+      create: mocks.create,
+      get: mocks.get,
+      list: mocks.list,
+    }),
+  };
+});
 vi.mock("@/lib/tournaments/use-browser-time-zone", () => ({
   useBrowserTimeZone: () => "America/New_York",
 }));
@@ -59,7 +65,11 @@ beforeEach(() => {
   mocks.params = new URLSearchParams("view=compact");
   mocks.list.mockResolvedValue([]);
   mocks.get.mockResolvedValue(savedTournament);
+  mocks.fetch.mockImplementation(async () => Response.json([]));
+  vi.stubGlobal("fetch", mocks.fetch);
 });
+
+afterEach(() => vi.unstubAllGlobals());
 
 function setup() {
   const client = new QueryClient({
@@ -115,7 +125,7 @@ test("the empty Overview opens a dialog and cancel restores focus and clears the
   expect(screen.getByLabelText("Tournament Name")).toHaveValue("");
 });
 
-test("an explicitly selected tournament shows its name and skips empty-state creation", async () => {
+test("a selected tournament with no activity shows its details, zero counts and disabled actions", async () => {
   mocks.params.set("tournamentId", "7");
   setup();
   expect(
@@ -123,9 +133,96 @@ test("an explicitly selected tournament shows its name and skips empty-state cre
   ).toBeVisible();
   expect(mocks.get).toHaveBeenCalledWith(7);
   expect(mocks.list).not.toHaveBeenCalled();
+  expect(screen.getByText("November 15, 2026").parentElement).toHaveTextContent(
+    "November 15, 2026 · Gym",
+  );
+  expect(
+    await screen.findByRole("heading", { name: "No Events" }),
+  ).toBeVisible();
+  expect(
+    screen.getAllByRole("definition").map((item) => item.textContent),
+  ).toEqual(["0", "0", "0"]);
+  for (const name of ["Edit tournament", "Add event", "Register competitor"]) {
+    expect(screen.getByRole("button", { name })).toBeDisabled();
+  }
   expect(
     screen.queryByRole("button", { name: "Create Tournament" }),
   ).not.toBeInTheDocument();
+});
+
+test("counts use the selected tournament and the empty message disappears when events exist", async () => {
+  mocks.params.set("tournamentId", "7");
+  mocks.get.mockImplementation(async (id: number) => ({
+    ...savedTournament,
+    tournamentId: id,
+    name: id === 7 ? savedTournament.name : "Another tournament",
+  }));
+  mocks.fetch.mockImplementation(async (url) => {
+    switch (url) {
+      case "/api/tournaments/8/competitors":
+        return Response.json([
+          {
+            registrationId: 1,
+            tournamentId: 8,
+            firstName: "Sam",
+            lastName: "Lee",
+          },
+          {
+            registrationId: 2,
+            tournamentId: 8,
+            firstName: "Alex",
+            lastName: "Lee",
+          },
+        ]);
+      case "/api/tournaments/8/events":
+        return Response.json([{ eventId: 1 }]);
+      case "/api/tournaments/8/rings":
+        return Response.json([{ ringId: 1 }, { ringId: 2 }, { ringId: 3 }]);
+      default:
+        return Response.json([]);
+    }
+  });
+  const { rerender } = setup();
+  expect(
+    await screen.findByRole("heading", { name: "No Events" }),
+  ).toBeVisible();
+
+  mocks.params.set("tournamentId", "8");
+  rerender(<WorkspaceOverview />);
+  expect(
+    await screen.findByRole("heading", { name: "Another tournament" }),
+  ).toBeVisible();
+  await screen.findByRole("heading", { name: "Event setup" });
+  expect(
+    screen.getAllByRole("definition").map((item) => item.textContent),
+  ).toEqual(["2", "1", "3"]);
+  expect(
+    screen.queryByRole("heading", { name: "No Events" }),
+  ).not.toBeInTheDocument();
+});
+
+test("a failed event request offers retry without showing a false empty state", async () => {
+  mocks.params.set("tournamentId", "7");
+  let eventsUnavailable = true;
+  mocks.fetch.mockImplementation(async (url) => {
+    if (url.endsWith("/events") && eventsUnavailable) {
+      return Response.json({ code: "API_UNAVAILABLE" }, { status: 504 });
+    }
+    return Response.json([]);
+  });
+  setup();
+  const error = await screen.findByRole("alert");
+  expect(error).toBeVisible();
+  expect(
+    screen.queryByRole("heading", { name: "No Events" }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole("definition")).not.toBeInTheDocument();
+
+  eventsUnavailable = false;
+  fireEvent.click(within(error).getByRole("button", { name: "Try again" }));
+  expect(
+    await screen.findByRole("heading", { name: "No Events" }),
+  ).toBeVisible();
 });
 
 test("the form surfaces validation errors and focuses the first invalid field", async () => {

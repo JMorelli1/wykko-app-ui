@@ -35,6 +35,9 @@ for (const viewport of [
     await page.getByLabel("Password", { exact: true }).fill("test-password");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/overview\?tournamentId=2$/);
+    await expect(
+      page.getByRole("heading", { name: "No Events" }),
+    ).toBeVisible();
     await page
       .getByRole("navigation", { name: "Tournament navigation" })
       .getByRole("link", { name: "Competitors" })

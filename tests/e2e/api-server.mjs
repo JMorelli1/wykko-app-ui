@@ -24,6 +24,7 @@ const fail = (response, status, code) =>
   json(response, status, { code, message: "Request failed" });
 
 const MANAGE_TOURNAMENTS = "tournaments:manage";
+const READ_RINGS = "rings:read";
 const START_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -51,7 +52,7 @@ function parseStart(value) {
 }
 const asUtc = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 const publicTournament = (t) => ({
-  id: t.id,
+  tournamentId: t.id,
   name: t.name,
   venue: t.venue,
   startTimestamp: asUtc(t.startMs),
@@ -173,7 +174,9 @@ createServer(async (request, response) => {
         email,
         accountRole,
         permissions:
-          accountRole === "admin" ? ["users:read", MANAGE_TOURNAMENTS] : [],
+          accountRole === "admin"
+            ? ["users:read", MANAGE_TOURNAMENTS, READ_RINGS]
+            : [READ_RINGS],
         expiresAt: new Date(Date.now() + lifetime).toISOString(),
       };
       sessions.delete(id);
@@ -285,6 +288,7 @@ createServer(async (request, response) => {
         ? "item"
         : undefined;
   if (tournamentRoute) {
+    const [, , idText, collection, ...rest] = url.pathname.split("/");
     const isRead = request.method === "GET";
     const isCreate =
       request.method === "POST" && tournamentRoute === "collection";
@@ -301,7 +305,8 @@ createServer(async (request, response) => {
       Date.parse(session.account.expiresAt) <= Date.now()
     )
       return fail(response, 401, "UNAUTHENTICATED");
-    if (!session.account.permissions.includes(MANAGE_TOURNAMENTS))
+    const permission = collection === "rings" ? READ_RINGS : MANAGE_TOURNAMENTS;
+    if (!session.account.permissions.includes(permission))
       return fail(response, 403, "FORBIDDEN");
 
     if (isCreate) {
@@ -360,10 +365,13 @@ createServer(async (request, response) => {
       );
       return json(response, 200, latestFirst.map(publicTournament));
     }
-    const idText = url.pathname.slice("/tournaments/".length);
-    if (!/^\d+$/.test(idText)) return fail(response, 400, "INVALID_ID");
+    if (!/^\d+$/.test(idText) || rest.length)
+      return fail(response, 400, "INVALID_ID");
     const found = tournaments.find((t) => t.id === Number(idText));
     if (!found) return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+    if (collection === "events" || collection === "rings")
+      return json(response, 200, []);
+    if (collection !== undefined) return fail(response, 400, "INVALID_ID");
     return json(response, 200, publicTournament(found));
   }
 

@@ -1,6 +1,7 @@
 import { AuthError } from "@/lib/auth/errors";
 import { createAuthClient } from "@/lib/auth/client";
 import { parseOrThrow, type CsrfToken } from "@/lib/auth/types";
+import { z } from "zod";
 import { TournamentError } from "./errors";
 import {
   tournamentErrorResponseSchema,
@@ -8,6 +9,9 @@ import {
   tournamentSchema,
   type CreateTournamentRequest,
 } from "./types";
+
+const eventListSchema = z.array(z.object({ eventId: z.number().int() }));
+const ringListSchema = z.array(z.object({ ringId: z.number().int() }));
 
 /** Call a same-origin tournament route, parse its JSON, and convert failures to TournamentError. */
 async function request(path: string, init?: RequestInit): Promise<unknown> {
@@ -69,6 +73,22 @@ export function createTournamentClient() {
       return parseOrThrow({
         schema: tournamentSchema,
         value: await request(`/${encodeURIComponent(String(id))}`),
+        error: new TournamentError("INVALID_RESPONSE"),
+      });
+    },
+
+    async listEvents(id: number) {
+      return parseOrThrow({
+        schema: eventListSchema,
+        value: await request(`/${id}/events`),
+        error: new TournamentError("INVALID_RESPONSE"),
+      });
+    },
+
+    async listRings(id: number) {
+      return parseOrThrow({
+        schema: ringListSchema,
+        value: await request(`/${id}/rings`),
         error: new TournamentError("INVALID_RESPONSE"),
       });
     },
