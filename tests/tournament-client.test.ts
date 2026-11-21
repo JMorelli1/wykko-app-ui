@@ -30,6 +30,21 @@ describe("tournament API client", () => {
     expect(options.method).toBeUndefined();
   });
 
+  test("normalizes the current API's tournamentId for list, details and create", async () => {
+    const { id, ...details } = saved;
+    const response = { ...details, tournamentId: id, events: [] };
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json([response]))
+      .mockResolvedValueOnce(Response.json(response))
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(Response.json(response, { status: 201 }));
+    vi.stubGlobal("fetch", fetch);
+    const client = createTournamentClient();
+    await expect(client.list()).resolves.toEqual([saved]);
+    await expect(client.get("7")).resolves.toEqual(saved);
+    await expect(client.create(request)).resolves.toEqual(saved);
+  });
+
   test("returns an empty list when nothing is saved", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json([])));
     await expect(createTournamentClient().list()).resolves.toEqual([]);
