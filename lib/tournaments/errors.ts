@@ -1,31 +1,19 @@
-import { AuthError, authNotice, type AuthNotice } from "@/lib/auth/errors";
-import type { FieldIssue } from "./types";
-
-export class TournamentError extends Error {
-  /** Store an error code, HTTP status (zero when none) and any per-field validation problems. */
-  constructor(
-    public code: string,
-    public status = 0,
-    public fields: FieldIssue[] = [],
-  ) {
-    super(code);
-    this.name = "TournamentError";
-  }
-}
+import { ApiError } from "@/lib/api/errors";
+import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 
 export type TournamentAction = "list" | "open" | "save";
 
 /** True when the tournament could not be found (unknown id or a malformed one). */
 export function isNotFound(error: unknown): boolean {
   return (
-    error instanceof TournamentError &&
+    error instanceof ApiError &&
     (error.code === "TOURNAMENT_NOT_FOUND" || error.code === "INVALID_ID")
   );
 }
 
 /** Send the browser to sign-in when the session has ended. Returns true if it did. */
 export function redirectIfSignedOut(error: unknown): boolean {
-  if (error instanceof TournamentError && error.code === "UNAUTHENTICATED") {
+  if (error instanceof ApiError && error.code === "UNAUTHENTICATED") {
     window.location.replace("/login?reason=expired");
     return true;
   }
@@ -33,8 +21,11 @@ export function redirectIfSignedOut(error: unknown): boolean {
 }
 
 /** Map an error to a message for the screen the person is on. */
-export function tournamentNotice(error: unknown, action: TournamentAction): AuthNotice {
-  const code = error instanceof TournamentError ? error.code : "CONNECTION_ERROR";
+export function tournamentNotice(
+  error: unknown,
+  action: TournamentAction,
+): AuthNotice {
+  const code = error instanceof ApiError ? error.code : "CONNECTION_ERROR";
   switch (code) {
     case "TOURNAMENT_NOT_FOUND":
     case "INVALID_ID":
@@ -64,7 +55,7 @@ export function tournamentNotice(error: unknown, action: TournamentAction): Auth
     case "INVALID_CSRF":
     case "CSRF_REFRESH_FAILED":
     case "UNAUTHENTICATED":
-      return authNotice(new AuthError(code));
+      return authNotice(new ApiError(code));
     default:
       if (action === "save") {
         return {
@@ -75,7 +66,9 @@ export function tournamentNotice(error: unknown, action: TournamentAction): Auth
       }
       return {
         title:
-          action === "list" ? "Unable to load tournaments." : "Unable to load this tournament.",
+          action === "list"
+            ? "Unable to load tournaments."
+            : "Unable to load this tournament.",
         message: "Check your connection and try again.",
       };
   }

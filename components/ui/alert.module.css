@@ -1,10 +1,10 @@
 .alert {
   width: 100%;
   padding: 11px 14px;
-  border: 1px solid #edbac2;
+  border: 1px solid var(--wykko-status-error-border);
   border-radius: 9px;
-  background: #fff1f2;
-  color: #b4233a;
+  background: var(--wykko-status-error-background);
+  color: var(--wykko-status-error-foreground);
   font-size: 11px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -18,7 +18,13 @@
   font-weight: 600;
 }
 .alert[data-tone="success"] {
-  background: #edf7f0;
-  border-color: #c2e0c9;
-  color: #166534;
+  background: var(--wykko-status-success-background);
+  border-color: var(--wykko-status-success-border);
+  color: var(--wykko-status-success-foreground);
+}
+
+.alert[data-tone="warning"] {
+  background: var(--wykko-status-warning-background);
+  border-color: var(--wykko-status-warning-border);
+  color: var(--wykko-status-warning-foreground);
 }

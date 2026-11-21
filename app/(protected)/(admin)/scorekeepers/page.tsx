@@ -1,5 +1,10 @@
-import Link from "next/link";
-export const metadata = { title: "Scorekeepers | RingReady" };
+import PageContentStub from "@/components/PageContentStub";
+
 export default function ScorekeepersPage() {
-  return <section><h1>Scorekeepers</h1><p>This section is being developed by the assigned team member.</p><Link href="/competitors">Return to competitors</Link></section>;
+  return (
+    <PageContentStub
+      title="Admin Scorekeepers Page"
+      msg="Your admin scorekeepers content will appear here when it’s ready."
+    />
+  );
 }

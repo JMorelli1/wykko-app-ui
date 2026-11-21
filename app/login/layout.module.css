@@ -3,10 +3,9 @@
   isolation: isolate;
   flex: 1;
   min-height: 100svh;
-  background: #28232d;
-  color: #292545;
+  background: var(--wykko-photo-background);
+  color: var(--wykko-text-primary);
   font-family: var(--font-inter), Arial, sans-serif;
-  color-scheme: light;
 }
 .photo {
   position: absolute;
@@ -18,7 +17,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(28 20 41 / 24%);
+  background: var(--wykko-photo-overlay);
 }
 .image {
   object-fit: cover;
@@ -48,14 +47,17 @@
   padding: 28px 24px;
   gap: 16px;
   border-radius: 20px;
-  background: white;
+  background: var(--wykko-surface-card);
 }
 .logo {
   flex: none;
+  background: var(--wykko-logo-background);
+  border-radius: 4px;
+  padding: 4px;
 }
 .footer {
   text-align: center;
-  color: white;
+  color: var(--wykko-photo-foreground);
   font-size: 10px;
   line-height: 1.45;
 }
@@ -89,7 +91,7 @@
     z-index: auto;
   }
   .panel {
-    background: white;
+    background: var(--wykko-surface-card);
   }
   .main {
     padding-bottom: 0;
@@ -100,6 +102,6 @@
     border-radius: 0;
   }
   .footer {
-    color: #686379;
+    color: var(--wykko-text-muted);
   }
 }

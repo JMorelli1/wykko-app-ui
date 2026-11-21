@@ -1,0 +1,247 @@
+/* Purpose-based colors. Light and dark modes share the same role ordering. */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --wykko-surface-canvas: var(--wykko-neutral-50);
+  --wykko-surface-card: var(--wykko-white);
+  --wykko-surface-popover: var(--wykko-white);
+  --wykko-surface-subtle: var(--wykko-violet-100);
+
+  /* Text */
+  --wykko-text-primary: var(--wykko-neutral-800);
+  --wykko-text-secondary: var(--wykko-neutral-550);
+  --wykko-text-muted: var(--wykko-neutral-500);
+  --wykko-text-disabled: var(--wykko-neutral-550);
+  --wykko-text-link: var(--wykko-indigo-700);
+
+  /* Borders */
+  --wykko-border-default: var(--wykko-neutral-200);
+  --wykko-border-strong: var(--wykko-neutral-500);
+
+  /* Primary actions */
+  --wykko-action-primary-background: var(--wykko-indigo-600);
+  --wykko-action-primary-hover: var(--wykko-indigo-700);
+  --wykko-action-primary-foreground: var(--wykko-white);
+
+  /* Secondary actions */
+  --wykko-action-secondary-background: var(--wykko-violet-100);
+  --wykko-action-secondary-hover: var(--wykko-violet-200);
+  --wykko-action-secondary-foreground: var(--wykko-indigo-700);
+  --wykko-action-secondary-hover-foreground: var(--wykko-indigo-800);
+
+  /* Destructive actions */
+  --wykko-action-danger-background: var(--wykko-rose-700);
+  --wykko-action-danger-hover: var(--wykko-rose-50);
+  --wykko-action-danger-foreground: var(--wykko-white);
+  --wykko-action-danger-hover-foreground: var(--wykko-rose-700);
+
+  /* Disabled actions */
+  --wykko-action-disabled-background: var(--wykko-neutral-150);
+  --wykko-action-disabled-foreground: var(--wykko-neutral-550);
+
+  /* Form controls */
+  --wykko-control-background: var(--wykko-white);
+  --wykko-control-border: var(--wykko-neutral-500);
+  --wykko-control-focus-ring: var(--wykko-violet-600);
+
+  /* Navigation */
+  --wykko-nav-background: var(--wykko-white);
+  --wykko-nav-foreground: var(--wykko-neutral-500);
+  --wykko-nav-hover-background: var(--wykko-violet-25);
+  --wykko-nav-active-background: var(--wykko-white);
+  --wykko-nav-active-foreground: var(--wykko-indigo-800);
+  --wykko-nav-indicator: var(--wykko-indigo-700);
+  --wykko-nav-hover-indicator: var(--wykko-indigo-200);
+
+  /* Brand */
+  --wykko-brand-subtle: var(--wykko-violet-200);
+  --wykko-brand-subtle-foreground: var(--wykko-indigo-800);
+  --wykko-brand-emphasis: var(--wykko-red-500);
+
+  /* Success */
+  --wykko-status-success-background: var(--wykko-green-50);
+  --wykko-status-success-foreground: var(--wykko-green-800);
+  --wykko-status-success-border: var(--wykko-green-200);
+
+  /* Warning */
+  --wykko-status-warning-background: var(--wykko-amber-50);
+  --wykko-status-warning-foreground: var(--wykko-amber-800);
+  --wykko-status-warning-border: var(--wykko-amber-800);
+
+  /* Error */
+  --wykko-status-error-background: var(--wykko-rose-50);
+  --wykko-status-error-foreground: var(--wykko-rose-700);
+  --wykko-status-error-border: var(--wykko-rose-200);
+
+  /* Information */
+  --wykko-status-info-background: var(--wykko-violet-100);
+  --wykko-status-info-foreground: var(--wykko-indigo-800);
+  --wykko-status-info-border: var(--wykko-indigo-800);
+
+  /* Inactive */
+  --wykko-status-inactive-background: var(--wykko-gray-200);
+  --wykko-status-inactive-foreground: var(--wykko-neutral-550);
+  --wykko-status-inactive-border: var(--wykko-neutral-200);
+
+  /* Tables */
+  --wykko-table-header-background: var(--wykko-teal-900);
+  --wykko-table-header-foreground: var(--wykko-white);
+  --wykko-table-row-background: var(--wykko-white);
+  --wykko-table-row-foreground: var(--wykko-slate-900);
+  --wykko-table-row-alternate: var(--wykko-slate-50);
+  --wykko-table-row-hover: var(--wykko-violet-100);
+  --wykko-table-divider: var(--wykko-slate-200);
+
+  /* Placements */
+  --wykko-result-first-background: var(--wykko-amber-50);
+  --wykko-result-first-foreground: var(--wykko-amber-800);
+  --wykko-result-second-background: var(--wykko-gray-200);
+  --wykko-result-second-foreground: var(--wykko-neutral-550);
+  --wykko-result-third-background: var(--wykko-bronze-50);
+  --wykko-result-third-foreground: var(--wykko-bronze-800);
+  --wykko-result-fourth-background: var(--wykko-violet-100);
+  --wykko-result-fourth-foreground: var(--wykko-indigo-800);
+
+  /* Charts */
+  --wykko-chart-1: var(--wykko-indigo-600);
+  --wykko-chart-2: var(--wykko-teal-900);
+  --wykko-chart-3: var(--wykko-green-800);
+  --wykko-chart-4: var(--wykko-amber-800);
+  --wykko-chart-5: var(--wykko-red-500);
+
+  /* Logo and photography */
+  --wykko-logo-background: var(--wykko-white);
+  --wykko-photo-background: var(--wykko-neutral-950);
+  --wykko-photo-foreground: var(--wykko-white);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --wykko-surface-canvas: var(--wykko-neutral-950);
+  --wykko-surface-card: var(--wykko-neutral-900);
+  --wykko-surface-popover: var(--wykko-neutral-800);
+  --wykko-surface-subtle: var(--wykko-neutral-800);
+
+  /* Text */
+  --wykko-text-primary: var(--wykko-neutral-50);
+  --wykko-text-secondary: var(--wykko-neutral-200);
+  --wykko-text-muted: var(--wykko-neutral-300);
+  --wykko-text-disabled: var(--wykko-neutral-400);
+  --wykko-text-link: var(--wykko-indigo-200);
+
+  /* Borders */
+  --wykko-border-default: var(--wykko-neutral-700);
+  --wykko-border-strong: var(--wykko-neutral-400);
+
+  /* Primary actions */
+  --wykko-action-primary-background: var(--wykko-indigo-300);
+  --wykko-action-primary-hover: var(--wykko-indigo-200);
+  --wykko-action-primary-foreground: var(--wykko-indigo-950);
+
+  /* Secondary actions */
+  --wykko-action-secondary-background: var(--wykko-neutral-800);
+  --wykko-action-secondary-hover: var(--wykko-neutral-700);
+  --wykko-action-secondary-foreground: var(--wykko-neutral-50);
+  --wykko-action-secondary-hover-foreground: var(--wykko-neutral-50);
+
+  /* Destructive actions */
+  --wykko-action-danger-background: var(--wykko-rose-300);
+  --wykko-action-danger-hover: var(--wykko-rose-50);
+  --wykko-action-danger-foreground: var(--wykko-rose-950);
+  --wykko-action-danger-hover-foreground: var(--wykko-action-danger-foreground);
+
+  /* Disabled actions */
+  --wykko-action-disabled-background: var(--wykko-neutral-800);
+  --wykko-action-disabled-foreground: var(--wykko-neutral-400);
+
+  /* Form controls */
+  --wykko-control-background: var(--wykko-neutral-950);
+  --wykko-control-border: var(--wykko-neutral-400);
+  --wykko-control-focus-ring: var(--wykko-indigo-300);
+
+  /* Navigation */
+  --wykko-nav-background: var(--wykko-neutral-900);
+  --wykko-nav-foreground: var(--wykko-neutral-300);
+  --wykko-nav-hover-background: var(--wykko-neutral-800);
+  --wykko-nav-active-background: var(--wykko-indigo-950);
+  --wykko-nav-active-foreground: var(--wykko-indigo-200);
+  --wykko-nav-indicator: var(--wykko-indigo-300);
+
+  /* Brand */
+  --wykko-brand-subtle: var(--wykko-indigo-950);
+  --wykko-brand-subtle-foreground: var(--wykko-indigo-200);
+  --wykko-brand-emphasis: var(--wykko-rose-300);
+
+  /* Success */
+  --wykko-status-success-background: var(--wykko-green-950);
+  --wykko-status-success-foreground: var(--wykko-green-300);
+  --wykko-status-success-border: var(--wykko-green-300);
+
+  /* Warning */
+  --wykko-status-warning-background: var(--wykko-amber-950);
+  --wykko-status-warning-foreground: var(--wykko-amber-300);
+  --wykko-status-warning-border: var(--wykko-amber-300);
+
+  /* Error */
+  --wykko-status-error-background: var(--wykko-rose-950);
+  --wykko-status-error-foreground: var(--wykko-rose-300);
+  --wykko-status-error-border: var(--wykko-rose-300);
+
+  /* Information */
+  --wykko-status-info-background: var(--wykko-blue-950);
+  --wykko-status-info-foreground: var(--wykko-blue-300);
+  --wykko-status-info-border: var(--wykko-blue-300);
+
+  /* Inactive */
+  --wykko-status-inactive-background: var(--wykko-neutral-800);
+  --wykko-status-inactive-foreground: var(--wykko-neutral-300);
+  --wykko-status-inactive-border: var(--wykko-neutral-700);
+
+  /* Tables */
+  --wykko-table-header-background: var(--wykko-surface-subtle);
+  --wykko-table-header-foreground: var(--wykko-text-primary);
+  --wykko-table-row-background: var(--wykko-surface-card);
+  --wykko-table-row-foreground: var(--wykko-text-primary);
+  --wykko-table-row-alternate: var(--wykko-surface-subtle);
+  --wykko-table-row-hover: var(--wykko-nav-hover-background);
+  --wykko-table-divider: var(--wykko-border-default);
+
+  /* Placements */
+  --wykko-result-first-background: var(--wykko-amber-950);
+  --wykko-result-first-foreground: var(--wykko-amber-300);
+  --wykko-result-second-background: var(--wykko-neutral-800);
+  --wykko-result-second-foreground: var(--wykko-neutral-200);
+  --wykko-result-third-background: var(--wykko-bronze-950);
+  --wykko-result-third-foreground: var(--wykko-bronze-300);
+  --wykko-result-fourth-background: var(--wykko-indigo-950);
+  --wykko-result-fourth-foreground: var(--wykko-indigo-200);
+
+  /* Charts */
+  --wykko-chart-1: var(--wykko-indigo-300);
+  --wykko-chart-2: var(--wykko-blue-300);
+  --wykko-chart-3: var(--wykko-green-300);
+  --wykko-chart-4: var(--wykko-amber-300);
+  --wykko-chart-5: var(--wykko-rose-300);
+
+  /* Logo and photography */
+  --wykko-logo-background: var(--wykko-white);
+  --wykko-photo-background: var(--wykko-neutral-950);
+  --wykko-photo-foreground: var(--wykko-white);
+}
+
+:root,
+.dark {
+  /* Score states */
+  --wykko-score-pending-background: var(--wykko-status-warning-background);
+  --wykko-score-pending-foreground: var(--wykko-status-warning-foreground);
+  --wykko-score-pending-border: var(--wykko-status-warning-border);
+  --wykko-score-recorded-background: var(--wykko-status-info-background);
+  --wykko-score-recorded-foreground: var(--wykko-status-info-foreground);
+  --wykko-score-recorded-border: var(--wykko-status-info-border);
+  --wykko-score-posted-background: var(--wykko-status-success-background);
+  --wykko-score-posted-foreground: var(--wykko-status-success-foreground);
+  --wykko-score-posted-border: var(--wykko-status-success-border);
+}

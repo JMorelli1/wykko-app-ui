@@ -1,5 +1,27 @@
+"use client";
+
 import Link from "next/link";
-export const metadata = { title: "Rings | RingReady" };
-export default function RingsPage() {
-  return <section><h1>Rings</h1><p>This section is being developed by the assigned team member.</p><Link href="/competitors">Return to competitors</Link></section>;
+import { QueryBoundary } from "@/components/Query/QueryBoundary";
+import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
+import { RingsHeader, RingsPage } from "./_components/RingsPage";
+
+export default function RingsRoute() {
+  const fallbackHeader = <RingsHeader />;
+  return (
+    <TournamentScope
+      fallbackHeader={fallbackHeader}
+      empty={
+        <p>
+          No tournaments yet. <Link href="/overview">Create a tournament</Link>{" "}
+          before adding rings.
+        </p>
+      }
+    >
+      {(id) => (
+        <QueryBoundary fallbackHeader={fallbackHeader} loading="Loading rings…">
+          <RingsPage tournamentId={id} />
+        </QueryBoundary>
+      )}
+    </TournamentScope>
+  );
 }

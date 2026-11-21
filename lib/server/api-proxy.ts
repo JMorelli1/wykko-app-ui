@@ -1,5 +1,10 @@
 import "server-only";
-import { fetchApi, type ApiPath, type AuthPath, type TournamentPath } from "./api";
+import {
+  fetchApi,
+  type ApiPath,
+  type AuthPath,
+  type TournamentPath,
+} from "./api";
 
 /** Relay a request and its response cookies; return 504 if forwarding fails. */
 export async function proxyApi(
@@ -13,7 +18,9 @@ export async function proxyApi(
     const upstream = await fetchApi(path, {
       method: request.method,
       headers: request.headers,
-      body: ["POST", "PATCH"].includes(request.method) ? await request.text() : undefined,
+      body: ["POST", "PATCH"].includes(request.method)
+        ? await request.text()
+        : undefined,
     });
     const contentType = upstream.headers.get("content-type");
     // HEAD requests and these status codes must return a response without a body.
@@ -41,7 +48,11 @@ export async function proxyApi(
 
 /** Relay an auth request and its response cookies; return 504 if forwarding fails. */
 export function proxyAuth(request: Request, path: AuthPath): Promise<Response> {
-  return proxyApi(request, path, "The sign-in service is temporarily unavailable.");
+  return proxyApi(
+    request,
+    path,
+    "The sign-in service is temporarily unavailable.",
+  );
 }
 
 /** Relay a tournament request; return 504 if the API cannot be reached. */
@@ -49,5 +60,38 @@ export function proxyTournaments(
   request: Request,
   path: TournamentPath,
 ): Promise<Response> {
-  return proxyApi(request, path, "The tournament service is temporarily unavailable.");
+  return proxyApi(
+    request,
+    path,
+    "The tournament service is temporarily unavailable.",
+  );
+}
+
+export function proxyTournamentById(
+  request: Request,
+  id: string,
+  resource?: { collection: "events" | "rings"; itemId?: string },
+): Promise<Response> | Response {
+  // Only numeric IDs may form part of the upstream path.
+  if (!/^\d{1,18}$/.test(id)) {
+    return Response.json(
+      {
+        code: "INVALID_ID",
+        message: "The tournament identifier is not valid.",
+      },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const itemId = resource?.itemId;
+  if (itemId !== undefined && !/^[1-9]\d{0,17}$/.test(itemId)) {
+    return Response.json(
+      { code: "INVALID_ID", message: "The ring identifier is not valid." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const suffix = resource ? `/${resource.collection}` : "";
+  return proxyTournaments(
+    request,
+    `/tournaments/${id}${suffix}${itemId === undefined ? "" : `/${itemId}`}`,
+  );
 }

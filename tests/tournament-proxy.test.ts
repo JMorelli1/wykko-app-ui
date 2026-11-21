@@ -3,7 +3,12 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { GET, POST } from "@/app/api/tournaments/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
-import { PATCH as patchEvent, DELETE as deleteEvent } from "@/app/api/tournaments/[id]/events/[eventId]/route";
+import * as eventsRoute from "@/app/api/tournaments/[id]/events/route";
+import {
+  GET as getRings,
+  POST as createRing,
+} from "@/app/api/tournaments/[id]/rings/route";
+import { PATCH as updateRing } from "@/app/api/tournaments/[id]/rings/[ringId]/route";
 
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "http://localhost:8000");
@@ -24,11 +29,22 @@ const forwardedHeaders = {
 };
 
 test("lists tournaments through the session cookie and returns the API response uncached", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(Response.json([{ id: 1, name: "A", venue: "B", startTimestamp: "2026-09-12T15:00:00Z" }]));
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json([
+      {
+        id: 1,
+        name: "A",
+        venue: "B",
+        startTimestamp: "2026-09-12T15:00:00Z",
+      },
+    ]),
+  );
   vi.stubGlobal("fetch", fetch);
-  const result = await GET(new Request("http://localhost:3000/api/tournaments", { headers: forwardedHeaders }));
+  const result = await GET(
+    new Request("http://localhost:3000/api/tournaments", {
+      headers: forwardedHeaders,
+    }),
+  );
   const [url, options] = fetch.mock.calls[0];
   expect(url.toString()).toBe("http://localhost:8000/tournaments");
   expect(options.method).toBe("GET");
@@ -46,12 +62,24 @@ test("lists tournaments through the session cookie and returns the API response 
 });
 
 test("creates a tournament by forwarding the exact body, content type and CSRF token", async () => {
-  const body = '{"name":"Sunshine Classic","venue":"Jinks","startTimestamp":"2026-09-12T10:00:00-05:00"}';
-  const created = { id: 7, name: "Sunshine Classic", venue: "Jinks", startTimestamp: "2026-09-12T15:00:00Z" };
-  const fetch = vi.fn().mockResolvedValue(Response.json(created, { status: 201 }));
+  const body =
+    '{"name":"Sunshine Classic","venue":"Jinks","startTimestamp":"2026-09-12T10:00:00-05:00"}';
+  const created = {
+    id: 7,
+    name: "Sunshine Classic",
+    venue: "Jinks",
+    startTimestamp: "2026-09-12T15:00:00Z",
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(Response.json(created, { status: 201 }));
   vi.stubGlobal("fetch", fetch);
   const result = await POST(
-    new Request("http://localhost:3000/api/tournaments", { method: "POST", headers: forwardedHeaders, body }),
+    new Request("http://localhost:3000/api/tournaments", {
+      method: "POST",
+      headers: forwardedHeaders,
+      body,
+    }),
   );
   const [url, options] = fetch.mock.calls[0];
   expect(url.toString()).toBe("http://localhost:8000/tournaments");
@@ -66,15 +94,28 @@ test("creates a tournament by forwarding the exact body, content type and CSRF t
 });
 
 test.each([
-  [400, { code: "INVALID_INPUT", message: "x", fields: [{ field: "name", message: "name is required" }] }],
+  [
+    400,
+    {
+      code: "INVALID_INPUT",
+      message: "x",
+      fields: [{ field: "name", message: "name is required" }],
+    },
+  ],
   [401, { code: "UNAUTHENTICATED", message: "x" }],
   [403, { code: "FORBIDDEN", message: "x" }],
   [403, { code: "INVALID_CSRF", message: "x" }],
   [500, { code: "TOURNAMENT_SAVE_FAILED", message: "x" }],
 ])("passes the API's %i error through unchanged", async (status, payload) => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(payload, { status })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(Response.json(payload, { status })),
+  );
   const result = await POST(
-    new Request("http://localhost:3000/api/tournaments", { method: "POST", body: "{}" }),
+    new Request("http://localhost:3000/api/tournaments", {
+      method: "POST",
+      body: "{}",
+    }),
   );
   expect(result.status).toBe(status);
   expect(await result.json()).toEqual(payload);
@@ -82,47 +123,160 @@ test.each([
 });
 
 test("opens one tournament by its numeric id", async () => {
-  const fetch = vi.fn().mockResolvedValue(Response.json({ id: 7, name: "A", venue: "B", startTimestamp: "2026-09-12T15:00:00Z" }));
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json({
+      id: 7,
+      name: "A",
+      venue: "B",
+      startTimestamp: "2026-09-12T15:00:00Z",
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   const result = await getOne(
-    new Request("http://localhost:3000/api/tournaments/7", { headers: forwardedHeaders }),
+    new Request("http://localhost:3000/api/tournaments/7", {
+      headers: forwardedHeaders,
+    }),
     { params: Promise.resolve({ id: "7" }) },
   );
-  expect(fetch.mock.calls[0][0].toString()).toBe("http://localhost:8000/tournaments/7");
+  expect(fetch.mock.calls[0][0].toString()).toBe(
+    "http://localhost:8000/tournaments/7",
+  );
   expect(fetch.mock.calls[0][1].headers.get("cookie")).toBe("SESSION=abc");
   expect(result.status).toBe(200);
 });
 
+test.each([
+  ["events", eventsRoute.GET],
+  ["rings", getRings],
+] as const)(
+  "relays the %s collection with the current session",
+  async (collection, handler) => {
+    const fetch = vi.fn().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetch);
+    const result = await handler(
+      new Request(`http://localhost:3000/api/tournaments/7/${collection}`, {
+        headers: forwardedHeaders,
+      }),
+      { params: Promise.resolve({ id: "7" }) },
+    );
+    expect(fetch.mock.calls[0][0].toString()).toBe(
+      `http://localhost:8000/tournaments/7/${collection}`,
+    );
+    expect(fetch.mock.calls[0][1].headers.get("cookie")).toBe("SESSION=abc");
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toEqual([]);
+  },
+);
+
 test("passes a not-found response through", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockResolvedValue(Response.json({ code: "TOURNAMENT_NOT_FOUND", message: "x" }, { status: 404 })),
+    vi
+      .fn()
+      .mockResolvedValue(
+        Response.json(
+          { code: "TOURNAMENT_NOT_FOUND", message: "x" },
+          { status: 404 },
+        ),
+      ),
   );
-  const result = await getOne(new Request("http://localhost:3000/api/tournaments/99"), {
-    params: Promise.resolve({ id: "99" }),
-  });
+  const result = await getOne(
+    new Request("http://localhost:3000/api/tournaments/99"),
+    {
+      params: Promise.resolve({ id: "99" }),
+    },
+  );
   expect(result.status).toBe(404);
   expect(await result.json()).toMatchObject({ code: "TOURNAMENT_NOT_FOUND" });
 });
 
-test.each(["abc", "1/../auth/me", "7%2F..", "..%2Fauth", "", "-1", "1.5", "7 ", "12345678901234567890"])(
-  "rejects the id %j before anything is sent to the API",
-  async (id) => {
-    const fetch = vi.fn();
+test.each([
+  { method: "POST", suffix: "", status: 201, handler: createRing },
+  { method: "PATCH", suffix: "/3", status: 200, handler: updateRing },
+])(
+  "forwards a ring $method with the original body and CSRF token",
+  async ({ method, suffix, status, handler }) => {
+    const saved = {
+      ringId: 3,
+      tournamentId: 7,
+      name: "Ring A",
+      location: null,
+    };
+    const fetch = vi.fn().mockResolvedValue(Response.json(saved, { status }));
     vi.stubGlobal("fetch", fetch);
-    const result = await getOne(new Request("http://localhost:3000/api/tournaments/x"), {
-      params: Promise.resolve({ id }),
-    });
-    expect(fetch).not.toHaveBeenCalled();
-    expect(result.status).toBe(400);
-    expect(await result.json()).toMatchObject({ code: "INVALID_ID" });
-    expect(result.headers.get("cache-control")).toBe("no-store");
+    const body = '{"name":"Ring A"}';
+    const response = await handler(
+      new Request(`http://localhost:3000/api/tournaments/7/rings${suffix}`, {
+        method,
+        headers: forwardedHeaders,
+        body,
+      }),
+      { params: Promise.resolve({ id: "7", ringId: "3" }) },
+    );
+    const [url, options] = fetch.mock.calls[0];
+    expect(url.toString()).toBe(
+      `http://localhost:8000/tournaments/7/rings${suffix}`,
+    );
+    expect(options).toMatchObject({ method, body });
+    expect(options.headers.get("x-csrf-token")).toBe("masked");
+    expect(options.headers.get("cookie")).toBe("SESSION=abc");
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual(saved);
   },
 );
 
+test.each([
+  { id: "bad", ringId: "3" },
+  { id: "7", ringId: "bad" },
+  { id: "7", ringId: "0" },
+])("rejects invalid ring write IDs before forwarding them", async (params) => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const response = await updateRing(
+    new Request("http://localhost:3000/api/tournaments/7/rings/3", {
+      method: "PATCH",
+      body: "{}",
+    }),
+    { params: Promise.resolve(params) },
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ code: "INVALID_ID" });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test.each([
+  "abc",
+  "1/../auth/me",
+  "7%2F..",
+  "..%2Fauth",
+  "",
+  "-1",
+  "1.5",
+  "7 ",
+  "12345678901234567890",
+])("rejects the id %j before anything is sent to the API", async (id) => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const result = await getOne(
+    new Request("http://localhost:3000/api/tournaments/x"),
+    {
+      params: Promise.resolve({ id }),
+    },
+  );
+  expect(fetch).not.toHaveBeenCalled();
+  expect(result.status).toBe(400);
+  expect(await result.json()).toMatchObject({ code: "INVALID_ID" });
+  expect(result.headers.get("cache-control")).toBe("no-store");
+});
+
 test("returns a safe, uncached gateway error when the API cannot be reached", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("private host details")));
-  const result = await GET(new Request("http://localhost:3000/api/tournaments"));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockRejectedValue(new Error("private host details")),
+  );
+  const result = await GET(
+    new Request("http://localhost:3000/api/tournaments"),
+  );
   expect(result.status).toBe(504);
   expect(result.headers.get("cache-control")).toBe("no-store");
   const text = await result.text();
@@ -132,34 +286,41 @@ test("returns a safe, uncached gateway error when the API cannot be reached", as
     message: "The tournament service is temporarily unavailable.",
   });
 });
-test.each([
-  { handler: patchEvent, method: "PATCH", body: '{"name":"Saved name"}', status: 200 },
-  { handler: deleteEvent, method: "DELETE", body: undefined, status: 204 },
-])("relays event $method with the scoped IDs and CSRF header", async ({ handler, method, body, status }) => {
-  const upstream = status === 204 ? new Response(null, { status }) : Response.json({ name: "Saved name" });
-  const fetch = vi.fn().mockResolvedValue(upstream);
+
+test("POST on the events collection forwards the create request and returns 201", async () => {
+  const body = '{"name":"Junior Forms","judgeCount":3}';
+  const created = {
+    eventId: 5,
+    tournamentId: 7,
+    name: "Junior Forms",
+    status: "SETUP",
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(Response.json(created, { status: 201 }));
   vi.stubGlobal("fetch", fetch);
-  const result = await handler(
-    new Request("http://localhost:3000/api/tournaments/7/events/41", { method, headers: forwardedHeaders, body }),
-    { params: Promise.resolve({ id: "7", eventId: "41" }) },
+  const request = new Request(
+    "http://localhost:3000/api/tournaments/7/events",
+    {
+      method: "POST",
+      headers: forwardedHeaders,
+      body,
+    },
   );
+  // Next.js returns 405 when a route does not export the requested method.
+  const result =
+    "POST" in eventsRoute && typeof eventsRoute.POST === "function"
+      ? await eventsRoute.POST(request, {
+          params: Promise.resolve({ id: "7" }),
+        })
+      : new Response(null, { status: 405 });
+
+  expect(result.status).toBe(201);
   const [url, options] = fetch.mock.calls[0];
-  expect(url.toString()).toBe("http://localhost:8000/tournaments/7/events/41");
-  expect(options.method).toBe(method);
+  expect(url.toString()).toBe("http://localhost:8000/tournaments/7/events");
+  expect(options.method).toBe("POST");
   expect(options.body).toBe(body);
   expect(options.headers.get("x-csrf-token")).toBe("masked");
   expect(options.headers.get("cookie")).toBe("SESSION=abc");
-  expect(result.status).toBe(status);
-  if (status === 204) expect(await result.text()).toBe("");
-});
-
-test("rejects a malformed event ID before proxying mutations", async () => {
-  const fetch = vi.fn();
-  vi.stubGlobal("fetch", fetch);
-  const result = await deleteEvent(
-    new Request("http://localhost:3000/api/tournaments/7/events/x", { method: "DELETE" }),
-    { params: Promise.resolve({ id: "7", eventId: "../42" }) },
-  );
-  expect(result.status).toBe(400);
-  expect(fetch).not.toHaveBeenCalled();
+  expect(await result.json()).toEqual(created);
 });

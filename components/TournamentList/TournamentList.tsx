@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageContentHeader } from "@/components/PageContentHeader";
 import { useSession } from "@/components/Session";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,10 @@ import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { createTournamentClient } from "@/lib/tournaments/client";
 import { formatStart } from "@/lib/tournaments/datetime";
-import { redirectIfSignedOut, tournamentNotice } from "@/lib/tournaments/errors";
+import {
+  redirectIfSignedOut,
+  tournamentNotice,
+} from "@/lib/tournaments/errors";
 import { canManageTournaments } from "@/lib/tournaments/permissions";
 import type { Tournament } from "@/lib/tournaments/types";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
@@ -59,17 +63,24 @@ const TournamentList = () => {
   return (
     <section className={styles.section} aria-labelledby="tournaments-heading">
       {role && (
-        <LinkButton href={`/${role}`} variant="link" size="sm" className={styles.back}>
+        <LinkButton
+          href={`/${role}`}
+          variant="link"
+          size="sm"
+          className={styles.back}
+        >
           ← Home
-        </LinkButton>)}
-      <div className={styles.header}>
-        <h1 id="tournaments-heading" className={styles.heading}>
-          Tournaments
-        </h1>
-        {!isEmpty && createAction}
-      </div>
+        </LinkButton>
+      )}
+      <PageContentHeader
+        title="Tournaments"
+        titleId="tournaments-heading"
+        actions={!isEmpty && createAction}
+      />
 
-      {state.status === "loading" && <StatusMessage>Loading tournaments…</StatusMessage>}
+      {state.status === "loading" && (
+        <StatusMessage>Loading tournaments…</StatusMessage>
+      )}
 
       {state.status === "error" && (
         <div className={styles.stack}>
@@ -90,7 +101,7 @@ const TournamentList = () => {
       {state.status === "ready" && state.tournaments.length > 0 && (
         <ul className={styles.list}>
           {state.tournaments.map((tournament) => (
-            <li key={tournament.id} className={styles.item}>
+            <li key={tournament.tournamentId} className={styles.item}>
               <div className={styles.summary}>
                 <h2 className={styles.name}>{tournament.name}</h2>
                 <p className={styles.meta}>
@@ -102,7 +113,11 @@ const TournamentList = () => {
               {role && (
                 <LinkButton
                   variant="outline"
-                  href={`/${role}/tournaments/${tournament.id}`}
+                  href={
+                    role === "scorekeeper"
+                      ? `/myevents?tournamentId=${tournament.tournamentId}`
+                      : `/${role}/tournaments/${tournament.tournamentId}`
+                  }
                   aria-label={`Open ${tournament.name}`}
                 >
                   Open

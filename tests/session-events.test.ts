@@ -23,9 +23,13 @@ test("handles session events and removes listeners and channel handlers on clean
     onSessionChange,
   });
   window.dispatchEvent(new Event("focus"));
-  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
+  window.dispatchEvent(
+    new PageTransitionEvent("pageshow", { persisted: false }),
+  );
   expect(onRestore).not.toHaveBeenCalled();
-  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  window.dispatchEvent(
+    new PageTransitionEvent("pageshow", { persisted: true }),
+  );
   document.dispatchEvent(new Event("visibilitychange"));
   channel.onmessage!();
   expect(onFocus).toHaveBeenCalledTimes(1);
@@ -34,7 +38,9 @@ test("handles session events and removes listeners and channel handlers on clean
   expect(onSessionChange).toHaveBeenCalledTimes(1);
   unsubscribe();
   window.dispatchEvent(new Event("focus"));
-  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  window.dispatchEvent(
+    new PageTransitionEvent("pageshow", { persisted: true }),
+  );
   document.dispatchEvent(new Event("visibilitychange"));
   expect(onFocus).toHaveBeenCalledTimes(1);
   expect(onRestore).toHaveBeenCalledTimes(1);
@@ -53,7 +59,9 @@ test("focus and history restoration still work without BroadcastChannel", () => 
     onSessionChange: vi.fn(),
   });
   window.dispatchEvent(new Event("focus"));
-  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  window.dispatchEvent(
+    new PageTransitionEvent("pageshow", { persisted: true }),
+  );
   expect(onFocus).toHaveBeenCalledTimes(1);
   expect(onRestore).toHaveBeenCalledTimes(1);
   unsubscribe();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
@@ -25,9 +26,13 @@ type DetailsState =
   | { status: "ready"; tournament: Tournament };
 
 /** Read-only details, always retrieved from the API so they show what was actually saved. */
-const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) => {
+const TournamentDetails = ({
+  id,
+  justCreated = false,
+}: TournamentDetailsProps) => {
   const { account } = useSession();
   const role = account?.accountRole;
+  const listHref = role === "scorekeeper" ? "/myevents" : "/admin/tournaments";
   const [client] = useState(createTournamentClient);
   const [state, setState] = useState<DetailsState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -57,21 +62,29 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
   return (
     <section className={styles.section} aria-labelledby="tournament-heading">
       {role && (
-        <LinkButton href={`/${role}/tournaments`} variant="link" size="sm" className={styles.back}>
+        <LinkButton
+          href={listHref}
+          variant="link"
+          size="sm"
+          className={styles.back}
+        >
           ← All tournaments
         </LinkButton>
       )}
-      <h1 id="tournament-heading" className={styles.heading}>
-        {state.status === "ready" ? state.tournament.name : "Tournament"}
-      </h1>
+      <PageContentHeader
+        title={state.status === "ready" ? state.tournament.name : "Tournament"}
+        titleId="tournament-heading"
+      />
 
-      {state.status === "loading" && <StatusMessage>Loading tournament…</StatusMessage>}
+      {state.status === "loading" && (
+        <StatusMessage>Loading tournament…</StatusMessage>
+      )}
 
       {state.status === "error" && (
         <div className={styles.stack}>
           <Alert {...tournamentNotice(state.error, "open")} />
           {isNotFound(state.error) ? (
-            <LinkButton href="/admin/tournaments" variant="outline">
+            <LinkButton href={listHref} variant="outline">
               Back to tournaments
             </LinkButton>
           ) : (
@@ -83,7 +96,7 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
       )}
 
       {state.status === "ready" && (
-        <>
+        <div className={styles.details}>
           {justCreated && (
             <Alert
               tone="success"
@@ -107,17 +120,21 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
                   {formatStart(state.tournament.startTimestamp, browserZone)}
                 </time>
                 {browserZone && (
-                  <span className={styles.zone}>Shown in your time zone ({browserZone})</span>
+                  <span className={styles.zone}>
+                    Shown in your time zone ({browserZone})
+                  </span>
                 )}
               </dd>
             </div>
           </dl>
           {role === "admin" && account && canManageTournaments(account) && (
-            <LinkButton href={`/tournaments/${state.tournament.id}/events`}>
+            <LinkButton
+              href={`/events?tournamentId=${state.tournament.tournamentId}`}
+            >
               Manage events
             </LinkButton>
           )}
-        </>
+        </div>
       )}
     </section>
   );

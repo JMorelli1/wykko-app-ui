@@ -1,6 +1,7 @@
 import "server-only";
 
-export type AuthPath = "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
+export type AuthPath =
+  "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
 /** The tournament routes the UI may call. A tournament id is checked before it reaches this type. */
 export type TournamentPath = "/tournaments" | `/tournaments/${string}`;
 export type ApiPath = AuthPath | TournamentPath;

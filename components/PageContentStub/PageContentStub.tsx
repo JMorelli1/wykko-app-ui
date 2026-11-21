@@ -1,22 +1,10 @@
-"use client";
-
-import type { ReactNode } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { useSession } from "@/components/Session";
-
-const PageContentStub = ({ title, children }: { title: string; children?: ReactNode }) => {
-  const { busy, notice, logout } = useSession();
+const PageContentStub = ({ title, msg }: { title: string; msg: string }) => {
   return (
     <>
       <h1>{title}</h1>
-      {children}
-      {notice && <Alert {...notice} />}
-      <Button disabled={busy} onClick={() => void logout()}>
-        {busy ? "Signing out…" : "Sign out"}
-      </Button>
+      <p>{msg}</p>
     </>
   );
-}
+};
 
 export default PageContentStub;

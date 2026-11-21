@@ -63,14 +63,12 @@ test("forwards cookies, body and CSRF while excluding untrusted forwarding heade
 test("preserves logout deletion and 204 without a response body", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(null, {
-          status: 204,
-          headers: { "Set-Cookie": "SESSION=; Path=/; Max-Age=0" },
-        }),
-      ),
+    vi.fn().mockResolvedValue(
+      new Response(null, {
+        status: 204,
+        headers: { "Set-Cookie": "SESSION=; Path=/; Max-Age=0" },
+      }),
+    ),
   );
   const result = await proxyAuth(
     new Request("http://localhost:3000/api/auth/logout", { method: "POST" }),
@@ -119,9 +117,9 @@ test("returns a safe error without leaking upstream connection details", async (
 
 test("supports the configured session cookie name", () => {
   vi.stubEnv("SESSION_COOKIE_NAME", "CUSTOM_SESSION");
-  expect(getSessionCookie("SESSION=old; CUSTOM_SESSION=right; other=ignore")).toBe(
-    "CUSTOM_SESSION=right",
-  );
+  expect(
+    getSessionCookie("SESSION=old; CUSTOM_SESSION=right; other=ignore"),
+  ).toBe("CUSTOM_SESSION=right");
 });
 
 test.each(["TimeoutError", "AbortError"])(
@@ -129,7 +127,9 @@ test.each(["TimeoutError", "AbortError"])(
   async (name) => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockRejectedValue(new DOMException("private upstream detail", name)),
+      vi
+        .fn()
+        .mockRejectedValue(new DOMException("private upstream detail", name)),
     );
     const result = await proxyAuth(
       new Request("http://localhost:3000/api/auth/me"),
@@ -144,15 +144,21 @@ test.each(["TimeoutError", "AbortError"])(
   },
 );
 
-test.each([204, 205, 304])("preserves bodyless HTTP %s responses", async (status) => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status })));
-  const result = await proxyAuth(
-    new Request("http://localhost:3000/api/auth/me"),
-    "/auth/me",
-  );
-  expect(result.status).toBe(status);
-  expect(result.body).toBeNull();
-});
+test.each([204, 205, 304])(
+  "preserves bodyless HTTP %s responses",
+  async (status) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status })),
+    );
+    const result = await proxyAuth(
+      new Request("http://localhost:3000/api/auth/me"),
+      "/auth/me",
+    );
+    expect(result.status).toBe(status);
+    expect(result.body).toBeNull();
+  },
+);
 
 test("forwards HEAD without reading or returning the upstream body", async () => {
   const upstream = new Response("not a HEAD response body");
@@ -162,7 +168,10 @@ test("forwards HEAD without reading or returning the upstream body", async () =>
     new Request("http://localhost:3000/api/auth/me", { method: "HEAD" }),
     "/auth/me",
   );
-  expect(fetch.mock.calls[0][1]).toMatchObject({ method: "HEAD", body: undefined });
+  expect(fetch.mock.calls[0][1]).toMatchObject({
+    method: "HEAD",
+    body: undefined,
+  });
   expect(result.status).toBe(200);
   expect(result.body).toBeNull();
   expect(upstream.bodyUsed).toBe(false);
@@ -173,18 +182,21 @@ test.each([
   "ftp://localhost",
   "https://user:password@api.example",
   "https://api.example/nested",
-])("rejects invalid API configuration %s before sending a request", async (origin) => {
-  vi.stubEnv("API_BASE_URL", origin);
-  const fetch = vi.fn();
-  vi.stubGlobal("fetch", fetch);
-  const result = await proxyAuth(
-    new Request("http://localhost:3000/api/auth/me"),
-    "/auth/me",
-  );
-  expect(fetch).not.toHaveBeenCalled();
-  expect(result.status).toBe(504);
-  expect(await result.json()).toEqual({
-    code: "API_UNAVAILABLE",
-    message: "The sign-in service is temporarily unavailable.",
-  });
-});
+])(
+  "rejects invalid API configuration %s before sending a request",
+  async (origin) => {
+    vi.stubEnv("API_BASE_URL", origin);
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const result = await proxyAuth(
+      new Request("http://localhost:3000/api/auth/me"),
+      "/auth/me",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.status).toBe(504);
+    expect(await result.json()).toEqual({
+      code: "API_UNAVAILABLE",
+      message: "The sign-in service is temporarily unavailable.",
+    });
+  },
+);

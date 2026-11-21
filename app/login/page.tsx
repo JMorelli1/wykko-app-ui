@@ -1,22 +1,21 @@
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
+import LoginForm from "@/components/LoginForm";
+import { SessionLoading, SessionRecovery } from "@/components/Session";
 import { readSession } from "@/lib/auth/server";
 import { landingPath } from "@/lib/auth/types";
-import { SessionLoading } from "@/components/Session";
-import LoginForm from "@/components/LoginForm";
-
-export const metadata = { title: "Sign in | RingReady" };
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 /** Redirect existing sessions or pass the request's sign-in status to the form. */
 const LoginContent = async ({ searchParams }: PageProps<"/login">) => {
   const session = await readSession();
-  if (session.status === "authenticated")
-    redirect(landingPath(session.account.accountRole));
+  if (session.status === "authenticated") redirect(landingPath());
+  if (session.status === "unavailable" || session.status === "forbidden") {
+    return <SessionRecovery reason={session.status} />;
+  }
   const params = await searchParams;
   return (
     <LoginForm
       reason={typeof params.reason === "string" ? params.reason : undefined}
-      unavailable={session.status === "unavailable"}
     />
   );
 };

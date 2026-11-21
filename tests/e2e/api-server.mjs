@@ -6,6 +6,10 @@ const sessions = new Map();
 // Tournaments are shared by every session, like the real API's database.
 let tournaments = [];
 let nextTournamentId = 1;
+let competitors = [];
+let nextRegistrationId = 1;
+let rings = [];
+let nextRingId = 1;
 let failNextTournamentSave = false;
 
 const cookie = (id, age) =>
@@ -22,6 +26,8 @@ const fail = (response, status, code) =>
   json(response, status, { code, message: "Request failed" });
 
 const MANAGE_TOURNAMENTS = "tournaments:manage";
+const READ_RINGS = "rings:read";
+const MANAGE_RINGS = "rings:manage";
 const START_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -29,7 +35,9 @@ const START_PATTERN =
 function parseStart(value) {
   const match = typeof value === "string" ? START_PATTERN.exec(value) : null;
   if (!match) return undefined;
-  const [year, month, day, hour, minute, second = 0] = match.slice(1, 7).map(Number);
+  const [year, month, day, hour, minute, second = 0] = match
+    .slice(1, 7)
+    .map(Number);
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth) return undefined;
   if (hour > 23 || minute > 59 || second > 59) return undefined;
@@ -40,11 +48,14 @@ function parseStart(value) {
     if (offsetHours > 18 || offsetMins > 59) return undefined;
     offsetMinutes = sign * (offsetHours * 60 + offsetMins);
   }
-  return Date.UTC(year, month - 1, day, hour, minute, second) - offsetMinutes * 60_000;
+  return (
+    Date.UTC(year, month - 1, day, hour, minute, second) -
+    offsetMinutes * 60_000
+  );
 }
 const asUtc = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 const publicTournament = (t) => ({
-  id: t.id,
+  tournamentId: t.id,
   name: t.name,
   venue: t.venue,
   startTimestamp: asUtc(t.startMs),
@@ -71,6 +82,8 @@ createServer(async (request, response) => {
     if (action === "csrf") target.csrf = randomUUID();
     if (action === "offline") target.offline = true;
     if (action === "online") target.offline = false;
+    if (action === "forbidSession") target.forbidden = true;
+    if (action === "allowSession") target.forbidden = false;
     if (action === "forbidLogout") target.forbidLogout = true;
     if (action === "allowLogout") target.forbidLogout = false;
     return json(response, 200, { ok: true });
@@ -81,13 +94,22 @@ createServer(async (request, response) => {
     const { action, tournaments: seeded = [] } = JSON.parse(body || "{}");
     if (action === "reset") {
       tournaments = [];
+      competitors = [];
+      nextRegistrationId = 1;
+      rings = [];
+      nextRingId = 1;
       nextTournamentId = 1;
       failNextTournamentSave = false;
     }
     if (action === "failNextSave") failNextTournamentSave = true;
     if (action === "seed") {
       for (const { name, venue, startTimestamp } of seeded) {
-        tournaments.push({ id: nextTournamentId++, name, venue, startMs: parseStart(startTimestamp) });
+        tournaments.push({
+          id: nextTournamentId++,
+          name,
+          venue,
+          startMs: parseStart(startTimestamp),
+        });
       }
     }
     return json(response, 200, { ok: true, count: tournaments.length });
@@ -156,7 +178,10 @@ createServer(async (request, response) => {
         lastName: accountRole === "admin" ? null : "Morgan",
         email,
         accountRole,
-        permissions: accountRole === "admin" ? ["users:read", MANAGE_TOURNAMENTS] : [],
+        permissions:
+          accountRole === "admin"
+            ? ["users:read", MANAGE_TOURNAMENTS, READ_RINGS, MANAGE_RINGS]
+            : [READ_RINGS],
         expiresAt: new Date(Date.now() + lifetime).toISOString(),
       };
       sessions.delete(id);
@@ -178,6 +203,7 @@ createServer(async (request, response) => {
 
   if (url.pathname === "/auth/me" && ["GET", "HEAD"].includes(request.method)) {
     if (session?.offline) return fail(response, 503, "API_UNAVAILABLE");
+    if (session?.forbidden) return fail(response, 403, "FORBIDDEN");
     if (
       !session?.account ||
       Date.parse(session.account.expiresAt) <= Date.now()
@@ -186,19 +212,175 @@ createServer(async (request, response) => {
     return json(response, 200, session.account);
   }
 
+  const registrationRoute =
+    /^\/tournaments\/(\d+)\/competitors(?:\/(\d+))?$/.exec(url.pathname);
+  if (registrationRoute) {
+    if (
+      !session?.account ||
+      Date.parse(session.account.expiresAt) <= Date.now()
+    )
+      return fail(response, 401, "UNAUTHENTICATED");
+    if (session.account.accountRole !== "admin")
+      return fail(response, 403, "FORBIDDEN");
+    if (
+      request.method !== "GET" &&
+      request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf
+    )
+      return fail(response, 403, "INVALID_CSRF");
+    const tournamentId = Number(registrationRoute[1]);
+    const registrationId = Number(registrationRoute[2]);
+    if (!tournaments.some((t) => t.id === tournamentId))
+      return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+    const found = competitors.find(
+      (c) =>
+        c.tournamentId === tournamentId && c.registrationId === registrationId,
+    );
+    if (registrationRoute[2] && !found)
+      return fail(response, 404, "REGISTRATION_NOT_FOUND");
+    if (request.method === "GET")
+      return json(
+        response,
+        200,
+        registrationRoute[2]
+          ? found
+          : competitors.filter((c) => c.tournamentId === tournamentId),
+      );
+    if (request.method === "DELETE" && found) {
+      competitors = competitors.filter((c) => c !== found);
+      return json(response, 204);
+    }
+    if (["POST", "PATCH"].includes(request.method)) {
+      const input = JSON.parse(body || "{}");
+      const fields = ["firstName", "lastName"]
+        .filter(
+          (key) =>
+            typeof input[key] !== "string" ||
+            !input[key].trim() ||
+            input[key].trim().length > 100,
+        )
+        .map((field) => ({ field, message: "Enter a valid name." }));
+      if (fields.length)
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "Check the registration.",
+          fields,
+        });
+      if (found) {
+        Object.assign(found, {
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+        });
+        return json(response, 200, found);
+      }
+      const saved = {
+        registrationId: nextRegistrationId++,
+        tournamentId,
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
+        email: null,
+      };
+      competitors.push(saved);
+      return json(response, 201, saved);
+    }
+    return fail(response, 405, "METHOD_NOT_ALLOWED");
+  }
+
   // ---- tournaments: same status codes and bodies as the live API ----
   const tournamentRoute =
-    url.pathname === "/tournaments" ? "collection" : url.pathname.startsWith("/tournaments/") ? "item" : undefined;
+    url.pathname === "/tournaments"
+      ? "collection"
+      : url.pathname.startsWith("/tournaments/")
+        ? "item"
+        : undefined;
   if (tournamentRoute) {
+    const [, , idText, collection, ...rest] = url.pathname.split("/");
     const isRead = request.method === "GET";
-    const isCreate = request.method === "POST" && tournamentRoute === "collection";
-    if (!isRead && !isCreate) return fail(response, 403, "FORBIDDEN");
+    const isCreate =
+      request.method === "POST" && tournamentRoute === "collection";
+    const isRingWrite =
+      collection === "rings" &&
+      ((request.method === "POST" && rest.length === 0) ||
+        (request.method === "PATCH" && rest.length === 1));
+    if (!isRead && !isCreate && !isRingWrite)
+      return fail(response, 403, "FORBIDDEN");
     // Like the live security chain: CSRF for writes, then sign-in, then permission.
-    if (isCreate && (!session || request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf))
+    if (
+      (isCreate || isRingWrite) &&
+      (!session ||
+        request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf)
+    )
       return fail(response, 403, "INVALID_CSRF");
-    if (!session?.account || Date.parse(session.account.expiresAt) <= Date.now())
+    if (
+      !session?.account ||
+      Date.parse(session.account.expiresAt) <= Date.now()
+    )
       return fail(response, 401, "UNAUTHENTICATED");
-    if (!session.account.permissions.includes(MANAGE_TOURNAMENTS)) return fail(response, 403, "FORBIDDEN");
+    const permission =
+      collection === "rings"
+        ? isRingWrite
+          ? MANAGE_RINGS
+          : READ_RINGS
+        : MANAGE_TOURNAMENTS;
+    if (!session.account.permissions.includes(permission))
+      return fail(response, 403, "FORBIDDEN");
+
+    if (collection === "rings") {
+      const [ringIdText] = rest;
+      if (!/^\d+$/.test(idText) || (ringIdText && !/^\d+$/.test(ringIdText)))
+        return fail(response, 400, "INVALID_ID");
+      const tournamentId = Number(idText);
+      if (!tournaments.some((tournament) => tournament.id === tournamentId))
+        return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+      const scoped = rings.filter((ring) => ring.tournamentId === tournamentId);
+      const existing = scoped.find(
+        (ring) => ring.ringId === Number(ringIdText),
+      );
+      if (ringIdText && !existing) return fail(response, 404, "RING_NOT_FOUND");
+      if (isRead) return json(response, 200, existing ?? scoped);
+      let input;
+      try {
+        input = JSON.parse(body);
+      } catch {
+        return fail(response, 400, "INVALID_INPUT");
+      }
+      const name = input?.name;
+      const location = input?.location;
+      if (
+        typeof name !== "string" ||
+        !name.trim() ||
+        name.length > 255 ||
+        name.includes("\0")
+      )
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "Check the ring name.",
+          fields: [{ field: "name", message: "Enter a valid ring name." }],
+        });
+      if (
+        location != null &&
+        (typeof location !== "string" ||
+          location.length > 255 ||
+          location.includes("\0"))
+      )
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "Check the location.",
+          fields: [{ field: "location", message: "Enter a valid location." }],
+        });
+      if (existing) {
+        existing.name = name;
+        if (location != null) existing.location = location;
+        return json(response, 200, existing);
+      }
+      const saved = {
+        ringId: nextRingId++,
+        name,
+        tournamentId,
+        location: location ?? null,
+      };
+      rings.push(saved);
+      return json(response, 201, saved);
+    }
 
     if (isCreate) {
       let input;
@@ -210,12 +392,20 @@ createServer(async (request, response) => {
       const fields = [];
       for (const key of ["name", "venue"]) {
         const value = input?.[key];
-        if (typeof value !== "string" || value.trim() === "") fields.push({ field: key, message: `${key} is required` });
-        else if (value.length > 255) fields.push({ field: key, message: `${key} must be at most 255 characters` });
+        if (typeof value !== "string" || value.trim() === "")
+          fields.push({ field: key, message: `${key} is required` });
+        else if (value.length > 255)
+          fields.push({
+            field: key,
+            message: `${key} must be at most 255 characters`,
+          });
       }
       const startMs = parseStart(input?.startTimestamp);
       if (input?.startTimestamp == null || input.startTimestamp === "")
-        fields.push({ field: "startTimestamp", message: "startTimestamp is required" });
+        fields.push({
+          field: "startTimestamp",
+          message: "startTimestamp is required",
+        });
       else if (startMs === undefined)
         fields.push({
           field: "startTimestamp",
@@ -223,24 +413,37 @@ createServer(async (request, response) => {
             "startTimestamp must be a valid ISO-8601 date-time with an explicit offset, e.g. 2026-09-12T10:00:00-05:00 or 2026-09-12T15:00:00Z",
         });
       if (fields.length)
-        return json(response, 400, { code: "INVALID_INPUT", message: "One or more tournament fields are invalid", fields });
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "One or more tournament fields are invalid",
+          fields,
+        });
       if (failNextTournamentSave) {
         failNextTournamentSave = false;
         return fail(response, 500, "TOURNAMENT_SAVE_FAILED");
       }
-      const saved = { id: nextTournamentId++, name: input.name.trim(), venue: input.venue.trim(), startMs };
+      const saved = {
+        id: nextTournamentId++,
+        name: input.name.trim(),
+        venue: input.venue.trim(),
+        startMs,
+      };
       tournaments.push(saved);
       return json(response, 201, publicTournament(saved));
     }
 
     if (tournamentRoute === "collection") {
-      const latestFirst = [...tournaments].sort((a, b) => b.startMs - a.startMs || b.id - a.id);
+      const latestFirst = [...tournaments].sort(
+        (a, b) => b.startMs - a.startMs || b.id - a.id,
+      );
       return json(response, 200, latestFirst.map(publicTournament));
     }
-    const idText = url.pathname.slice("/tournaments/".length);
-    if (!/^\d+$/.test(idText)) return fail(response, 400, "INVALID_ID");
+    if (!/^\d+$/.test(idText) || rest.length)
+      return fail(response, 400, "INVALID_ID");
     const found = tournaments.find((t) => t.id === Number(idText));
     if (!found) return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+    if (collection === "events") return json(response, 200, []);
+    if (collection !== undefined) return fail(response, 400, "INVALID_ID");
     return json(response, 200, publicTournament(found));
   }
 

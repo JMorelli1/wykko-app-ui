@@ -21,6 +21,7 @@ troubleshooting, deployment, and real API checks.
 
 ```sh
 pnpm lint
+pnpm format:check
 pnpm typecheck
 pnpm test
 pnpm exec playwright install chromium
@@ -29,10 +30,15 @@ pnpm test:e2e
 
 The browser tests build the app, start a test-only API on port 8001, and serve the
 standalone production UI on port 3001. They do not use or modify your real API.
-CI runs lint, type checking, unit tests, the production build, and Chromium tests.
+CI runs formatting, lint, type checking, unit tests, the production build, and
+Chromium tests.
 
 ## Styling
 
 Login, workspace placeholders, and their shared controls use CSS Modules.
 The login screen follows the Figma mobile design and adapts to desktop. The
 existing Tailwind setup remains available for unrelated features.
+
+Colors and effects are centralized in `app/theme`, with shared light and dark
+roles for CSS Modules and Tailwind. See [Application theme](docs/theme.md) for
+token names, examples, and guidance on adding colors.

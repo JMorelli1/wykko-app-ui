@@ -1,5 +1,7 @@
 # WYKKO: clean competitor-feature merge
 
+> The archive-import notes below describe the original feature delivery. After alignment with `CK-38-shared-tournament-controls`, sign-in lands at `/overview`; the shared session boundary and menu wrap the incoming features. `/tournaments` shows the tournament list, and `/admin` and `/scorekeeper` reuse their respective overview screens. The working quick-setup form is available from the administrator overview.
+
 This folder starts from the provided `wykko-app-ui-main(2).zip` and adds only the competitor UI, the fixed admin tournament form, its navigation, and needed supporting files from `wykko-app-ui(2).zip`.
 
 ## Preserved from main
@@ -29,6 +31,6 @@ This folder starts from the provided `wykko-app-ui-main(2).zip` and adds only th
 
 ## Review before PR
 
-For a clean pull request, use the team's current `main` as the Git base and copy *only the additions/changes in this archive* onto it. Do not include deletions of team tournament files. `git diff --stat` should have **no deleted files** when using the provided main ZIP as the base. Check for upstream changes since that ZIP was downloaded before PR creation.
+For a clean pull request, use the team's current `main` as the Git base and copy _only the additions/changes in this archive_ onto it. Do not include deletions of team tournament files. `git diff --stat` should have **no deleted files** when using the provided main ZIP as the base. Check for upstream changes since that ZIP was downloaded before PR creation.
 
 **Requirement change:** The original ticket requires email. The name-only feature intentionally omits it; confirm this change with the team before merging. Backend needs the separately provided optional-email implementation and scoring-module integration for delete restrictions.

@@ -1,0 +1,157 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import Menu from "@/components/Menu";
+import { PageLayout } from "@/components/PageLayout";
+import CompetitorsPage from "@/app/(protected)/(admin)/competitors/page";
+
+const mocks = vi.hoisted(() => ({
+  pathname: "/overview",
+  params: new URLSearchParams(),
+  session: {
+    account: { accountRole: "admin" },
+    status: "ready",
+    busy: false,
+    logout: vi.fn(),
+  },
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => mocks.pathname,
+  useSearchParams: () => mocks.params,
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+vi.mock("@/components/Session", () => ({
+  useSession: () => mocks.session,
+}));
+vi.mock("@/components/Session/Session.provider", () => ({
+  useSession: () => mocks.session,
+}));
+vi.mock("@/lib/tournaments/client", () => ({
+  createTournamentClient: () => ({ list: async () => [] }),
+}));
+function render(node: ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return rtlRender(
+    <QueryClientProvider client={client}>{node}</QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  mocks.pathname = "/overview";
+  mocks.params = new URLSearchParams();
+  mocks.session.account.accountRole = "admin";
+  mocks.session.status = "ready";
+  mocks.session.busy = false;
+  mocks.session.logout.mockReset();
+});
+
+test.each([
+  ["/overview", "Overview"],
+  ["/admin", "Overview"],
+  ["/scorekeepers", "Scorekeepers"],
+  ["/scorekeepers/7", "Scorekeepers"],
+  ["/competitors", "Competitors"],
+  ["/tournaments/3/competitors", "Competitors"],
+  ["/events/4", "Events"],
+  ["/rings/2", "Rings"],
+])("highlights %s as %s", (pathname, label) => {
+  mocks.pathname = pathname;
+  render(<Menu />);
+  const links = screen.getAllByRole("link");
+  expect(links.map((link) => link.getAttribute("href"))).toEqual([
+    "/overview",
+    "/scorekeepers",
+    "/competitors",
+    "/events",
+    "/rings",
+  ]);
+  expect(links.filter((link) => link.hasAttribute("aria-current"))).toEqual([
+    screen.getByRole("link", { name: label }),
+  ]);
+  expect(screen.getByRole("link", { name: label })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
+
+test.each(["/admin/tournaments", "/events-other", "/tournaments/3"])(
+  "does not highlight an unrelated route: %s",
+  (pathname) => {
+    mocks.pathname = pathname;
+    render(<Menu />);
+    expect(
+      screen
+        .getAllByRole("link")
+        .some((link) => link.hasAttribute("aria-current")),
+    ).toBe(false);
+  },
+);
+
+test.each([
+  ["scorekeeper", "ready"],
+  ["admin", "checking"],
+  ["admin", "unavailable"],
+  ["admin", "forbidden"],
+])("hides administrator navigation for %s / %s", (role, status) => {
+  mocks.session.account.accountRole = role;
+  mocks.session.status = status;
+  render(<Menu />);
+  expect(screen.getByRole("img", { name: "RingReady" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Tournament administration"),
+  ).not.toBeInTheDocument();
+});
+
+test("signs out and prevents another click while busy", () => {
+  const view = render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  expect(mocks.session.logout).toHaveBeenCalledTimes(1);
+  mocks.session.busy = true;
+  view.rerender(<Menu />);
+  const button = screen.getByRole("button", { name: "Signing out…" });
+  expect(button).toBeDisabled();
+  fireEvent.click(button);
+  expect(mocks.session.logout).toHaveBeenCalledTimes(1);
+});
+
+test("renders one shared header around the competitor workspace", async () => {
+  render(
+    <PageLayout>
+      <CompetitorsPage />
+    </PageLayout>,
+  );
+  await screen.findByText(/No tournaments yet/);
+  expect(screen.getAllByRole("banner")).toHaveLength(1);
+  expect(screen.getAllByRole("img", { name: "RingReady" })).toHaveLength(1);
+  expect(
+    screen.getAllByRole("navigation", { name: "Tournament navigation" }),
+  ).toHaveLength(1);
+  expect(
+    screen.getByRole("heading", { name: "Competitors" }),
+  ).toBeInTheDocument();
+});
+
+test("showMenu=false hides the shared header", () => {
+  render(<PageLayout showMenu={false}>Page content</PageLayout>);
+  expect(screen.getByText("Page content")).toBeInTheDocument();
+  expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Sign out" }),
+  ).not.toBeInTheDocument();
+});
+
+test("carries tournament identity and unrelated parameters through navigation", () => {
+  mocks.params = new URLSearchParams("tournamentId=7&view=compact");
+  render(<Menu />);
+  for (const link of screen.getAllByRole("link")) {
+    const url = new URL(link.getAttribute("href")!, "http://localhost");
+    expect(url.searchParams.get("tournamentId")).toBe("7");
+    expect(url.searchParams.get("view")).toBe("compact");
+  }
+});

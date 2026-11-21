@@ -3,15 +3,7 @@ import type { AccountRole, CurrentAccount } from "@/lib/auth/types";
 import type { ReactNode } from "react";
 
 export type SessionStatus = "ready" | "checking" | "unavailable" | "forbidden";
-
-export interface SessionFeedbackProps {
-  notice: AuthNotice;
-  onRetry: () => void;
-}
-
-export interface SessionRecoveryProps {
-  forbidden?: boolean;
-}
+export type SessionRecoveryReason = "unavailable" | "forbidden";
 
 export interface SessionProviderProps {
   initialAccount: CurrentAccount;
@@ -32,6 +24,8 @@ export interface SessionBoundaryProps {
   children: ReactNode;
 }
 
-export interface AccessDeniedProps {
-  requiredRole: AccountRole;
+export interface SessionRecoveryProps {
+  reason: SessionRecoveryReason;
+  onRetry?: () => void;
+  showMenu?: boolean;
 }

@@ -27,4 +27,5 @@ export function deferred<T>() {
 }
 
 /** Intl may use a narrow no-break space before AM/PM; compare with a plain space. */
-export const plain = (text: string | null) => (text ?? "").replace(/\u202f/g, " ");
+export const plain = (text: string | null) =>
+  (text ?? "").replace(/\u202f/g, " ");

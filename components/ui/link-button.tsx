@@ -4,7 +4,8 @@ import buttonStyles from "./button.module.css";
 import styles from "./link-button.module.css";
 
 type LinkButtonProps = ComponentProps<typeof Link> & {
-  variant?: "default" | "outline" | "secondary" | "ghost" | "destructive" | "link";
+  variant?:
+    "default" | "outline" | "secondary" | "ghost" | "destructive" | "link";
   size?: "default" | "xs" | "sm" | "lg";
 };
 
@@ -21,7 +22,9 @@ export function LinkButton({
       data-slot="button"
       data-size={size}
       data-variant={variant}
-      className={[buttonStyles.button, styles.link, className].filter(Boolean).join(" ")}
+      className={[buttonStyles.button, styles.link, className]
+        .filter(Boolean)
+        .join(" ")}
     />
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
+import { ApiError } from "@/lib/api/errors";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { announceSessionChange, createAuthClient } from "@/lib/auth/client";
-import { AuthError, authNotice, type AuthNotice } from "@/lib/auth/errors";
+import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
 import { landingPath } from "@/lib/auth/types";
 import type { LoginFormProps } from "./LoginForm.types";
@@ -16,7 +17,7 @@ const initialNotice = ({
   reason,
   unavailable,
 }: LoginFormProps): AuthNotice | undefined => {
-  if (unavailable) return authNotice(new AuthError("CONNECTION_ERROR"));
+  if (unavailable) return authNotice(new ApiError("CONNECTION_ERROR"));
 
   switch (reason) {
     case "signed-out":
@@ -58,12 +59,16 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
     const checkExistingSession = async () => {
       if (submissionInProgress.current || signInSucceeded.current) return;
       try {
-        const account = await client.me();
+        await client.me();
         // The form may have unmounted or started signing in while this request was running.
-        if (!active || submissionInProgress.current || signInSucceeded.current) {
+        if (
+          !active ||
+          submissionInProgress.current ||
+          signInSucceeded.current
+        ) {
           return;
         }
-        window.location.replace(landingPath(account.accountRole));
+        window.location.replace(landingPath());
       } catch {
         /* A failed background check must not interrupt form entry. */
       }
@@ -112,12 +117,12 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
 
     try {
       // Call login service on the api.
-      const { account, csrfReady } = await client.login(email, password);
+      const { csrfReady } = await client.login(email, password);
 
       signInSucceeded.current = true;
       form.reset();
       announceSessionChange();
-      const path = landingPath(account.accountRole);
+      const path = landingPath();
 
       if (csrfReady) {
         window.location.replace(path);
@@ -135,7 +140,7 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
     } catch (error) {
       setNotice(authNotice(error));
       setInvalidCredentials(
-        error instanceof AuthError && error.code === "INVALID_CREDENTIALS",
+        error instanceof ApiError && error.code === "INVALID_CREDENTIALS",
       );
 
       // Preserve the email for retrying, but clear and focus the password field.
@@ -200,7 +205,11 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
             readOnly={isSubmitting}
             aria-invalid={invalidCredentials}
           />
-          <Button type="submit" disabled={isSubmitting} className={styles.submit}>
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className={styles.submit}
+          >
             {isSubmitting ? "Signing in…" : "Sign in"}
           </Button>
         </form>

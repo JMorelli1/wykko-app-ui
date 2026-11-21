@@ -1,14 +1,5 @@
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "./fixtures";
 
-// Runs against the contract simulator (tests/e2e/api-server.mjs, port 8001) and the built app, like auth.spec.ts.
-// Tournaments are shared by every session in the simulator, so the tests in this file run one after another
-// and start from an empty list. The time zone is pinned so times are predictable.
-test.describe.configure({ mode: "serial" });
 test.use({ timezoneId: "America/Chicago", locale: "en-US" });
 
 const SIMULATOR = "http://127.0.0.1:8001";
@@ -18,12 +9,9 @@ const viewports = {
   laptop: { width: 1280, height: 800 },
 } as const;
 
-async function simulate(
-  request: APIRequestContext,
-  action: "reset" | "failNextSave",
-) {
+async function failNextSave(request: APIRequestContext) {
   const response = await request.post(`${SIMULATOR}/__test/tournaments`, {
-    data: { action },
+    data: { action: "failNextSave" },
   });
   expect(response.ok()).toBeTruthy();
 }
@@ -33,18 +21,31 @@ async function signIn(page: Page, email = "admin@example.com") {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/(admin|scorekeeper)$/);
+  await expect(page).toHaveURL(/\/overview(?:\?|$)/);
 }
 
 async function fillTournament(page: Page, name = "Sunshine Classic") {
-  await page.getByLabel("Tournament name", { exact: true }).fill(name);
+  await page.getByLabel("Tournament Name", { exact: true }).fill(name);
   await page.getByLabel("Venue", { exact: true }).fill("Jinks Middle School");
-  await page.getByLabel("Start date", { exact: true }).fill("2026-09-12");
-  await page.getByLabel("Start time", { exact: true }).fill("10:00");
+  await page.getByLabel("Start Date", { exact: true }).fill("2026-09-12");
+  await page.getByLabel("Start Time", { exact: true }).fill("10:00");
 }
 
-const createButton = (page: Page) =>
-  page.getByRole("button", { name: "Create tournament", exact: true });
+async function openCreationDialog(page: Page) {
+  await page
+    .getByRole("button", { name: "Create Tournament", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Create tournament" }),
+  ).toBeVisible();
+}
+
+const saveButton = (page: Page) =>
+  page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Save Tournament", exact: true });
+
+const savedOverview = /\/overview\?tournamentId=\d+$/;
 
 // Next.js also renders a route-announcer alert outside the page's main content.
 const alert = (page: Page) => page.getByRole("main").getByRole("alert");
@@ -52,74 +53,55 @@ const alert = (page: Page) => page.getByRole("main").getByRole("alert");
 const fitsScreen = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test.beforeEach(async ({ request }) => simulate(request, "reset"));
-
 for (const [device, viewport] of Object.entries(viewports)) {
   test.describe(`on a ${device}`, () => {
     test.use({ viewport });
 
-    test("an administrator creates, lists, opens and refreshes a tournament", async ({
+    test("an administrator creates a tournament and can reload its Overview", async ({
       page,
     }) => {
       await signIn(page);
-      await page.getByRole("link", { name: "Manage tournaments" }).click();
-      await expect(page).toHaveURL(/\/admin\/tournaments$/);
-
-      // Empty list: a message and the create action.
       await expect(
-        page.getByText("No tournaments have been created yet."),
+        page.getByRole("heading", { name: "Let's set up your tournament" }),
       ).toBeVisible();
       expect(await fitsScreen(page)).toBe(true);
-      await page.getByRole("link", { name: "Create tournament" }).click();
-
-      // The form shows its time zone and fits the screen.
-      await expect(
-        page.getByRole("heading", { name: "Create tournament", exact: true }),
-      ).toBeVisible();
+      await openCreationDialog(page);
       await fillTournament(page);
       await expect(
         page.getByText(/Time zone: America\/Chicago \(CDT, UTC-05:00\)/),
       ).toBeVisible();
       expect(await fitsScreen(page)).toBe(true);
-      await createButton(page).click();
+      await saveButton(page).click();
 
       // The saved record is retrieved and shown, and survives a refresh.
-      await expect(page).toHaveURL(/\/admin\/tournaments\/\d+\?created=1$/);
+      await expect(page).toHaveURL(savedOverview);
       await expect(
         page.getByRole("heading", { name: "Sunshine Classic", exact: true }),
       ).toBeVisible();
-      await expect(page.getByText("Tournament created.")).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page.getByText("Jinks Middle School")).toBeVisible();
-      await expect(page.getByText(/Sep 12, 2026, 10:00\sAM CDT/)).toBeVisible();
+      await expect(page.getByText(/September 12, 2026/)).toBeVisible();
       expect(await fitsScreen(page)).toBe(true);
       await page.reload();
       await expect(
         page.getByRole("heading", { name: "Sunshine Classic", exact: true }),
       ).toBeVisible();
-      await expect(page.getByText(/Sep 12, 2026, 10:00\sAM CDT/)).toBeVisible();
+      await expect(page.getByText(/September 12, 2026/)).toBeVisible();
 
       // The instant the admin selected is exactly what the API stored: 10:00 at -05:00 is 15:00 UTC.
       const stored = await (await page.request.get("/api/tournaments")).json();
       expect(stored).toEqual([
         {
-          id: expect.any(Number),
+          tournamentId: expect.any(Number),
           name: "Sunshine Classic",
           venue: "Jinks Middle School",
           startTimestamp: "2026-09-12T15:00:00Z",
         },
       ]);
 
-      // It is in the list and can be opened from there.
-      await page.getByRole("link", { name: "← All tournaments" }).click();
-      await expect(
-        page.getByRole("heading", { name: "Sunshine Classic", level: 2 }),
-      ).toBeVisible();
-      expect(await fitsScreen(page)).toBe(true);
-      await page.getByRole("link", { name: "Open Sunshine Classic" }).click();
-      await expect(
-        page.getByRole("heading", { name: "Sunshine Classic", exact: true, level: 1 }),
-      ).toBeVisible();
-      await expect(page.getByText("Tournament created.")).toHaveCount(0);
+      await expect(page).toHaveURL(
+        `/overview?tournamentId=${stored[0].tournamentId}`,
+      );
     });
   });
 }
@@ -129,23 +111,21 @@ test("another administrator sees tournaments created by the first", async ({
   browser,
 }) => {
   await signIn(page);
-  await page.goto("/admin/tournaments/new");
+  await openCreationDialog(page);
   await fillTournament(page);
-  await createButton(page).click();
-  await expect(page).toHaveURL(/\/admin\/tournaments\/(\d+)\?created=1$/);
-  const id = page.url().match(/tournaments\/(\d+)\?/)![1];
+  await saveButton(page).click();
+  await expect(page).toHaveURL(savedOverview);
+  const id = new URL(page.url()).searchParams.get("tournamentId");
 
   const separate = await browser.newContext();
   try {
     const other = await separate.newPage();
     await signIn(other, "second-admin@example.com");
-    await other.goto("/admin/tournaments");
+    await expect(other).toHaveURL(`/overview?tournamentId=${id}`);
     await expect(
-      other.getByRole("heading", { name: "Sunshine Classic", level: 2 }),
+      other.getByRole("heading", { name: "Sunshine Classic" }),
     ).toBeVisible();
-    await other.goto(`/admin/tournaments/${id}`);
     await expect(other.getByText("Jinks Middle School")).toBeVisible();
-    await expect(other.getByText(/Sep 12, 2026, 10:00\sAM CDT/)).toBeVisible();
   } finally {
     await separate.close();
   }
@@ -155,14 +135,27 @@ test("a scorekeeper cannot see or use the tournament workflow", async ({
   page,
 }) => {
   await signIn(page, "scorekeeper@example.com");
-  await page.goto("/admin/tournaments");
-  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create tournament" })).toHaveCount(0);
-  await page.goto("/admin/tournaments/new");
-  await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
-  await expect(page.getByLabel("Tournament name", { exact: true })).toHaveCount(0);
-  // The API refuses them as well, not only the screens.
-  expect((await page.request.get("/api/tournaments")).status()).toBe(403);
+  await expect(
+    page.getByRole("heading", { name: "Scorekeeper Overview Page" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create Tournament" }),
+  ).toHaveCount(0);
+  await page.goto("/events");
+  await expect(alert(page)).toContainText("Access denied.");
+  const csrf = await page.request.get("/api/auth/csrf");
+  expect(csrf.ok()).toBe(true);
+  const { headerName, token } = await csrf.json();
+  const response = await page.request.post("/api/tournaments", {
+    headers: { [headerName]: token },
+    data: {
+      name: "Unauthorized",
+      venue: "Gym",
+      startTimestamp: "2026-09-12T15:00:00Z",
+    },
+  });
+  expect(response.status()).toBe(403);
+  expect(await response.json()).toMatchObject({ code: "FORBIDDEN" });
 });
 
 test("signed-out visitors are sent to sign in and the API refuses them", async ({
@@ -170,9 +163,9 @@ test("signed-out visitors are sent to sign in and the API refuses them", async (
   request,
 }) => {
   for (const path of [
-    "/admin/tournaments",
-    "/admin/tournaments/new",
-    "/admin/tournaments/1",
+    "/overview",
+    "/overview?tournamentId=1",
+    "/myevents?tournamentId=1",
   ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
@@ -187,42 +180,56 @@ test("invalid entries are explained, and a failed save keeps them and can be ret
   request,
 }) => {
   await signIn(page);
-  await page.goto("/admin/tournaments/new");
+  await openCreationDialog(page);
 
-  await createButton(page).click();
+  await saveButton(page).click();
   await expect(page.getByText("Enter a tournament name.")).toBeVisible();
   await expect(page.getByText("Enter a venue.")).toBeVisible();
   await expect(page.getByText("Choose a start date.")).toBeVisible();
   await expect(page.getByText("Choose a start time.")).toBeVisible();
-  await expect(page).toHaveURL(/\/admin\/tournaments\/new$/);
+  await expect(page).toHaveURL(/\/overview$/);
 
   // A time skipped when clocks move forward is explained, not silently moved.
   await fillTournament(page);
-  await page.getByLabel("Start date", { exact: true }).fill("2026-03-08");
-  await page.getByLabel("Start time", { exact: true }).fill("02:30");
-  await createButton(page).click();
+  await page.getByLabel("Start Date", { exact: true }).fill("2026-03-08");
+  await page.getByLabel("Start Time", { exact: true }).fill("02:30");
+  await saveButton(page).click();
   await expect(
     page.getByText(/doesn’t exist on 2026-03-08 in America\/Chicago/),
   ).toBeVisible();
 
   // The API fails to save: the entries stay and nothing is reported as saved.
-  await page.getByLabel("Start date", { exact: true }).fill("2026-09-12");
-  await page.getByLabel("Start time", { exact: true }).fill("10:00");
-  await simulate(request, "failNextSave");
-  await createButton(page).click();
-  await expect(alert(page)).toContainText("The tournament wasn’t saved.");
-  await expect(page.getByLabel("Tournament name", { exact: true })).toHaveValue("Sunshine Classic");
-  await expect(page.getByLabel("Venue", { exact: true })).toHaveValue("Jinks Middle School");
-  await expect(page.getByLabel("Start date", { exact: true })).toHaveValue("2026-09-12");
-  await expect(page.getByLabel("Start time", { exact: true })).toHaveValue("10:00");
-  await expect(page).toHaveURL(/\/admin\/tournaments\/new$/);
+  await page.getByLabel("Start Date", { exact: true }).fill("2026-09-12");
+  await page.getByLabel("Start Time", { exact: true }).fill("10:00");
+  await failNextSave(request);
+  await saveButton(page).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "The tournament wasn’t saved.",
+  );
+  await expect(page.getByLabel("Tournament Name", { exact: true })).toHaveValue(
+    "Sunshine Classic",
+  );
+  await expect(page.getByLabel("Venue", { exact: true })).toHaveValue(
+    "Jinks Middle School",
+  );
+  await expect(page.getByLabel("Start Date", { exact: true })).toHaveValue(
+    "2026-09-12",
+  );
+  await expect(page.getByLabel("Start Time", { exact: true })).toHaveValue(
+    "10:00",
+  );
+  await expect(page).toHaveURL(/\/overview$/);
   expect(await (await page.request.get("/api/tournaments")).json()).toEqual([]);
 
   // Submitting the same entries again works.
-  await createButton(page).click();
-  await expect(page).toHaveURL(/\/admin\/tournaments\/\d+\?created=1$/);
+  await saveButton(page).click();
+  await expect(page).toHaveURL(savedOverview);
   await expect(
-    page.getByRole("heading", { name: "Sunshine Classic", exact: true, level: 1 }),
+    page.getByRole("heading", {
+      name: "Sunshine Classic",
+      exact: true,
+      level: 1,
+    }),
   ).toBeVisible();
 });
 
@@ -230,17 +237,19 @@ test("a connection failure while saving keeps the entries and does not report su
   page,
 }) => {
   await signIn(page);
-  await page.goto("/admin/tournaments/new");
+  await openCreationDialog(page);
   await fillTournament(page);
   await page.route("**/api/tournaments", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
-  await createButton(page).click();
-  await expect(alert(page)).toContainText(
+  await saveButton(page).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
     "We couldn’t confirm the tournament was saved.",
   );
-  await expect(page.getByLabel("Tournament name", { exact: true })).toHaveValue("Sunshine Classic");
-  await expect(page).toHaveURL(/\/admin\/tournaments\/new$/);
+  await expect(page.getByLabel("Tournament Name", { exact: true })).toHaveValue(
+    "Sunshine Classic",
+  );
+  await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByText("Tournament created.")).toHaveCount(0);
 });
 
@@ -248,9 +257,10 @@ test("a tournament that does not exist shows a not-found message", async ({
   page,
 }) => {
   await signIn(page);
-  await page.goto("/admin/tournaments/99999");
-  await expect(alert(page)).toContainText("Tournament not found.");
-  await expect(page.getByRole("link", { name: "Back to tournaments" })).toBeVisible();
-  await page.goto("/admin/tournaments/not-a-number");
-  await expect(alert(page)).toContainText("Tournament not found.");
+  await page.goto("/overview?tournamentId=99999");
+  await expect(alert(page)).toContainText(
+    "Tournament or registration not found.",
+  );
+  await page.goto("/overview?tournamentId=not-a-number");
+  await expect(alert(page)).toContainText("Invalid tournament link.");
 });

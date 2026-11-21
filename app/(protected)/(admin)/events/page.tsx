@@ -1,13 +1,7 @@
-import { LinkButton } from "@/components/ui/link-button";
+import { ScopedEventWorkspace } from "./_components/ScopedEventWorkspace";
 
-export const metadata = { title: "Events | RingReady" };
+export const metadata = { title: "Tournament Events | RingReady" };
 
 export default function EventsPage() {
-  return (
-    <section>
-      <h1>Events</h1>
-      <p>Select a tournament to manage its events.</p>
-      <LinkButton href="/admin/tournaments">Choose a tournament</LinkButton>
-    </section>
-  );
+  return <ScopedEventWorkspace />;
 }

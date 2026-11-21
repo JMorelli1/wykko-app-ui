@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createTournamentClient } from "@/lib/tournaments/client";
 
-const csrf = (token = "masked-token") => Response.json({ token, headerName: "X-CSRF-TOKEN" });
-const saved = { id: 7, name: "Sunshine Classic", venue: "Jinks Middle School", startTimestamp: "2026-09-12T15:00:00Z" };
+const csrf = (token = "masked-token") =>
+  Response.json({ token, headerName: "X-CSRF-TOKEN" });
+const saved = {
+  tournamentId: 7,
+  name: "Sunshine Classic",
+  venue: "Jinks Middle School",
+  startTimestamp: "2026-09-12T15:00:00Z",
+};
 const request = {
   name: "Sunshine Classic",
   venue: "Jinks Middle School",
@@ -17,14 +23,17 @@ describe("tournament API client", () => {
     await expect(createTournamentClient().list()).resolves.toEqual([saved]);
     const [url, options] = fetch.mock.calls[0];
     expect(url).toBe("/api/tournaments");
-    expect(options).toMatchObject({ credentials: "same-origin", cache: "no-store" });
-    expect(options.method).toBeUndefined();
+    expect(options).toMatchObject({
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    expect(options.method).toBe("GET");
   });
 
-  test("normalizes the current API's tournamentId for list, details and create", async () => {
-    const { id, ...details } = saved;
-    const response = { ...details, tournamentId: id, events: [] };
-    const fetch = vi.fn()
+  test("keeps the current API's tournamentId for list, details and create", async () => {
+    const response = { ...saved, events: [] };
+    const fetch = vi
+      .fn()
       .mockResolvedValueOnce(Response.json([response]))
       .mockResolvedValueOnce(Response.json(response))
       .mockResolvedValueOnce(csrf())
@@ -63,14 +72,22 @@ describe("tournament API client", () => {
       .mockResolvedValueOnce(csrf())
       .mockResolvedValueOnce(Response.json(saved, { status: 201 }));
     vi.stubGlobal("fetch", fetch);
-    await expect(createTournamentClient().create(request)).resolves.toEqual(saved);
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/auth/csrf", "/api/tournaments"]);
+    await expect(createTournamentClient().create(request)).resolves.toEqual(
+      saved,
+    );
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      "/api/auth/csrf",
+      "/api/tournaments",
+    ]);
     const [, options] = fetch.mock.calls[1];
     expect(options).toMatchObject({
       method: "POST",
       credentials: "same-origin",
       cache: "no-store",
-      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": "masked-token" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": "masked-token",
+      },
     });
     // Exactly the three agreed fields; the start carries its offset.
     expect(JSON.parse(options.body)).toEqual(request);
@@ -81,7 +98,9 @@ describe("tournament API client", () => {
       .fn()
       .mockResolvedValueOnce(csrf())
       .mockResolvedValueOnce(Response.json(saved, { status: 201 }))
-      .mockResolvedValueOnce(Response.json({ ...saved, id: 8 }, { status: 201 }));
+      .mockResolvedValueOnce(
+        Response.json({ ...saved, id: 8 }, { status: 201 }),
+      );
     vi.stubGlobal("fetch", fetch);
     const client = createTournamentClient();
     await client.create(request);
@@ -97,12 +116,17 @@ describe("tournament API client", () => {
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(csrf())
-      .mockResolvedValueOnce(Response.json({ code: "INVALID_CSRF" }, { status: 403 }))
+      .mockResolvedValueOnce(
+        Response.json({ code: "INVALID_CSRF" }, { status: 403 }),
+      )
       .mockResolvedValueOnce(csrf("fresh"))
       .mockResolvedValueOnce(Response.json(saved, { status: 201 }));
     vi.stubGlobal("fetch", fetch);
     const client = createTournamentClient();
-    await expect(client.create(request)).rejects.toMatchObject({ code: "INVALID_CSRF", status: 403 });
+    await expect(client.create(request)).rejects.toMatchObject({
+      code: "INVALID_CSRF",
+      status: 403,
+    });
     expect(fetch.mock.calls.map(([url]) => url)).toEqual([
       "/api/auth/csrf",
       "/api/tournaments",
@@ -117,12 +141,17 @@ describe("tournament API client", () => {
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(csrf("first"))
-      .mockResolvedValueOnce(Response.json({ code: "UNAUTHENTICATED" }, { status: 401 }))
+      .mockResolvedValueOnce(
+        Response.json({ code: "UNAUTHENTICATED" }, { status: 401 }),
+      )
       .mockResolvedValueOnce(csrf("second"))
       .mockResolvedValueOnce(Response.json(saved, { status: 201 }));
     vi.stubGlobal("fetch", fetch);
     const client = createTournamentClient();
-    await expect(client.create(request)).rejects.toMatchObject({ code: "UNAUTHENTICATED", status: 401 });
+    await expect(client.create(request)).rejects.toMatchObject({
+      code: "UNAUTHENTICATED",
+      status: 401,
+    });
     await client.create(request);
     expect(fetch.mock.calls[3][1].headers["X-CSRF-TOKEN"]).toBe("second");
   });
@@ -130,7 +159,10 @@ describe("tournament API client", () => {
   test("keeps the API's per-field validation errors", async () => {
     const fields = [
       { field: "name", message: "name is required" },
-      { field: "startTimestamp", message: "startTimestamp must be a valid ISO-8601 date-time" },
+      {
+        field: "startTimestamp",
+        message: "startTimestamp must be a valid ISO-8601 date-time",
+      },
     ];
     vi.stubGlobal(
       "fetch",
@@ -138,10 +170,19 @@ describe("tournament API client", () => {
         .fn()
         .mockResolvedValueOnce(csrf())
         .mockResolvedValueOnce(
-          Response.json({ code: "INVALID_INPUT", message: "One or more tournament fields are invalid", fields }, { status: 400 }),
+          Response.json(
+            {
+              code: "INVALID_INPUT",
+              message: "One or more tournament fields are invalid",
+              fields,
+            },
+            { status: 400 },
+          ),
         ),
     );
-    await expect(createTournamentClient().create(request)).rejects.toMatchObject({
+    await expect(
+      createTournamentClient().create(request),
+    ).rejects.toMatchObject({
       code: "INVALID_INPUT",
       status: 400,
       fields,
@@ -155,8 +196,16 @@ describe("tournament API client", () => {
     [401, "UNAUTHENTICATED"],
     [504, "API_UNAVAILABLE"],
   ])("reports HTTP %i %s with its code and status", async (status, code) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ code, message: "x" }, { status })));
-    await expect(createTournamentClient().get("1")).rejects.toMatchObject({ code, status });
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ code, message: "x" }, { status })),
+    );
+    await expect(createTournamentClient().get("1")).rejects.toMatchObject({
+      code,
+      status,
+    });
   });
 
   test("reports a failed save from the API", async () => {
@@ -165,17 +214,29 @@ describe("tournament API client", () => {
       vi
         .fn()
         .mockResolvedValueOnce(csrf())
-        .mockResolvedValueOnce(Response.json({ code: "TOURNAMENT_SAVE_FAILED", message: "x" }, { status: 500 })),
+        .mockResolvedValueOnce(
+          Response.json(
+            { code: "TOURNAMENT_SAVE_FAILED", message: "x" },
+            { status: 500 },
+          ),
+        ),
     );
-    await expect(createTournamentClient().create(request)).rejects.toMatchObject({
+    await expect(
+      createTournamentClient().create(request),
+    ).rejects.toMatchObject({
       code: "TOURNAMENT_SAVE_FAILED",
       status: 500,
     });
   });
 
   test("rejects a malformed successful response", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([{ id: "x" }])));
-    await expect(createTournamentClient().list()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json([{ id: "x" }])),
+    );
+    await expect(createTournamentClient().list()).rejects.toMatchObject({
+      code: "INVALID_RESPONSE",
+    });
   });
 
   test("rejects a created tournament that does not match the contract", async () => {
@@ -186,15 +247,20 @@ describe("tournament API client", () => {
         .mockResolvedValueOnce(csrf())
         .mockResolvedValueOnce(Response.json({ id: 7 }, { status: 201 })),
     );
-    await expect(createTournamentClient().create(request)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    await expect(
+      createTournamentClient().create(request),
+    ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
   });
 
   test.each([null, "not an error object", {}, { code: 401 }])(
-    "treats an unreadable error body %j as a connection problem",
+    "treats an unreadable error body %j as an HTTP failure",
     async (body) => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(body, { status: 502 })));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(Response.json(body, { status: 502 })),
+      );
       await expect(createTournamentClient().list()).rejects.toMatchObject({
-        code: "CONNECTION_ERROR",
+        code: "REQUEST_FAILED",
         status: 502,
       });
     },
@@ -202,20 +268,30 @@ describe("tournament API client", () => {
 
   test("reports a network failure as a connection error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
-    await expect(createTournamentClient().list()).rejects.toMatchObject({ code: "CONNECTION_ERROR" });
+    await expect(createTournamentClient().list()).rejects.toMatchObject({
+      code: "CONNECTION_ERROR",
+    });
   });
 
   test("does not post when the CSRF token cannot be fetched", async () => {
     const fetch = vi.fn().mockRejectedValueOnce(new TypeError("offline"));
     vi.stubGlobal("fetch", fetch);
-    await expect(createTournamentClient().create(request)).rejects.toMatchObject({ code: "CONNECTION_ERROR" });
+    await expect(
+      createTournamentClient().create(request),
+    ).rejects.toMatchObject({ code: "CONNECTION_ERROR" });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   test("does not post when the CSRF response is invalid", async () => {
-    const fetch = vi.fn().mockResolvedValueOnce(Response.json({ token: "", headerName: "X-CSRF-TOKEN" }));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ token: "", headerName: "X-CSRF-TOKEN" }),
+      );
     vi.stubGlobal("fetch", fetch);
-    await expect(createTournamentClient().create(request)).rejects.toMatchObject({ code: "CSRF_REFRESH_FAILED" });
+    await expect(
+      createTournamentClient().create(request),
+    ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

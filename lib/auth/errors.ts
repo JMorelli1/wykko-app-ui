@@ -1,13 +1,4 @@
-export class AuthError extends Error {
-  /** Store an auth error code and HTTP status; zero means no status was supplied. */
-  constructor(
-    public code: string,
-    public status = 0,
-  ) {
-    super(code);
-    this.name = "AuthError";
-  }
-}
+import { ApiError } from "@/lib/api/errors";
 
 export interface AuthNotice {
   title: string;
@@ -17,7 +8,7 @@ export interface AuthNotice {
 
 /** Map auth error codes to UI messages, using a connection notice for unknown errors. */
 export function authNotice(error: unknown): AuthNotice {
-  const code = error instanceof AuthError ? error.code : "CONNECTION_ERROR";
+  const code = error instanceof ApiError ? error.code : "CONNECTION_ERROR";
   switch (code) {
     case "INVALID_RESPONSE":
       return {
