@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-export const tournamentSchema = z.object({
-  id: z.number().int(),
+const tournamentFields = z.object({
   name: z.string(),
   venue: z.string(),
   // UTC instant from the API, e.g. "2026-09-12T15:00:00Z".
@@ -12,6 +11,12 @@ export const tournamentSchema = z.object({
       "Invalid start date and time",
     ),
 });
+
+export const tournamentSchema = z.union([
+  tournamentFields.extend({ tournamentId: z.number().int() })
+    .transform(({ tournamentId, ...fields }) => ({ id: tournamentId, ...fields })),
+  tournamentFields.extend({ id: z.number().int() }),
+]);
 
 export const tournamentListSchema = z.array(tournamentSchema);
 

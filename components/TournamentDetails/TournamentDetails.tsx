@@ -13,6 +13,7 @@ import {
   redirectIfSignedOut,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
+import { canManageTournaments } from "@/lib/tournaments/permissions";
 import type { Tournament } from "@/lib/tournaments/types";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import type { TournamentDetailsProps } from "./TournamentDetails.types";
@@ -111,6 +112,11 @@ const TournamentDetails = ({ id, justCreated = false }: TournamentDetailsProps) 
               </dd>
             </div>
           </dl>
+          {role === "admin" && account && canManageTournaments(account) && (
+            <LinkButton href={`/tournaments/${state.tournament.id}/events`}>
+              Manage events
+            </LinkButton>
+          )}
         </>
       )}
     </section>
