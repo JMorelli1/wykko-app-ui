@@ -284,7 +284,7 @@ describe("display", () => {
 describe("API response shape", () => {
   test("accepts a saved tournament and keeps its UTC timestamp unchanged", () => {
     const body = {
-      id: 7,
+      tournamentId: 7,
       name: "A",
       venue: "B",
       startTimestamp: "2026-09-12T15:00:00Z",
@@ -293,9 +293,14 @@ describe("API response shape", () => {
   });
 
   test.each([
-    { id: "7", name: "A", venue: "B", startTimestamp: "2026-09-12T15:00:00Z" },
-    { id: 7, name: "A", venue: "B", startTimestamp: "not a date" },
-    { id: 7, name: "A", startTimestamp: "2026-09-12T15:00:00Z" },
+    {
+      tournamentId: "7",
+      name: "A",
+      venue: "B",
+      startTimestamp: "2026-09-12T15:00:00Z",
+    },
+    { tournamentId: 7, name: "A", venue: "B", startTimestamp: "not a date" },
+    { tournamentId: 7, name: "A", startTimestamp: "2026-09-12T15:00:00Z" },
   ])("rejects a malformed tournament %j", (body) => {
     expect(tournamentSchema.safeParse(body).success).toBe(false);
   });

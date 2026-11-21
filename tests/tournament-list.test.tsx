@@ -212,9 +212,7 @@ describe("tournament list", () => {
 
   test("an ended session sends the browser to sign in instead of showing the list", async () => {
     const replace = stubLocationReplace();
-    client.list.mockRejectedValueOnce(
-      new ApiError("UNAUTHENTICATED", 401),
-    );
+    client.list.mockRejectedValueOnce(new ApiError("UNAUTHENTICATED", 401));
     render(<TournamentList />);
     await waitFor(() =>
       expect(replace).toHaveBeenCalledExactlyOnceWith("/login?reason=expired"),

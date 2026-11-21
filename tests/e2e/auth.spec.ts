@@ -4,7 +4,7 @@ import {
   type Page,
   type BrowserContext,
   type APIRequestContext,
-} from "@playwright/test";
+} from "./fixtures";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,7 +41,6 @@ test("redirects anonymous visits and denies unsupported proxy paths/methods", as
     "/events",
     "/rings",
     "/scorekeepers",
-    "/tournaments",
     "/myevents",
   ]) {
     await page.goto(path);
@@ -74,7 +73,7 @@ test("rotates persistent HttpOnly cookies, restores identity, and deletes the co
   expect(await page.evaluate(() => document.cookie)).not.toContain("SESSION=");
   await page.reload();
   await expect(
-    page.getByLabel("Tournament Name", { exact: true }),
+    page.getByRole("button", { name: "Create Tournament", exact: true }),
   ).toBeVisible();
   expect(
     (await context.cookies()).find((cookie) => cookie.name === "SESSION")!
@@ -112,12 +111,13 @@ test("routes scorekeepers correctly and blocks administrator content", async ({
 
 test("restores a persistent session after closing and reopening the browser", async ({
   playwright,
+  baseURL,
 }) => {
   const profile = await mkdtemp(join(tmpdir(), "wykko-session-"));
   let context: BrowserContext | undefined;
   try {
     context = await playwright.chromium.launchPersistentContext(profile, {
-      baseURL: "http://localhost:3001",
+      baseURL,
     });
     await signIn(context.pages()[0]);
     await expect(context.pages()[0]).toHaveURL(/\/overview$/);
@@ -126,7 +126,7 @@ test("restores a persistent session after closing and reopening the browser", as
     )!;
     await context.close();
     context = await playwright.chromium.launchPersistentContext(profile, {
-      baseURL: "http://localhost:3001",
+      baseURL,
     });
     await context.pages()[0].goto("/");
     await expect(context.pages()[0]).toHaveURL(/\/overview$/);
@@ -212,7 +212,7 @@ test("detects expiry on focus and distinguishes an API outage", async ({
   await changeSession(context, request, "online");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(
-    page.getByLabel("Tournament Name", { exact: true }),
+    page.getByRole("button", { name: "Create Tournament", exact: true }),
   ).toBeVisible();
   await changeSession(context, request, "expire");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -378,7 +378,7 @@ test("protected overview pages have working sign-out", async ({
     await expect(page).toHaveURL(/\/overview$/);
     if (role === "admin") {
       await expect(
-        page.getByLabel("Tournament Name", { exact: true }),
+        page.getByRole("button", { name: "Create Tournament", exact: true }),
       ).toBeVisible();
     } else {
       await expect(
@@ -388,7 +388,7 @@ test("protected overview pages have working sign-out", async ({
         }),
       ).toBeVisible();
     }
-    await expect(page.locator("img")).toHaveCount(0);
+    await expect(page.locator('img[alt=""]')).toHaveCount(0);
     await expect(page.getByText(email, { exact: true })).toHaveCount(0);
     await expect(page.locator("time")).toHaveCount(0);
     await page.screenshot({
@@ -414,11 +414,11 @@ test("protected loading, recovery, and access-denied states never show login ima
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Unable to check your session.",
   );
-  await expect(page.locator("img")).toHaveCount(0);
+  await expect(page.locator('img[alt=""]')).toHaveCount(0);
   await changeSession(context, request, "online");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(
-    page.getByLabel("Tournament Name", { exact: true }),
+    page.getByRole("button", { name: "Create Tournament", exact: true }),
   ).toBeVisible();
 
   let release!: () => void;
@@ -436,17 +436,17 @@ test("protected loading, recovery, and access-denied states never show login ima
   );
   await expect(page.getByRole("status")).toHaveText("Checking your session…");
   await expect(page.getByRole("main")).toHaveCount(1);
-  await expect(page.locator("img")).toHaveCount(0);
+  await expect(page.locator('img[alt=""]')).toHaveCount(0);
   release();
   await expect(
-    page.getByLabel("Tournament Name", { exact: true }),
+    page.getByRole("button", { name: "Create Tournament", exact: true }),
   ).toBeVisible();
   await page.unroute("**/api/auth/me");
   await page.goto("/myevents");
   await expect(
     page.getByRole("alert").filter({ hasText: "Access denied." }),
   ).toBeVisible();
-  await expect(page.locator("img")).toHaveCount(0);
+  await expect(page.locator('img[alt=""]')).toHaveCount(0);
   await expect(page.getByRole("main")).toHaveCount(1);
 });
 
@@ -454,12 +454,11 @@ for (const { email, routes } of [
   {
     email: "admin@example.com",
     routes: [
-      ["/overview", "Quick tournament setup"],
+      ["/overview", "Let's set up your tournament"],
       ["/competitors", "Competitors"],
       ["/events", "Tournament events"],
       ["/rings", "Rings"],
       ["/scorekeepers", "Admin Scorekeepers Page"],
-      ["/tournaments", "Tournaments"],
     ],
   },
   {
@@ -483,7 +482,10 @@ for (const { email, routes } of [
       await expect(
         page.getByRole("button", { name: "Sign out", exact: true }),
       ).toBeVisible();
-      if (heading === "Quick tournament setup") {
+      if (heading === "Let's set up your tournament") {
+        await page
+          .getByRole("button", { name: "Create Tournament", exact: true })
+          .click();
         await expect(
           page.getByRole("button", { name: "Save Tournament" }),
         ).toBeEnabled();

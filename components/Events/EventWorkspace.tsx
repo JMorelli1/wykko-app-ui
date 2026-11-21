@@ -18,9 +18,17 @@ type View =
   | { mode: "opening"; id: number }
   | { mode: "details" | "edit" | "delete"; event: SavedEvent };
 
-const statusLabels = { SETUP: "Setup", IN_PROGRESS: "In progress", FINISHED: "Finished" };
+const statusLabels = {
+  SETUP: "Setup",
+  IN_PROGRESS: "In progress",
+  FINISHED: "Finished",
+};
 
-export default function EventWorkspace({ tournamentId }: { tournamentId: number }) {
+export default function EventWorkspace({
+  tournamentId,
+}: {
+  tournamentId: number;
+}) {
   const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
   const [events, setEvents] = useState<SavedEvent[]>();
@@ -35,12 +43,19 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
   useEffect(() => {
     let active = true;
     client.list().then(
-      (saved) => { if (active) setEvents(saved); },
+      (saved) => {
+        if (active) setEvents(saved);
+      },
       (failure: unknown) => {
-        if (active && !redirectIfSignedOut(failure)) setError(eventNotice(failure, "Unable to load events.", "Tournament"));
+        if (active && !redirectIfSignedOut(failure))
+          setError(
+            eventNotice(failure, "Unable to load events.", "Tournament"),
+          );
       },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [client, attempt]);
 
   function show(next: View) {
@@ -53,10 +68,13 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
     show({ mode: "opening", id });
     try {
       const saved = await client.get(id);
-      setEvents((current) => current?.map((event) => event.eventId === id ? saved : event));
+      setEvents((current) =>
+        current?.map((event) => (event.eventId === id ? saved : event)),
+      );
       show({ mode: "details", event: saved });
     } catch (failure) {
-      if (!redirectIfSignedOut(failure)) setError(eventNotice(failure, "Unable to open event."));
+      if (!redirectIfSignedOut(failure))
+        setError(eventNotice(failure, "Unable to open event."));
     }
   }
 
@@ -71,9 +89,10 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
     } catch (failure) {
       if (!redirectIfSignedOut(failure)) {
         const notice = eventNotice(failure, failureTitle);
-        const field = failure instanceof ApiError
-          ? failure.fields.find((issue) => issue.field === "name")
-          : undefined;
+        const field =
+          failure instanceof ApiError
+            ? failure.fields.find((issue) => issue.field === "name")
+            : undefined;
         if (field) setNameError(field.message);
         setError(notice);
       }
@@ -85,7 +104,11 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
 
   function save(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
-    if (requestInProgress.current || (view.mode !== "edit" && view.mode !== "create")) return;
+    if (
+      requestInProgress.current ||
+      (view.mode !== "edit" && view.mode !== "create")
+    )
+      return;
     const value = name.trim();
     if (!value) {
       setNameError("Enter an event name.");
@@ -97,10 +120,15 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
     }
     const eventId = view.mode === "edit" ? view.event.eventId : undefined;
     void mutate(async () => {
-      const saved = eventId === undefined ? await client.create(value) : await client.rename(eventId, value);
-      setEvents((current = []) => eventId === undefined
-        ? [...current, saved]
-        : current.map((event) => event.eventId === eventId ? saved : event));
+      const saved =
+        eventId === undefined
+          ? await client.create(value)
+          : await client.rename(eventId, value);
+      setEvents((current = []) =>
+        eventId === undefined
+          ? [...current, saved]
+          : current.map((event) => (event.eventId === eventId ? saved : event)),
+      );
       if (eventId === undefined) {
         void queryClient.invalidateQueries({
           queryKey: tournamentKeys.events(tournamentId),
@@ -114,7 +142,9 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
   function remove(eventId: number) {
     void mutate(async () => {
       await client.remove(eventId);
-      setEvents((current) => current?.filter((event) => event.eventId !== eventId));
+      setEvents((current) =>
+        current?.filter((event) => event.eventId !== eventId),
+      );
       void queryClient.invalidateQueries({
         queryKey: tournamentKeys.events(tournamentId),
         exact: true,
@@ -125,26 +155,45 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
 
   return (
     <section className={styles.workspace} aria-labelledby="events-heading">
-      <LinkButton href={`/overview?tournamentId=${tournamentId}`} variant="link">
+      <LinkButton
+        href={`/overview?tournamentId=${tournamentId}`}
+        variant="link"
+      >
         ← Back to Overview
       </LinkButton>
       <h1 id="events-heading">Tournament events</h1>
       {error && <Alert {...error} />}
 
-      {view.mode === "list" && (
-        events === undefined ? (
+      {view.mode === "list" &&
+        (events === undefined ? (
           error ? (
-            <Button variant="outline" onClick={() => {
-              setError(undefined);
-              setAttempt((count) => count + 1);
-            }}>Try again</Button>
-          ) : <StatusMessage>Loading events…</StatusMessage>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setError(undefined);
+                setAttempt((count) => count + 1);
+              }}
+            >
+              Try again
+            </Button>
+          ) : (
+            <StatusMessage>Loading events…</StatusMessage>
+          )
         ) : (
           <>
             <div>
-              <Button onClick={() => { setName(""); show({ mode: "create" }); }}>Create event</Button>
+              <Button
+                onClick={() => {
+                  setName("");
+                  show({ mode: "create" });
+                }}
+              >
+                Create event
+              </Button>
             </div>
-            {events.length === 0 ? <StatusMessage>No events yet.</StatusMessage> : (
+            {events.length === 0 ? (
+              <StatusMessage>No events yet.</StatusMessage>
+            ) : (
               <ul className={styles.events}>
                 {events.map((event) => (
                   <li key={event.eventId} className={styles.row}>
@@ -152,7 +201,11 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
                       <strong>{event.name}</strong>
                       <p>Status: {statusLabels[event.status]}</p>
                     </div>
-                    <Button variant="outline" aria-label={`Open ${event.name}`} onClick={() => void open(event.eventId)}>
+                    <Button
+                      variant="outline"
+                      aria-label={`Open ${event.name}`}
+                      onClick={() => void open(event.eventId)}
+                    >
                       Open
                     </Button>
                   </li>
@@ -160,29 +213,40 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
               </ul>
             )}
           </>
-        )
-      )}
+        ))}
 
-      {view.mode === "opening" && (
-        error ? (
+      {view.mode === "opening" &&
+        (error ? (
           <div className={styles.actions}>
-            <Button variant="outline" onClick={() => show({ mode: "list" })}>Back to events</Button>
+            <Button variant="outline" onClick={() => show({ mode: "list" })}>
+              Back to events
+            </Button>
             <Button onClick={() => void open(view.id)}>Try again</Button>
           </div>
-        ) : <StatusMessage>Loading event…</StatusMessage>
-      )}
+        ) : (
+          <StatusMessage>Loading event…</StatusMessage>
+        ))}
 
       {view.mode === "details" && (
         <section className={styles.panel} aria-labelledby="event-heading">
           <h2 id="event-heading">{view.event.name}</h2>
           <p>Status: {statusLabels[view.event.status]}</p>
           <div className={styles.actions}>
-            <Button variant="outline" onClick={() => show({ mode: "list" })}>Back to events</Button>
-            <Button onClick={() => {
-              setName(view.event.name);
-              show({ mode: "edit", event: view.event });
-            }}>Rename event</Button>
-            <Button variant="destructive" onClick={() => show({ mode: "delete", event: view.event })}>
+            <Button variant="outline" onClick={() => show({ mode: "list" })}>
+              Back to events
+            </Button>
+            <Button
+              onClick={() => {
+                setName(view.event.name);
+                show({ mode: "edit", event: view.event });
+              }}
+            >
+              Rename event
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => show({ mode: "delete", event: view.event })}
+            >
               Delete event
             </Button>
           </div>
@@ -190,28 +254,71 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
       )}
 
       {(view.mode === "create" || view.mode === "edit") && (
-        <form className={styles.panel} onSubmit={save} noValidate aria-labelledby="event-form-heading" aria-busy={pending}>
-          <h2 id="event-form-heading">{view.mode === "create" ? "Create event" : "Rename event"}</h2>
-          <FormField id="event-name" label="Event name" value={name} required disabled={pending}
-            error={nameError} onChange={(input) => { setName(input.target.value); setNameError(""); }} />
+        <form
+          className={styles.panel}
+          onSubmit={save}
+          noValidate
+          aria-labelledby="event-form-heading"
+          aria-busy={pending}
+        >
+          <h2 id="event-form-heading">
+            {view.mode === "create" ? "Create event" : "Rename event"}
+          </h2>
+          <FormField
+            id="event-name"
+            label="Event name"
+            value={name}
+            required
+            disabled={pending}
+            error={nameError}
+            onChange={(input) => {
+              setName(input.target.value);
+              setNameError("");
+            }}
+          />
           <div className={styles.actions}>
-            <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save event"}</Button>
-            <Button type="button" variant="outline" disabled={pending} onClick={() => show(
-              view.mode === "edit" ? { mode: "details", event: view.event } : { mode: "list" },
-            )}>Cancel</Button>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Saving…" : "Save event"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() =>
+                show(
+                  view.mode === "edit"
+                    ? { mode: "details", event: view.event }
+                    : { mode: "list" },
+                )
+              }
+            >
+              Cancel
+            </Button>
           </div>
         </form>
       )}
 
       {view.mode === "delete" && (
-        <section className={styles.panel} aria-labelledby="delete-heading" aria-busy={pending}>
+        <section
+          className={styles.panel}
+          aria-labelledby="delete-heading"
+          aria-busy={pending}
+        >
           <h2 id="delete-heading">Delete {view.event.name}?</h2>
           <p>Events with entries or scores cannot be deleted.</p>
           <div className={styles.actions}>
-            <Button variant="destructive" disabled={pending} onClick={() => remove(view.event.eventId)}>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={() => remove(view.event.eventId)}
+            >
               {pending ? "Deleting…" : "Confirm deletion"}
             </Button>
-            <Button variant="outline" disabled={pending} onClick={() => show({ mode: "details", event: view.event })}>
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => show({ mode: "details", event: view.event })}
+            >
               Cancel
             </Button>
           </div>
@@ -224,7 +331,8 @@ export default function EventWorkspace({ tournamentId }: { tournamentId: number 
 function eventNotice(error: unknown, title: string, resource = "Event") {
   if (error instanceof ApiError) {
     if (error.code === "TOURNAMENT_NOT_FOUND") title = "Tournament not found.";
-    else if (error.status === 404 || error.code === "INVALID_ID") title = `${resource} not found.`;
+    else if (error.status === 404 || error.code === "INVALID_ID")
+      title = `${resource} not found.`;
   }
   const detail = error instanceof ApiError ? error.serverMessage : undefined;
   return { title, message: detail || "Please try again." };

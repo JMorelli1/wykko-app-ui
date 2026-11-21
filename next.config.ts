@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/tournaments/:id/competitors",
+        destination: "/competitors?tournamentId=:id",
+        permanent: false,
+      },
+      {
         source: "/scorekeeper/tournaments/:id",
         destination: "/myevents?tournamentId=:id",
         permanent: false,

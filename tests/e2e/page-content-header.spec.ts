@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 const tournament = {
   tournamentId: 42,
@@ -64,7 +64,7 @@ test("tournament pages and Competitors share responsive header typography", asyn
     await signIn(scorekeeper, "scorekeeper@example.com");
 
     for (const width of [1280, 611, 610, 390]) {
-      const fontSize = width <= 610 ? "24px" : "28px";
+      const fontSize = width <= 610 ? "24px" : "32px";
       for (const [routePage, path, title] of [
         [page, "/overview?tournamentId=42", tournament.name],
         [page, "/competitors?tournamentId=42", "Competitors"],

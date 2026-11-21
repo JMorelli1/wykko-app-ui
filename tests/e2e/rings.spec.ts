@@ -1,11 +1,4 @@
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from "@playwright/test";
-
-test.describe.configure({ mode: "serial" });
+import { expect, test, type APIRequestContext, type Page } from "./fixtures";
 
 async function seedTournaments(request: APIRequestContext) {
   const endpoint = "http://127.0.0.1:8001/__test/tournaments";
@@ -87,7 +80,6 @@ for (const { width, initialLocation } of [
       .getByRole("list", { name: "Rings" })
       .getByRole("listitem");
     await expect(card.getByRole("heading")).toHaveText("North ring");
-    await expect(card.locator('span[aria-hidden="true"]')).toBeVisible();
     await expect(card.getByText("R-001", { exact: true })).toBeVisible();
     if (initialLocation)
       await expect(

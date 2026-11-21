@@ -124,10 +124,9 @@ describe("competitor roster and forms", () => {
   });
   test("loads the selected tournament and its saved values", async () => {
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "View Casey Brooks" }));
-    expect(
-      await screen.findByText("Registered · Pinecrest Fall Tournament"),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Casey Brooks" }));
+    expect(await screen.findByDisplayValue("Casey")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Brooks")).toBeVisible();
     expect(screen.queryByText("casey@example.com")).not.toBeInTheDocument();
     expect(mocks.list).toHaveBeenCalledWith(3);
   });
@@ -228,10 +227,7 @@ describe("competitor roster and forms", () => {
   });
   test("failed deletion keeps competitor and displays API refusal", async () => {
     mocks.remove.mockRejectedValue(
-      new ApiError(
-        "DELETE_BLOCKED", 409,
-        "Scores have already been posted.",
-      ),
+      new ApiError("DELETE_BLOCKED", 409, "Scores have already been posted."),
     );
     await ready();
     fireEvent.click(
@@ -290,12 +286,7 @@ describe("competitor roster and forms", () => {
     expect(
       await screen.findByText("Loading registered competitors…"),
     ).toBeInTheDocument();
-    reject(
-      new ApiError(
-        "TOURNAMENT_NOT_FOUND", 404,
-        "Tournament not found",
-      ),
-    );
+    reject(new ApiError("TOURNAMENT_NOT_FOUND", 404, "Tournament not found"));
     expect(
       await screen.findByText("Tournament or registration not found."),
     ).toBeInTheDocument();
@@ -405,7 +396,7 @@ test("the header refresh targets the selected tournament and preserves the roste
   expect(screen.getByRole("button", { name: "Refresh roster" })).toBeEnabled();
 });
 
-test("switching the URL closes a pending detail dialog and cannot reopen it", async () => {
+test("switching the URL closes a pending edit dialog and cannot reopen it", async () => {
   let complete!: (value: typeof casey) => void;
   mocks.get.mockImplementationOnce(
     () =>
@@ -415,7 +406,7 @@ test("switching the URL closes a pending detail dialog and cannot reopen it", as
   );
   const view = render(<CompetitorsPage />);
   await screen.findByText("Casey Brooks");
-  fireEvent.click(screen.getByRole("button", { name: "View Casey Brooks" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit Casey Brooks" }));
   expect(screen.getByRole("dialog")).toBeVisible();
   expect(screen.getByText("Loading competitor details…")).toBeVisible();
   mocks.params = new URLSearchParams("tournamentId=7");
@@ -469,14 +460,14 @@ test("a mutation submitted in another tournament cannot change the new workspace
   expect(mocks.create.mock.calls[0][0]).toBe(3);
 });
 
-test("keeps the details dialog open during loading, failure, and retry", async () => {
+test("keeps the edit dialog open during loading, failure, and retry", async () => {
   mocks.get.mockRejectedValueOnce(new Error("Details unavailable"));
   await ready();
-  fireEvent.click(screen.getByRole("button", { name: "View Casey Brooks" }));
-  const dialog = screen.getByRole("dialog", { name: "Competitor details" });
+  fireEvent.click(screen.getByRole("button", { name: "Edit Casey Brooks" }));
+  const dialog = screen.getByRole("dialog", { name: "Edit competitor" });
   expect(within(dialog).getByText("Loading competitor details…")).toBeVisible();
   const edit = within(dialog).getByRole("button", {
-    name: "Edit registration",
+    name: "Save competitor",
   });
   expect(edit).toBeDisabled();
   fireEvent.click(
@@ -496,10 +487,7 @@ test("keeps an edit draft after a refresh failure and submits it only once", asy
       }),
   );
   await ready();
-  await user.click(screen.getByRole("button", { name: "View Casey Brooks" }));
-  const edit = screen.getByRole("button", { name: "Edit registration" });
-  await waitFor(() => expect(edit).toBeEnabled());
-  await user.click(edit);
+  await user.click(screen.getByRole("button", { name: "Edit Casey Brooks" }));
   const dialog = screen.getByRole("dialog", { name: "Edit competitor" });
   const lastName = await within(dialog).findByRole("textbox", {
     name: "Last name",

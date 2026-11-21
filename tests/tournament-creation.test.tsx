@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import WorkspaceOverview from "@/components/Workspace/WorkspaceOverview";
 import { tournamentKeys } from "@/lib/tournaments/queries";
+import { stubLocationReplace } from "./helpers/location";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -142,7 +143,7 @@ test("a selected tournament with no activity shows its details, zero counts and 
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
   ).toEqual(["0", "0", "0"]);
-  for (const name of ["Edit tournament", "Add event", "Register competitor"]) {
+  for (const name of ["Edit Tournament", "Add event", "Register competitor"]) {
     expect(screen.getByRole("button", { name })).toBeDisabled();
   }
   expect(
@@ -344,4 +345,60 @@ test("creation submits once and selects the returned tournament on Overview", as
     await screen.findByRole("heading", { name: savedTournament.name }),
   ).toBeVisible();
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("the dialog shows the time zone offset on the selected date", async () => {
+  setup();
+  const { dialog } = await openCreationDialog();
+  enterTournament(dialog);
+  expect(dialog.getByText(/America\/New_York.*UTC-05:00/)).toBeVisible();
+  fireEvent.change(dialog.getByLabelText("Start Date"), {
+    target: { value: "2026-07-15" },
+  });
+  expect(dialog.getByText(/America\/New_York.*UTC-04:00/)).toBeVisible();
+});
+
+test.each([
+  ["TOURNAMENT_SAVE_FAILED", 500, "The tournament wasn’t saved."],
+  [
+    "CONNECTION_ERROR",
+    undefined,
+    "We couldn’t confirm the tournament was saved.",
+  ],
+  ["INVALID_CSRF", 403, "Please try again."],
+  ["FORBIDDEN", 403, "Access denied."],
+] as const)(
+  "a %s failure keeps the draft and allows another attempt",
+  async (code, status, message) => {
+    mocks.create.mockRejectedValueOnce(new ApiError(code, status));
+    setup();
+    const { dialog, user } = await openCreationDialog();
+    enterTournament(dialog);
+
+    const save = dialog.getByRole("button", { name: "Save Tournament" });
+    await user.click(save);
+    expect(await dialog.findByRole("alert")).toHaveTextContent(message);
+    expect(dialog.getByLabelText("Tournament Name")).toHaveValue(
+      " New tournament ",
+    );
+    expect(dialog.getByLabelText("Venue")).toHaveValue(" Gym ");
+    expect(dialog.getByLabelText("Start Date")).toHaveValue("2026-11-15");
+    expect(dialog.getByLabelText("Start Time")).toHaveValue("10:00");
+    expect(save).toBeEnabled();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  },
+);
+
+test("a session that expires during creation returns to sign-in", async () => {
+  const replace = stubLocationReplace();
+  mocks.create.mockRejectedValueOnce(new ApiError("UNAUTHENTICATED", 401));
+  setup();
+  const { dialog, user } = await openCreationDialog();
+  enterTournament(dialog);
+
+  await user.click(dialog.getByRole("button", { name: "Save Tournament" }));
+  await waitFor(() =>
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/login?reason=expired"),
+  );
+  expect(mocks.replace).not.toHaveBeenCalled();
 });

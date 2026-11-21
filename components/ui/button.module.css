@@ -59,6 +59,7 @@
 }
 .button[data-variant="destructive"]:hover:not(:disabled):not([data-disabled]) {
   background: var(--wykko-action-danger-hover);
+  color: var(--wykko-action-danger-hover-foreground);
 }
 .button:disabled,
 .button[data-disabled],

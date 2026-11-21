@@ -61,7 +61,7 @@ test.each([false, true])("text pairs meet 4.5:1 with dark=%s", (dark) => {
   for (const surface of ["canvas", "card", "popover", "subtle"])
     for (const text of ["primary", "secondary", "muted", "link"])
       pairs.push([`text-${text}`, `surface-${surface}`]);
-  for (const action of ["primary", "secondary", "danger"]) {
+  for (const action of ["primary", "secondary"]) {
     pairs.push([`action-${action}-foreground`, `action-${action}-background`]);
     pairs.push([
       action === "secondary"
@@ -70,6 +70,11 @@ test.each([false, true])("text pairs meet 4.5:1 with dark=%s", (dark) => {
       `action-${action}-hover`,
     ]);
   }
+  pairs.push(
+    ["action-danger-foreground", "action-danger-background"],
+    ["action-danger-background", "surface-card"],
+    ["action-danger-hover-foreground", "action-danger-hover"],
+  );
   for (const group of [
     "brand-subtle",
     "nav-active",

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 for (const scenario of [
   { width: 1280, theme: "light" },
@@ -58,27 +58,24 @@ for (const scenario of [
     const register = page.getByRole("button", {
       name: "Register competitor / walk-in",
     });
-    const view = page.getByRole("button", { name: "View Casey Brooks" });
-    await view.click();
-    const dialog = page.getByRole("dialog");
-    const edit = dialog.getByRole("button", { name: "Edit registration" });
-    const close = dialog.getByRole("button", { name: "Close dialog" });
-    await expect(close).toBeFocused();
-    await expect(edit).toBeEnabled();
-    await page.keyboard.press("Shift+Tab");
-    await expect(edit).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(close).toBeFocused();
+    const edit = page.getByRole("button", { name: "Edit Casey Brooks" });
     await edit.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toHaveAccessibleName("Edit competitor");
+    const close = dialog.getByRole("button", { name: "Close dialog" });
+    const save = dialog.getByRole("button", { name: "Save competitor" });
+    await expect(close).toBeFocused();
+    await expect(save).toBeEnabled();
     await expect(
       dialog.getByRole("textbox", { name: "First name" }),
     ).toHaveValue("Casey");
-    await expect(
-      dialog.getByRole("button", { name: "Close dialog" }),
-    ).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(save).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    await expect(view).toBeFocused();
+    await expect(edit).toBeFocused();
 
     await register.click();
     await expect(dialog).toBeVisible();
@@ -118,6 +115,6 @@ for (const scenario of [
     releaseDelete();
     await expect(dialog).toHaveCount(0);
     await expect(register).toBeFocused();
-    await expect(view).toHaveCount(0);
+    await expect(edit).toHaveCount(0);
   });
 }

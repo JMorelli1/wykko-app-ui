@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("mobile tournament navigation centers the selected tab where it can", async ({
   page,

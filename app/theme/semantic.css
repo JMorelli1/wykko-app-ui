@@ -34,6 +34,7 @@
   --wykko-action-danger-background: var(--wykko-rose-700);
   --wykko-action-danger-hover: var(--wykko-rose-50);
   --wykko-action-danger-foreground: var(--wykko-white);
+  --wykko-action-danger-hover-foreground: var(--wykko-rose-700);
 
   /* Disabled actions */
   --wykko-action-disabled-background: var(--wykko-neutral-150);
@@ -41,7 +42,7 @@
 
   /* Form controls */
   --wykko-control-background: var(--wykko-white);
-  --wykko-control-border: var(--wykko-neutral-200);
+  --wykko-control-border: var(--wykko-neutral-500);
   --wykko-control-focus-ring: var(--wykko-violet-600);
 
   /* Navigation */
@@ -150,6 +151,7 @@
   --wykko-action-danger-background: var(--wykko-rose-300);
   --wykko-action-danger-hover: var(--wykko-rose-50);
   --wykko-action-danger-foreground: var(--wykko-rose-950);
+  --wykko-action-danger-hover-foreground: var(--wykko-action-danger-foreground);
 
   /* Disabled actions */
   --wykko-action-disabled-background: var(--wykko-neutral-800);
