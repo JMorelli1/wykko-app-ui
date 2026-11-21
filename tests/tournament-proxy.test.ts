@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { GET, POST } from "@/app/api/tournaments/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
-import { GET as getEvents } from "@/app/api/tournaments/[id]/events/route";
+import * as eventsRoute from "@/app/api/tournaments/[id]/events/route";
 import {
   GET as getRings,
   POST as createRing,
@@ -146,7 +146,7 @@ test("opens one tournament by its numeric id", async () => {
 });
 
 test.each([
-  ["events", getEvents],
+  ["events", eventsRoute.GET],
   ["rings", getRings],
 ] as const)(
   "relays the %s collection with the current session",
@@ -285,4 +285,42 @@ test("returns a safe, uncached gateway error when the API cannot be reached", as
     code: "API_UNAVAILABLE",
     message: "The tournament service is temporarily unavailable.",
   });
+});
+
+test("POST on the events collection forwards the create request and returns 201", async () => {
+  const body = '{"name":"Junior Forms","judgeCount":3}';
+  const created = {
+    eventId: 5,
+    tournamentId: 7,
+    name: "Junior Forms",
+    status: "SETUP",
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(Response.json(created, { status: 201 }));
+  vi.stubGlobal("fetch", fetch);
+  const request = new Request(
+    "http://localhost:3000/api/tournaments/7/events",
+    {
+      method: "POST",
+      headers: forwardedHeaders,
+      body,
+    },
+  );
+  // Next.js returns 405 when a route does not export the requested method.
+  const result =
+    "POST" in eventsRoute && typeof eventsRoute.POST === "function"
+      ? await eventsRoute.POST(request, {
+          params: Promise.resolve({ id: "7" }),
+        })
+      : new Response(null, { status: 405 });
+
+  expect(result.status).toBe(201);
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe("http://localhost:8000/tournaments/7/events");
+  expect(options.method).toBe("POST");
+  expect(options.body).toBe(body);
+  expect(options.headers.get("x-csrf-token")).toBe("masked");
+  expect(options.headers.get("cookie")).toBe("SESSION=abc");
+  expect(await result.json()).toEqual(created);
 });

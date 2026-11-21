@@ -127,7 +127,7 @@ const TournamentDetails = ({
             </div>
           </dl>
           {role === "admin" && account && canManageTournaments(account) && (
-            <LinkButton href={`/tournaments/${state.tournament.id}/events`}>
+            <LinkButton href={`/events?tournamentId=${state.tournament.tournamentId}`}>
               Manage events
             </LinkButton>
           )}

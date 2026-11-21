@@ -4,12 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { fetchApi, getSessionCookie } from "@/lib/server/api";
-import {
-  currentAccountSchema,
-  parseOrThrow,
-  type CurrentAccount,
-} from "./types";
-import { AuthError } from "./errors";
+import { currentAccountSchema, type CurrentAccount } from "./types";
 
 export type SessionResult =
   | { status: "authenticated"; account: CurrentAccount }
@@ -32,11 +27,7 @@ export const readSession = cache(async (): Promise<SessionResult> => {
     if (response.status === 403) return { status: "forbidden" };
     if (!response.ok) return { status: "unavailable" };
 
-    const account = parseOrThrow({
-      schema: currentAccountSchema,
-      value: await response.json(),
-      error: new AuthError("Unable to parse account object"),
-    });
+    const account = currentAccountSchema.parse(await response.json());
 
     return { status: "authenticated", account };
   } catch {

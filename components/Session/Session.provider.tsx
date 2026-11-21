@@ -1,10 +1,11 @@
 "use client";
 
+import { ApiError } from "@/lib/api/errors";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@/lib/query/client";
 
 import { announceSessionChange, createAuthClient } from "@/lib/auth/client";
-import { AuthError, authNotice, type AuthNotice } from "@/lib/auth/errors";
+import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
 import {
   Fragment,
@@ -61,7 +62,7 @@ export function SessionProvider({
       setStatus("ready");
     } catch (error) {
       if (!isMounted.current || requestId !== latestRequestId.current) return;
-      if (error instanceof AuthError && error.code === "UNAUTHENTICATED") {
+      if (error instanceof ApiError && error.code === "UNAUTHENTICATED") {
         client.resetCsrf();
         queryClient.clear();
         setStatus("checking");
@@ -69,7 +70,7 @@ export function SessionProvider({
         window.location.replace("/login?reason=expired");
       } else {
         setStatus(
-          error instanceof AuthError && error.code === "FORBIDDEN"
+          error instanceof ApiError && error.code === "FORBIDDEN"
             ? "forbidden"
             : "unavailable",
         );
@@ -137,7 +138,7 @@ export function SessionProvider({
       window.location.replace("/login?reason=signed-out");
     } catch (error) {
       if (!isMounted.current || requestId !== latestRequestId.current) return;
-      if (error instanceof AuthError && error.code === "UNAUTHENTICATED") {
+      if (error instanceof ApiError && error.code === "UNAUTHENTICATED") {
         queryClient.clear();
         setStatus("checking");
         isRedirecting = true;

@@ -1,8 +1,8 @@
+import { ApiError } from "@/lib/api/errors";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   isNotFound,
   redirectIfSignedOut,
-  TournamentError,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import { stubLocationReplace } from "./helpers/location";
@@ -26,9 +26,7 @@ describe("tournament messages", () => {
       "We couldn’t confirm the tournament was saved.",
     ],
   ] as const)("%s while trying to %s says %s", (code, action, title) => {
-    expect(tournamentNotice(new TournamentError(code), action).title).toBe(
-      title,
-    );
+    expect(tournamentNotice(new ApiError(code), action).title).toBe(title);
   });
 
   test("an unknown failure is treated as a connection problem", () => {
@@ -38,32 +36,25 @@ describe("tournament messages", () => {
   });
 
   test("a failed save never claims success and tells the person to check the list", () => {
-    const notice = tournamentNotice(
-      new TournamentError("CONNECTION_ERROR"),
-      "save",
-    );
+    const notice = tournamentNotice(new ApiError("CONNECTION_ERROR"), "save");
     expect(notice.tone).not.toBe("success");
     expect(notice.message).toContain("Check the tournament list");
   });
 
   test("not-found covers an unknown and a malformed id only", () => {
-    expect(isNotFound(new TournamentError("TOURNAMENT_NOT_FOUND", 404))).toBe(
-      true,
-    );
-    expect(isNotFound(new TournamentError("INVALID_ID", 400))).toBe(true);
-    expect(isNotFound(new TournamentError("CONNECTION_ERROR"))).toBe(false);
+    expect(isNotFound(new ApiError("TOURNAMENT_NOT_FOUND", 404))).toBe(true);
+    expect(isNotFound(new ApiError("INVALID_ID", 400))).toBe(true);
+    expect(isNotFound(new ApiError("CONNECTION_ERROR"))).toBe(false);
     expect(isNotFound(new Error("x"))).toBe(false);
   });
 
   test("an ended session sends the browser to sign in; other errors do not", () => {
     const replace = stubLocationReplace();
-    expect(redirectIfSignedOut(new TournamentError("FORBIDDEN", 403))).toBe(
-      false,
-    );
+    expect(redirectIfSignedOut(new ApiError("FORBIDDEN", 403))).toBe(false);
     expect(replace).not.toHaveBeenCalled();
-    expect(
-      redirectIfSignedOut(new TournamentError("UNAUTHENTICATED", 401)),
-    ).toBe(true);
+    expect(redirectIfSignedOut(new ApiError("UNAUTHENTICATED", 401))).toBe(
+      true,
+    );
     expect(replace).toHaveBeenCalledExactlyOnceWith("/login?reason=expired");
   });
 });

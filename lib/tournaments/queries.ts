@@ -1,10 +1,11 @@
+import { useState } from "react";
+import { ApiError } from "@/lib/api/errors";
 import {
   queryOptions,
   useSuspenseQuery,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { TournamentError } from "./errors";
 import type { CreateTournamentRequest, Ring, RingInput } from "./types";
 import { createTournamentClient } from "./client";
 
@@ -50,10 +51,11 @@ export function useTournament(id: number) {
 
 export function useSaveRing(id: number) {
   const client = useQueryClient();
+  const [api] = useState(createTournamentClient);
   const queryKey = tournamentKeys.rings(id);
   return useMutation({
     mutationFn: ({ input, ringId }: { input: RingInput; ringId?: number }) =>
-      createTournamentClient().saveRing(id, input, ringId),
+      api.saveRing(id, input, ringId),
     onSuccess: async (saved) => {
       await client.cancelQueries({ queryKey, exact: true });
       client.setQueryData<Ring[]>(queryKey, (rings) => {
@@ -69,11 +71,12 @@ export function useSaveRing(id: number) {
 
 export function useCreateTournament() {
   const client = useQueryClient();
+  const [api] = useState(createTournamentClient);
   return useMutation({
     mutationFn: async (input: CreateTournamentRequest) => {
-      const saved = await createTournamentClient().create(input);
+      const saved = await api.create(input);
       if (!Number.isSafeInteger(saved.tournamentId) || saved.tournamentId <= 0)
-        throw new TournamentError("INVALID_RESPONSE");
+        throw new ApiError("INVALID_RESPONSE");
       return saved;
     },
     onSuccess: () => {

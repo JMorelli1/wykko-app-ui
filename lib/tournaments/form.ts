@@ -1,5 +1,6 @@
+import type { FieldIssue } from "@/lib/api/errors";
 import { formatOffset, zonedWallTimeToInstant } from "./datetime";
-import type { CreateTournamentRequest, FieldIssue } from "./types";
+import type { CreateTournamentRequest } from "./types";
 
 export const MAX_TEXT_LENGTH = 255;
 

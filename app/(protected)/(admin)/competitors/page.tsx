@@ -1,6 +1,9 @@
 "use client";
 
-import { QueryBoundary } from "@/components/Query/QueryBoundary";
+import {
+  QueryBoundary,
+  requestMessage,
+} from "@/components/Query/QueryBoundary";
 import { useSession } from "@/components/Session";
 import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
 import { CompetitorsHeader } from "./_components/CompetitorsHeader";
@@ -18,6 +21,7 @@ export default function CompetitorsRoute() {
             <QueryBoundary
               loading="Loading registered competitors…"
               fallbackHeader={fallbackHeader}
+              formatError={requestMessage}
             >
               <CompetitorsPage tournamentId={id} />
             </QueryBoundary>

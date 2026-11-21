@@ -4,7 +4,7 @@ import { createTournamentClient } from "@/lib/tournaments/client";
 const csrf = (token = "masked-token") =>
   Response.json({ token, headerName: "X-CSRF-TOKEN" });
 const saved = {
-  id: 7,
+  tournamentId: 7,
   name: "Sunshine Classic",
   venue: "Jinks Middle School",
   startTimestamp: "2026-09-12T15:00:00Z",
@@ -27,13 +27,13 @@ describe("tournament API client", () => {
       credentials: "same-origin",
       cache: "no-store",
     });
-    expect(options.method).toBeUndefined();
+    expect(options.method).toBe("GET");
   });
 
-  test("normalizes the current API's tournamentId for list, details and create", async () => {
-    const { id, ...details } = saved;
-    const response = { ...details, tournamentId: id, events: [] };
-    const fetch = vi.fn()
+  test("keeps the current API's tournamentId for list, details and create", async () => {
+    const response = { ...saved, events: [] };
+    const fetch = vi
+      .fn()
       .mockResolvedValueOnce(Response.json([response]))
       .mockResolvedValueOnce(Response.json(response))
       .mockResolvedValueOnce(csrf())
@@ -253,14 +253,14 @@ describe("tournament API client", () => {
   });
 
   test.each([null, "not an error object", {}, { code: 401 }])(
-    "treats an unreadable error body %j as a connection problem",
+    "treats an unreadable error body %j as an HTTP failure",
     async (body) => {
       vi.stubGlobal(
         "fetch",
         vi.fn().mockResolvedValue(Response.json(body, { status: 502 })),
       );
       await expect(createTournamentClient().list()).rejects.toMatchObject({
-        code: "CONNECTION_ERROR",
+        code: "REQUEST_FAILED",
         status: 502,
       });
     },
@@ -291,7 +291,7 @@ describe("tournament API client", () => {
     vi.stubGlobal("fetch", fetch);
     await expect(
       createTournamentClient().create(request),
-    ).rejects.toMatchObject({ code: "CSRF_REFRESH_FAILED" });
+    ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

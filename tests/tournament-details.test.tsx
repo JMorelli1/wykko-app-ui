@@ -1,8 +1,8 @@
+import { ApiError } from "@/lib/api/errors";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import TournamentDetails from "@/components/TournamentDetails";
-import { TournamentError } from "@/lib/tournaments/errors";
 import type { Tournament } from "@/lib/tournaments/types";
 import { deferred, plain, stubLocationReplace } from "./helpers/location";
 
@@ -46,7 +46,7 @@ vi.mock("next/link", async () => {
 });
 
 const sunshine: Tournament = {
-  id: 7,
+  tournamentId: 7,
   name: "Sunshine Classic",
   venue: "Jinks Middle School",
   startTimestamp: "2026-09-12T15:00:00Z",
@@ -90,6 +90,10 @@ describe("tournament details", () => {
     await screen.findByRole("heading", { level: 1, name: "Sunshine Classic" });
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("link", { name: "Manage events" })).toHaveAttribute(
+      "href",
+      "/events?tournamentId=7",
+    );
     expect(
       screen.getByRole("link", { name: "← All tournaments" }),
     ).toHaveAttribute("href", "/admin/tournaments");
@@ -120,7 +124,7 @@ describe("tournament details", () => {
   ])(
     "a %s response shows a not-found message with a way back, not a retry",
     async (code, status) => {
-      client.get.mockRejectedValueOnce(new TournamentError(code, status));
+      client.get.mockRejectedValueOnce(new ApiError(code, status));
       render(<TournamentDetails id="999" />);
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Tournament not found.",
@@ -134,7 +138,7 @@ describe("tournament details", () => {
   );
 
   test("a failed retrieval shows the error and recovers on retry", async () => {
-    client.get.mockRejectedValueOnce(new TournamentError("CONNECTION_ERROR"));
+    client.get.mockRejectedValueOnce(new ApiError("CONNECTION_ERROR"));
     render(<TournamentDetails id="7" />);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Unable to load this tournament.",
@@ -155,7 +159,7 @@ describe("tournament details", () => {
     ["FORBIDDEN", "Access denied."],
     ["INVALID_RESPONSE", "Unexpected response."],
   ])("a %s failure is explained", async (code, title) => {
-    client.get.mockRejectedValueOnce(new TournamentError(code, 500));
+    client.get.mockRejectedValueOnce(new ApiError(code, 500));
     render(<TournamentDetails id="7" />);
     expect(await screen.findByRole("alert")).toHaveTextContent(title);
   });
@@ -163,7 +167,7 @@ describe("tournament details", () => {
   test("an ended session sends the browser to sign in", async () => {
     const replace = stubLocationReplace();
     client.get.mockRejectedValueOnce(
-      new TournamentError("UNAUTHENTICATED", 401),
+      new ApiError("UNAUTHENTICATED", 401),
     );
     render(<TournamentDetails id="7" />);
     await waitFor(() =>
@@ -177,7 +181,7 @@ describe("tournament details", () => {
     await screen.findByRole("heading", { level: 1, name: "Sunshine Classic" });
     client.get.mockResolvedValueOnce({
       ...sunshine,
-      id: 8,
+      tournamentId: 8,
       name: "Southern Region Open",
       venue: "Dothan, AL",
     });

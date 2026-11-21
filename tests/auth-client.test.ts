@@ -174,11 +174,29 @@ describe("session API client", () => {
         vi.fn().mockResolvedValue(Response.json(body, { status: 401 })),
       );
       await expect(createAuthClient().me()).rejects.toMatchObject({
-        code: "CONNECTION_ERROR",
+        code: "UNAUTHENTICATED",
         status: 401,
       });
     },
   );
+
+  test("preserves the invalid credentials code on a login 401", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(
+        Response.json({ code: "INVALID_CREDENTIALS" }, { status: 401 }),
+      );
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(
+      createAuthClient().login("alex@example.com", "incorrect"),
+    ).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+      status: 401,
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
 
   test("accepts extra API fields without coercing or normalizing account values", async () => {
     const response = {

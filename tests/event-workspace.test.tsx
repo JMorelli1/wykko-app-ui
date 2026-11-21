@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import EventsPage from "@/app/(protected)/(admin)/events/page";
 import EventWorkspace from "@/components/Events/EventWorkspace";
+import { tournamentKeys } from "@/lib/tournaments/queries";
 import { deferred } from "./helpers/location";
 
 const session = vi.hoisted(() => ({
@@ -30,15 +33,28 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+function renderWorkspace(tournamentId = 7) {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(tournamentKeys.events(tournamentId), [sparring, forms]);
+  render(
+    <QueryClientProvider client={queryClient}>
+      <EventWorkspace tournamentId={tournamentId} />
+    </QueryClientProvider>,
+  );
+  return queryClient;
+}
+
 async function list() {
-  render(<EventWorkspace tournamentId="7" />);
+  const queryClient = renderWorkspace();
   await screen.findByRole("button", { name: "Open Sparring" });
+  return queryClient;
 }
 
 async function open() {
-  await list();
+  const queryClient = await list();
   click("Open Sparring");
   await screen.findByRole("heading", { name: "Sparring" });
+  return queryClient;
 }
 
 function mutations() {
@@ -46,8 +62,12 @@ function mutations() {
 }
 
 test("lists the selected tournament and creates from a valid name, using the saved response", async () => {
-  await list();
+  const queryClient = await list();
   expect(fetchApi).toHaveBeenCalledWith(eventsUrl, expect.objectContaining({ method: "GET" }));
+  expect(screen.getByRole("link", { name: /Back to Overview/ })).toHaveAttribute(
+    "href",
+    "/overview?tournamentId=7",
+  );
   expect(screen.getByText("Status: In progress")).toBeVisible();
   click("Create event");
   enterName("   ");
@@ -64,6 +84,7 @@ test("lists the selected tournament and creates from a valid name, using the sav
     : original(url, init));
   click("Save event");
   expect(await screen.findByRole("heading", { name: "Saved Kata" })).toBeVisible();
+  expect(queryClient.getQueryState(tournamentKeys.events(7))?.isInvalidated).toBe(true);
   expect(screen.getByText("Status: Finished")).toBeVisible();
   expect(mutations()).toEqual([[eventsUrl, expect.objectContaining({
     method: "POST", body: JSON.stringify({ name: "Kata", judgeCount: 3 }),
@@ -120,7 +141,7 @@ test("failed save displays validation, preserves input, and suppresses repeat su
 });
 
 test.each([204, 409, 500])("only removes the selected event after a successful deletion (%s)", async (status) => {
-  await open();
+  const queryClient = await open();
   click("Delete event");
   expect(screen.getByRole("heading", { name: "Delete Sparring?" })).toBeVisible();
   expect(screen.getByText("Events with entries or scores cannot be deleted.")).toBeVisible();
@@ -149,11 +170,12 @@ test.each([204, 409, 500])("only removes the selected event after a successful d
     expect(screen.queryByRole("button", { name: "Open Sparring" })).toBeNull();
   }
   expect(screen.getByRole("button", { name: "Open Forms" })).toBeVisible();
+  expect(queryClient.getQueryState(tournamentKeys.events(7))?.isInvalidated).toBe(status === 204);
 });
 
 test("shows list loading, failure, retry and an empty response", async () => {
   fetchApi.mockRejectedValueOnce(new TypeError("offline")).mockResolvedValueOnce(json([]));
-  render(<EventWorkspace tournamentId="7" />);
+  renderWorkspace();
   expect(screen.getByText("Loading events…")).toBeVisible();
   expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load events.");
   click("Try again");
@@ -172,7 +194,7 @@ test("shows a missing event and allows returning to the list", async () => {
 
 test("shows a missing tournament without mutation controls", async () => {
   fetchApi.mockResolvedValueOnce(json({ code: "TOURNAMENT_NOT_FOUND" }, 404));
-  render(<EventWorkspace tournamentId="999" />);
+  renderWorkspace(999);
   expect(await screen.findByRole("alert")).toHaveTextContent("Tournament not found.");
   expect(screen.queryByRole("button", { name: "Create event" })).toBeNull();
 });
@@ -181,7 +203,7 @@ test.each([null, { accountRole: "scorekeeper", permissions: ["tournaments:manage
   accountRole: "admin", permissions: [],
 }])("uses shared role and permission checks (%s)", (account) => {
   session.account = account;
-  render(<EventWorkspace tournamentId="7" />);
+  render(<EventsPage />);
   expect(screen.getByRole("alert")).toHaveTextContent("Access denied");
   expect(screen.queryByRole("button")).toBeNull();
   expect(fetchApi).not.toHaveBeenCalled();

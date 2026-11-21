@@ -1,8 +1,8 @@
+import { ApiError } from "@/lib/api/errors";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import TournamentForm from "@/components/TournamentForm";
-import { TournamentError } from "@/lib/tournaments/errors";
 import type { Tournament } from "@/lib/tournaments/types";
 import { deferred, stubLocationReplace } from "./helpers/location";
 
@@ -244,7 +244,7 @@ describe("create form: saving", () => {
 
   test("a failed save keeps every entry, reports the failure and never reports success", async () => {
     client.create.mockRejectedValueOnce(
-      new TournamentError("TOURNAMENT_SAVE_FAILED", 500),
+      new ApiError("TOURNAMENT_SAVE_FAILED", 500),
     );
     render(<TournamentForm />);
     fillValid();
@@ -267,7 +267,7 @@ describe("create form: saving", () => {
 
   test("after a failed save the same entries can be submitted again", async () => {
     client.create.mockRejectedValueOnce(
-      new TournamentError("TOURNAMENT_SAVE_FAILED", 500),
+      new ApiError("TOURNAMENT_SAVE_FAILED", 500),
     );
     render(<TournamentForm />);
     fillValid();
@@ -288,7 +288,7 @@ describe("create form: saving", () => {
 
   test("shows the API's validation errors beside the fields and keeps the entries", async () => {
     client.create.mockRejectedValueOnce(
-      new TournamentError("INVALID_INPUT", 400, [
+      new ApiError("INVALID_INPUT", 400, undefined, [
         { field: "name", message: "name is required" },
         {
           field: "startTimestamp",
@@ -315,7 +315,7 @@ describe("create form: saving", () => {
 
   test("a lost connection says the save could not be confirmed and keeps the entries", async () => {
     client.create.mockRejectedValueOnce(
-      new TournamentError("CONNECTION_ERROR"),
+      new ApiError("CONNECTION_ERROR"),
     );
     render(<TournamentForm />);
     fillValid();
@@ -332,7 +332,7 @@ describe("create form: saving", () => {
 
   test("a rejected CSRF token asks the person to try again and keeps the entries", async () => {
     client.create.mockRejectedValueOnce(
-      new TournamentError("INVALID_CSRF", 403),
+      new ApiError("INVALID_CSRF", 403),
     );
     render(<TournamentForm />);
     fillValid();
@@ -347,7 +347,7 @@ describe("create form: saving", () => {
   });
 
   test("a refused request explains the account lacks permission", async () => {
-    client.create.mockRejectedValueOnce(new TournamentError("FORBIDDEN", 403));
+    client.create.mockRejectedValueOnce(new ApiError("FORBIDDEN", 403));
     render(<TournamentForm />);
     fillValid();
     submit();
@@ -360,7 +360,7 @@ describe("create form: saving", () => {
   test("an ended session sends the browser to sign in", async () => {
     const replace = stubLocationReplace();
     client.create.mockRejectedValueOnce(
-      new TournamentError("UNAUTHENTICATED", 401),
+      new ApiError("UNAUTHENTICATED", 401),
     );
     render(<TournamentForm />);
     fillValid();

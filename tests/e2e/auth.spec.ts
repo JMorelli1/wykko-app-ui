@@ -104,7 +104,7 @@ test("routes scorekeepers correctly and blocks administrator content", async ({
     page.getByRole("alert").filter({ hasText: "Access denied." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Admin Events Page", exact: true }),
+    page.getByRole("heading", { name: "Tournament events", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Return to workspace" }).click();
   await expect(page).toHaveURL(/\/overview$/);
@@ -238,7 +238,7 @@ test("signs out other tabs sharing the cookie without affecting a separate brows
   const secondTab = await context.newPage();
   await secondTab.goto("/events");
   await expect(
-    secondTab.getByRole("heading", { name: "Admin Events Page", exact: true }),
+    secondTab.getByRole("heading", { name: "Tournament events", exact: true }),
   ).toBeVisible();
   const separate = await browser.newContext();
   try {
@@ -456,7 +456,7 @@ for (const { email, routes } of [
     routes: [
       ["/overview", "Quick tournament setup"],
       ["/competitors", "Competitors"],
-      ["/events", "Admin Events Page"],
+      ["/events", "Tournament events"],
       ["/rings", "Rings"],
       ["/scorekeepers", "Admin Scorekeepers Page"],
       ["/tournaments", "Tournaments"],

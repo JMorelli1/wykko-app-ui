@@ -1,8 +1,8 @@
+import { ApiError } from "@/lib/api/errors";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import TournamentList from "@/components/TournamentList";
-import { TournamentError } from "@/lib/tournaments/errors";
 import type { Tournament } from "@/lib/tournaments/types";
 import { deferred, plain, stubLocationReplace } from "./helpers/location";
 
@@ -176,7 +176,7 @@ describe("tournament list", () => {
   });
 
   test("a failed load shows the error and recovers on retry", async () => {
-    client.list.mockRejectedValueOnce(new TournamentError("CONNECTION_ERROR"));
+    client.list.mockRejectedValueOnce(new ApiError("CONNECTION_ERROR"));
     render(<TournamentList />);
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Unable to load tournaments.",
@@ -205,7 +205,7 @@ describe("tournament list", () => {
     ["INVALID_RESPONSE", "Unexpected response."],
     ["API_UNAVAILABLE", "Unable to load tournaments."],
   ])("a %s failure explains what went wrong", async (code, title) => {
-    client.list.mockRejectedValueOnce(new TournamentError(code, 500));
+    client.list.mockRejectedValueOnce(new ApiError(code, 500));
     render(<TournamentList />);
     expect(await screen.findByRole("alert")).toHaveTextContent(title);
   });
@@ -213,7 +213,7 @@ describe("tournament list", () => {
   test("an ended session sends the browser to sign in instead of showing the list", async () => {
     const replace = stubLocationReplace();
     client.list.mockRejectedValueOnce(
-      new TournamentError("UNAUTHENTICATED", 401),
+      new ApiError("UNAUTHENTICATED", 401),
     );
     render(<TournamentList />);
     await waitFor(() =>

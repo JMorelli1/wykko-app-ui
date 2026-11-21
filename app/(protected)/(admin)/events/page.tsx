@@ -1,13 +1,7 @@
-import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
-import PageContentStub from "@/components/PageContentStub";
+import { ScopedEventWorkspace } from "./_components/ScopedEventWorkspace";
+
+export const metadata = { title: "Tournament Events | RingReady" };
 
 export default function EventsPage() {
-  return (
-    <TournamentScope>
-      <PageContentStub
-        title="Admin Events Page"
-        msg="Your admin events content will appear here when it’s ready."
-      />
-    </TournamentScope>
-  );
+  return <ScopedEventWorkspace />;
 }

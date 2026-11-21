@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
@@ -5,7 +6,6 @@ import { FormField } from "@/components/ui/form-field";
 import { FormLayout } from "@/components/ui/form-layout";
 import {
   redirectIfSignedOut,
-  TournamentError,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import type { Ring, RingInput } from "@/lib/tournaments/types";
@@ -19,7 +19,7 @@ function ringTextError(value: string, label: string) {
 }
 
 function saveError(error: unknown) {
-  if (error instanceof TournamentError) {
+  if (error instanceof ApiError) {
     switch (error.code) {
       case "RING_NOT_FOUND":
         return "This ring could not be found. Your changes were kept in this dialog.";
@@ -94,7 +94,7 @@ export function RingDialog({
       await onSave(sendLocation ? { name, location } : { name });
     } catch (error) {
       if (redirectIfSignedOut(error)) return;
-      const fields = error instanceof TournamentError ? error.fields : [];
+      const fields = error instanceof ApiError ? error.fields : [];
       const nameError = fields.find(({ field }) => field === "name")?.message;
       const locationError = fields.find(
         ({ field }) => field === "location",

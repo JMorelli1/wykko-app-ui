@@ -17,39 +17,10 @@ export const currentAccountSchema = z.object({
     ),
 });
 
-export const csrfTokenSchema = z.object({
-  token: z.string().min(1),
-  headerName: z.literal("X-CSRF-TOKEN"),
-});
-
-export const authErrorResponseSchema = z.object({
-  code: z.string(),
-});
-
 export type AccountRole = z.infer<typeof accountRoleSchema>;
 export type CurrentAccount = z.infer<typeof currentAccountSchema>;
-export type CsrfToken = z.infer<typeof csrfTokenSchema>;
 
 /** Choose the shared signed-in landing page. */
 export function landingPath() {
   return "/overview";
-}
-
-/** Validate unknown data with a Zod schema, throwing the supplied error if validation fails. */
-export function parseOrThrow<Schema extends z.ZodType>({
-  schema,
-  value,
-  error,
-}: {
-  schema: Schema;
-  value: unknown;
-  error: Error;
-}): z.output<Schema> {
-  const result = schema.safeParse(value);
-
-  if (!result.success) {
-    throw error;
-  }
-
-  return result.data;
 }

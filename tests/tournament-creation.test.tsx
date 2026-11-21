@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import {
   act,
   fireEvent,
@@ -11,7 +12,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import WorkspaceOverview from "@/components/Workspace/WorkspaceOverview";
-import { TournamentError } from "@/lib/tournaments/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 
 const mocks = vi.hoisted(() => ({
@@ -257,7 +257,7 @@ test("the form surfaces validation errors and focuses the first invalid field", 
 test("API field errors preserve the draft and allow retry", async () => {
   mocks.create
     .mockRejectedValueOnce(
-      new TournamentError("INVALID_INPUT", 400, [
+      new ApiError("INVALID_INPUT", 400, undefined, [
         { field: "venue", message: "Enter a different venue." },
         { field: "startTimestamp", message: "Choose a later start." },
       ]),

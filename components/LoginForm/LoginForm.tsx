@@ -1,11 +1,12 @@
 "use client";
 
+import { ApiError } from "@/lib/api/errors";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { announceSessionChange, createAuthClient } from "@/lib/auth/client";
-import { AuthError, authNotice, type AuthNotice } from "@/lib/auth/errors";
+import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
 import { landingPath } from "@/lib/auth/types";
 import type { LoginFormProps } from "./LoginForm.types";
@@ -16,7 +17,7 @@ const initialNotice = ({
   reason,
   unavailable,
 }: LoginFormProps): AuthNotice | undefined => {
-  if (unavailable) return authNotice(new AuthError("CONNECTION_ERROR"));
+  if (unavailable) return authNotice(new ApiError("CONNECTION_ERROR"));
 
   switch (reason) {
     case "signed-out":
@@ -139,7 +140,7 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
     } catch (error) {
       setNotice(authNotice(error));
       setInvalidCredentials(
-        error instanceof AuthError && error.code === "INVALID_CREDENTIALS",
+        error instanceof ApiError && error.code === "INVALID_CREDENTIALS",
       );
 
       // Preserve the email for retrying, but clear and focus the password field.

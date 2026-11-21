@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api/errors";
 import {
   fireEvent,
   render as rtlRender,
@@ -12,7 +13,6 @@ import { competitorKeys } from "@/lib/competitors/queries";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import CompetitorsPage from "@/app/(protected)/(admin)/competitors/page";
-import { CompetitorApiError } from "@/lib/competitors/client";
 
 const mocks = vi.hoisted(() => ({
   role: "admin",
@@ -53,14 +53,14 @@ vi.mock("@/components/Session", () => ({
 }));
 vi.mock("@/lib/competitors/client", async (original) => ({
   ...(await original<typeof import("@/lib/competitors/client")>()),
-  competitorApi: {
+  createCompetitorClient: () => ({
     tournaments: mocks.tournaments,
     list: mocks.list,
     get: mocks.get,
     create: mocks.create,
     update: mocks.update,
     remove: mocks.remove,
-  },
+  }),
 }));
 const casey = {
   registrationId: 9,
@@ -228,9 +228,8 @@ describe("competitor roster and forms", () => {
   });
   test("failed deletion keeps competitor and displays API refusal", async () => {
     mocks.remove.mockRejectedValue(
-      new CompetitorApiError(
-        409,
-        "DELETE_BLOCKED",
+      new ApiError(
+        "DELETE_BLOCKED", 409,
         "Scores have already been posted.",
       ),
     );
@@ -248,9 +247,9 @@ describe("competitor roster and forms", () => {
   });
   test("failed save preserves form input and displays server validation", async () => {
     mocks.create.mockRejectedValue(
-      new CompetitorApiError(400, "INVALID_INPUT", "Invalid input", {
-        firstName: "Please correct the first name.",
-      }),
+      new ApiError("INVALID_INPUT", 400, "Invalid input", [
+        { field: "firstName", message: "Please correct the first name." },
+      ]),
     );
     await ready();
     fireEvent.click(screen.getByText("Register competitor / walk-in"));
@@ -292,9 +291,8 @@ describe("competitor roster and forms", () => {
       await screen.findByText("Loading registered competitors…"),
     ).toBeInTheDocument();
     reject(
-      new CompetitorApiError(
-        404,
-        "TOURNAMENT_NOT_FOUND",
+      new ApiError(
+        "TOURNAMENT_NOT_FOUND", 404,
         "Tournament not found",
       ),
     );
@@ -374,7 +372,7 @@ test("invalid query IDs do not fall back to another tournament", () => {
 
 test("initial roster errors retry through the boundary without losing the heading", async () => {
   mocks.list.mockRejectedValueOnce(
-    new CompetitorApiError(500, "UNAVAILABLE", "Roster unavailable"),
+    new ApiError("UNAVAILABLE", 500, "Roster unavailable"),
   );
   render(<CompetitorsPage />);
   await screen.findByText("Roster unavailable");
@@ -401,7 +399,7 @@ test("the header refresh targets the selected tournament and preserves the roste
   expect(mocks.list).toHaveBeenLastCalledWith(7);
   expect(screen.getByText("Casey Brooks")).toBeVisible();
 
-  rejectRefresh(new CompetitorApiError(500, "UNAVAILABLE", "Refresh failed"));
+  rejectRefresh(new ApiError("UNAVAILABLE", 500, "Refresh failed"));
   await screen.findByText(/Could not refresh roster/);
   expect(screen.getByText("Casey Brooks")).toBeVisible();
   expect(screen.getByRole("button", { name: "Refresh roster" })).toBeEnabled();

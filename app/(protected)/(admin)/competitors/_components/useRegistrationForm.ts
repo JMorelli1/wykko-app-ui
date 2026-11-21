@@ -1,5 +1,5 @@
+import { ApiError } from "@/lib/api/errors";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { CompetitorApiError } from "@/lib/competitors/client";
 import {
   validateCompetitor,
   type CompetitorInput,
@@ -51,7 +51,13 @@ export function useRegistrationForm(
         lastName: values.lastName.trim(),
       });
     } catch (error) {
-      if (error instanceof CompetitorApiError) setErrors(error.fieldErrors);
+      if (error instanceof ApiError) {
+        setErrors(
+          Object.fromEntries(
+            error.fields.map(({ field, message }) => [field, message]),
+          ),
+        );
+      }
       setError(error instanceof Error ? error.message : "Please try again.");
     } finally {
       inFlight.current = false;

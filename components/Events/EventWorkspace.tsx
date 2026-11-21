@@ -1,15 +1,16 @@
 "use client";
 
+import { ApiError } from "@/lib/api/errors";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSession } from "@/components/Session";
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
-import { createEventClient, EventApiError, type SavedEvent } from "@/lib/events/client";
-import { redirectIfSignedOut, TournamentError } from "@/lib/tournaments/errors";
-import { canManageTournaments } from "@/lib/tournaments/permissions";
+import { createEventClient, type SavedEvent } from "@/lib/events/client";
+import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { tournamentKeys } from "@/lib/tournaments/queries";
 import styles from "./EventWorkspace.module.css";
 
 type View =
@@ -19,15 +20,8 @@ type View =
 
 const statusLabels = { SETUP: "Setup", IN_PROGRESS: "In progress", FINISHED: "Finished" };
 
-export default function EventWorkspace({ tournamentId }: { tournamentId: string }) {
-  const { account } = useSession();
-  if (!account || account.accountRole !== "admin" || !canManageTournaments(account)) {
-    return <Alert title="Access denied" message="Administrator access is required to manage events." />;
-  }
-  return <TournamentEvents key={tournamentId} tournamentId={tournamentId} />;
-}
-
-function TournamentEvents({ tournamentId }: { tournamentId: string }) {
+export default function EventWorkspace({ tournamentId }: { tournamentId: number }) {
+  const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
   const [events, setEvents] = useState<SavedEvent[]>();
   const [attempt, setAttempt] = useState(0);
@@ -77,7 +71,7 @@ function TournamentEvents({ tournamentId }: { tournamentId: string }) {
     } catch (failure) {
       if (!redirectIfSignedOut(failure)) {
         const notice = eventNotice(failure, failureTitle);
-        const field = failure instanceof TournamentError
+        const field = failure instanceof ApiError
           ? failure.fields.find((issue) => issue.field === "name")
           : undefined;
         if (field) setNameError(field.message);
@@ -107,6 +101,12 @@ function TournamentEvents({ tournamentId }: { tournamentId: string }) {
       setEvents((current = []) => eventId === undefined
         ? [...current, saved]
         : current.map((event) => event.eventId === eventId ? saved : event));
+      if (eventId === undefined) {
+        void queryClient.invalidateQueries({
+          queryKey: tournamentKeys.events(tournamentId),
+          exact: true,
+        });
+      }
       show({ mode: "details", event: saved });
     }, "Unable to save event.");
   }
@@ -115,14 +115,18 @@ function TournamentEvents({ tournamentId }: { tournamentId: string }) {
     void mutate(async () => {
       await client.remove(eventId);
       setEvents((current) => current?.filter((event) => event.eventId !== eventId));
+      void queryClient.invalidateQueries({
+        queryKey: tournamentKeys.events(tournamentId),
+        exact: true,
+      });
       show({ mode: "list" });
     }, "Unable to delete event.");
   }
 
   return (
     <section className={styles.workspace} aria-labelledby="events-heading">
-      <LinkButton href={`/admin/tournaments/${encodeURIComponent(tournamentId)}`} variant="link">
-        ← Tournament details
+      <LinkButton href={`/overview?tournamentId=${tournamentId}`} variant="link">
+        ← Back to Overview
       </LinkButton>
       <h1 id="events-heading">Tournament events</h1>
       {error && <Alert {...error} />}
@@ -218,10 +222,10 @@ function TournamentEvents({ tournamentId }: { tournamentId: string }) {
 }
 
 function eventNotice(error: unknown, title: string, resource = "Event") {
-  if (error instanceof TournamentError) {
+  if (error instanceof ApiError) {
     if (error.code === "TOURNAMENT_NOT_FOUND") title = "Tournament not found.";
     else if (error.status === 404 || error.code === "INVALID_ID") title = `${resource} not found.`;
   }
-  const detail = error instanceof EventApiError ? error.detail?.message : undefined;
+  const detail = error instanceof ApiError ? error.serverMessage : undefined;
   return { title, message: detail || "Please try again." };
 }

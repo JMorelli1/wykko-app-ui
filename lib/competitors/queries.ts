@@ -5,7 +5,8 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { competitorApi } from "./client";
+import { useState } from "react";
+import { createCompetitorClient } from "./client";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import type { CompetitorInput } from "./types";
 
@@ -17,7 +18,7 @@ export const competitorKeys = {
 export const rosterOptions = (id: number) =>
   queryOptions({
     queryKey: competitorKeys.list(id),
-    queryFn: () => competitorApi.list(id),
+    queryFn: () => createCompetitorClient().list(id),
   });
 
 export function useCompetitors(id: number) {
@@ -27,17 +28,18 @@ export function useCompetitors(id: number) {
 export function useCompetitor(id: number, registrationId: number) {
   return useQuery({
     queryKey: competitorKeys.detail(id, registrationId),
-    queryFn: () => competitorApi.get(id, registrationId),
+    queryFn: () => createCompetitorClient().get(id, registrationId),
   });
 }
 
 export function useCompetitorMutations(id: number) {
   const client = useQueryClient();
+  const [api] = useState(createCompetitorClient);
   const invalidate = () => {
     void client.invalidateQueries({ queryKey: competitorKeys.list(id) });
   };
   const create = useMutation({
-    mutationFn: (input: CompetitorInput) => competitorApi.create(id, input),
+    mutationFn: (input: CompetitorInput) => api.create(id, input),
     onSuccess: invalidate,
   });
   const update = useMutation({
@@ -47,12 +49,11 @@ export function useCompetitorMutations(id: number) {
     }: {
       registrationId: number;
       input: CompetitorInput;
-    }) => competitorApi.update(id, registrationId, input),
+    }) => api.update(id, registrationId, input),
     onSuccess: invalidate,
   });
   const remove = useMutation({
-    mutationFn: (registrationId: number) =>
-      competitorApi.remove(id, registrationId),
+    mutationFn: (registrationId: number) => api.remove(id, registrationId),
     onSuccess: invalidate,
   });
   return { create, update, remove };

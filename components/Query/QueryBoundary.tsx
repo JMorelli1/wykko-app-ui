@@ -1,7 +1,8 @@
 "use client";
 
+import { ApiError } from "@/lib/api/errors";
 import { Component, Suspense, type ReactNode } from "react";
-import { TournamentError, tournamentNotice } from "@/lib/tournaments/errors";
+import { tournamentNotice } from "@/lib/tournaments/errors";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 
 export function requestMessage(error: unknown) {
@@ -12,17 +13,22 @@ export function requestMessage(error: unknown) {
     error.status === 404
   )
     return "Tournament or registration not found.";
-  if (error instanceof TournamentError) {
+  return error instanceof Error ? error.message : "Please try again.";
+}
+
+function tournamentRequestMessage(error: unknown) {
+  if (error instanceof ApiError && error.status !== 404) {
     const notice = tournamentNotice(error, "open");
     return `${notice.title} ${notice.message}`;
   }
-  return error instanceof Error ? error.message : "Please try again.";
+  return requestMessage(error);
 }
 
 class ErrorBoundary extends Component<
   {
     children: ReactNode;
     onReset: () => void;
+    formatError: (error: unknown) => string;
     fallbackHeader?: ReactNode;
   },
   { error: Error | null }
@@ -37,7 +43,7 @@ class ErrorBoundary extends Component<
         <>
           {this.props.fallbackHeader}
           <div role="alert">
-            <p>{requestMessage(this.state.error)}</p>
+            <p>{this.props.formatError(this.state.error)}</p>
             <button
               type="button"
               onClick={() => {
@@ -58,15 +64,21 @@ export function QueryBoundary({
   children,
   loading,
   fallbackHeader,
+  formatError = tournamentRequestMessage,
 }: {
   children: ReactNode;
   loading: string;
+  formatError?: (error: unknown) => string;
   fallbackHeader?: ReactNode;
 }) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
-        <ErrorBoundary onReset={reset} fallbackHeader={fallbackHeader}>
+        <ErrorBoundary
+          onReset={reset}
+          fallbackHeader={fallbackHeader}
+          formatError={formatError}
+        >
           <Suspense
             fallback={
               <>

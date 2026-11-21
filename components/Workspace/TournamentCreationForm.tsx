@@ -1,10 +1,10 @@
+import { ApiError } from "@/lib/api/errors";
 import { FormField } from "@/components/ui/form-field";
 import { FormHint, FormLayout } from "@/components/ui/form-layout";
 import type { AuthNotice } from "@/lib/auth/errors";
 import { timeZoneLabel } from "@/lib/tournaments/datetime";
 import {
   redirectIfSignedOut,
-  TournamentError,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import {
@@ -69,7 +69,7 @@ export function useTournamentCreationForm(onCreated: (id: number) => void) {
     } catch (error) {
       submitting.current = false;
       if (redirectIfSignedOut(error)) return;
-      if (error instanceof TournamentError)
+      if (error instanceof ApiError)
         setErrors(tournamentApiFieldErrors(error.fields));
       setNotice(tournamentNotice(error, "save"));
       return;
