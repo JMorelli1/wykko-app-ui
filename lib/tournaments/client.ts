@@ -4,14 +4,16 @@ import { parseOrThrow, type CsrfToken } from "@/lib/auth/types";
 import { z } from "zod";
 import { TournamentError } from "./errors";
 import {
+  ringListSchema,
+  ringSchema,
   tournamentErrorResponseSchema,
   tournamentListSchema,
   tournamentSchema,
   type CreateTournamentRequest,
+  type RingInput,
 } from "./types";
 
 const eventListSchema = z.array(z.object({ eventId: z.number().int() }));
-const ringListSchema = z.array(z.object({ ringId: z.number().int() }));
 
 /** Call a same-origin tournament route, parse its JSON, and convert failures to TournamentError. */
 async function request(path: string, init?: RequestInit): Promise<unknown> {
@@ -58,6 +60,57 @@ export function createTournamentClient() {
     }
   }
 
+  /** On a CSRF rejection, refresh for the user's next attempt without resending the write. */
+  async function write(
+    path: string,
+    method: "POST" | "PATCH",
+    input: CreateTournamentRequest | RingInput,
+  ) {
+    const token = await csrfToken();
+    try {
+      return await request(path, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          [token.headerName]: token.token,
+        },
+        body: JSON.stringify(input),
+      });
+    } catch (error) {
+      if (error instanceof TournamentError && error.code === "INVALID_CSRF") {
+        csrf = undefined;
+        try {
+          await csrfToken();
+        } catch {
+          throw new TournamentError("CSRF_REFRESH_FAILED");
+        }
+      }
+      if (
+        error instanceof TournamentError &&
+        error.code === "UNAUTHENTICATED"
+      ) {
+        csrf = undefined;
+      }
+      throw error;
+    }
+  }
+
+  async function saveRing(id: number, input: RingInput, ringId?: number) {
+    const editing = ringId !== undefined;
+    return parseOrThrow({
+      schema: ringSchema.refine(
+        (ring) =>
+          ring.tournamentId === id && (!editing || ring.ringId === ringId),
+      ),
+      value: await write(
+        editing ? `/${id}/rings/${ringId}` : `/${id}/rings`,
+        editing ? "PATCH" : "POST",
+        input,
+      ),
+      error: new TournamentError("INVALID_RESPONSE"),
+    });
+  }
+
   return {
     /** All saved tournaments, latest start first. */
     async list() {
@@ -87,45 +140,22 @@ export function createTournamentClient() {
 
     async listRings(id: number) {
       return parseOrThrow({
-        schema: ringListSchema,
+        schema: ringListSchema.refine((rings) =>
+          rings.every((ring) => ring.tournamentId === id),
+        ),
         value: await request(`/${id}/rings`),
         error: new TournamentError("INVALID_RESPONSE"),
       });
     },
 
-    /** Create a tournament. A rejected CSRF token is refreshed for the next attempt, never retried here. */
+    saveRing,
+
     async create(input: CreateTournamentRequest) {
-      const token = await csrfToken();
-      try {
-        return parseOrThrow({
-          schema: tournamentSchema,
-          value: await request("", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              [token.headerName]: token.token,
-            },
-            body: JSON.stringify(input),
-          }),
-          error: new TournamentError("INVALID_RESPONSE"),
-        });
-      } catch (error) {
-        if (error instanceof TournamentError && error.code === "INVALID_CSRF") {
-          csrf = undefined;
-          try {
-            await csrfToken();
-          } catch {
-            throw new TournamentError("CSRF_REFRESH_FAILED");
-          }
-        }
-        if (
-          error instanceof TournamentError &&
-          error.code === "UNAUTHENTICATED"
-        ) {
-          csrf = undefined;
-        }
-        throw error;
-      }
+      return parseOrThrow({
+        schema: tournamentSchema,
+        value: await write("", "POST", input),
+        error: new TournamentError("INVALID_RESPONSE"),
+      });
     },
   };
 }

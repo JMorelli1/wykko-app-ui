@@ -1,13 +1,27 @@
-import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
-import PageContentStub from "@/components/PageContentStub";
+"use client";
 
-export default function RingsPage() {
+import Link from "next/link";
+import { QueryBoundary } from "@/components/Query/QueryBoundary";
+import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
+import { RingsHeader, RingsPage } from "./_components/RingsPage";
+
+export default function RingsRoute() {
+  const fallbackHeader = <RingsHeader />;
   return (
-    <TournamentScope>
-      <PageContentStub
-        title="Admin Ring Page"
-        msg="Your admin ring content will appear here when it’s ready."
-      />
+    <TournamentScope
+      fallbackHeader={fallbackHeader}
+      empty={
+        <p>
+          No tournaments yet. <Link href="/overview">Create a tournament</Link>{" "}
+          before adding rings.
+        </p>
+      }
+    >
+      {(id) => (
+        <QueryBoundary fallbackHeader={fallbackHeader} loading="Loading rings…">
+          <RingsPage tournamentId={id} />
+        </QueryBoundary>
+      )}
     </TournamentScope>
   );
 }

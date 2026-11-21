@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { TournamentError } from "./errors";
-import type { CreateTournamentRequest } from "./types";
+import type { CreateTournamentRequest, Ring, RingInput } from "./types";
 import { createTournamentClient } from "./client";
 
 export const tournamentKeys = {
@@ -46,6 +46,25 @@ export function useTournaments() {
 
 export function useTournament(id: number) {
   return useSuspenseQuery(tournamentOptions(id));
+}
+
+export function useSaveRing(id: number) {
+  const client = useQueryClient();
+  const queryKey = tournamentKeys.rings(id);
+  return useMutation({
+    mutationFn: ({ input, ringId }: { input: RingInput; ringId?: number }) =>
+      createTournamentClient().saveRing(id, input, ringId),
+    onSuccess: async (saved) => {
+      await client.cancelQueries({ queryKey, exact: true });
+      client.setQueryData<Ring[]>(queryKey, (rings) => {
+        if (!rings) return undefined;
+        return rings.some((ring) => ring.ringId === saved.ringId)
+          ? rings.map((ring) => (ring.ringId === saved.ringId ? saved : ring))
+          : [...rings, saved];
+      });
+      void client.invalidateQueries({ queryKey, exact: true });
+    },
+  });
 }
 
 export function useCreateTournament() {

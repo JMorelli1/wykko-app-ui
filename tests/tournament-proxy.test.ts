@@ -4,7 +4,11 @@ vi.mock("server-only", () => ({}));
 import { GET, POST } from "@/app/api/tournaments/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
 import { GET as getEvents } from "@/app/api/tournaments/[id]/events/route";
-import { GET as getRings } from "@/app/api/tournaments/[id]/rings/route";
+import {
+  GET as getRings,
+  POST as createRing,
+} from "@/app/api/tournaments/[id]/rings/route";
+import { PATCH as updateRing } from "@/app/api/tournaments/[id]/rings/[ringId]/route";
 
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "http://localhost:8000");
@@ -184,6 +188,60 @@ test("passes a not-found response through", async () => {
   );
   expect(result.status).toBe(404);
   expect(await result.json()).toMatchObject({ code: "TOURNAMENT_NOT_FOUND" });
+});
+
+test.each([
+  { method: "POST", suffix: "", status: 201, handler: createRing },
+  { method: "PATCH", suffix: "/3", status: 200, handler: updateRing },
+])(
+  "forwards a ring $method with the original body and CSRF token",
+  async ({ method, suffix, status, handler }) => {
+    const saved = {
+      ringId: 3,
+      tournamentId: 7,
+      name: "Ring A",
+      location: null,
+    };
+    const fetch = vi.fn().mockResolvedValue(Response.json(saved, { status }));
+    vi.stubGlobal("fetch", fetch);
+    const body = '{"name":"Ring A"}';
+    const response = await handler(
+      new Request(`http://localhost:3000/api/tournaments/7/rings${suffix}`, {
+        method,
+        headers: forwardedHeaders,
+        body,
+      }),
+      { params: Promise.resolve({ id: "7", ringId: "3" }) },
+    );
+    const [url, options] = fetch.mock.calls[0];
+    expect(url.toString()).toBe(
+      `http://localhost:8000/tournaments/7/rings${suffix}`,
+    );
+    expect(options).toMatchObject({ method, body });
+    expect(options.headers.get("x-csrf-token")).toBe("masked");
+    expect(options.headers.get("cookie")).toBe("SESSION=abc");
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual(saved);
+  },
+);
+
+test.each([
+  { id: "bad", ringId: "3" },
+  { id: "7", ringId: "bad" },
+  { id: "7", ringId: "0" },
+])("rejects invalid ring write IDs before forwarding them", async (params) => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const response = await updateRing(
+    new Request("http://localhost:3000/api/tournaments/7/rings/3", {
+      method: "PATCH",
+      body: "{}",
+    }),
+    { params: Promise.resolve(params) },
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ code: "INVALID_ID" });
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test.each([

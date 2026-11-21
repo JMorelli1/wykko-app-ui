@@ -18,7 +18,9 @@ export async function proxyApi(
     const upstream = await fetchApi(path, {
       method: request.method,
       headers: request.headers,
-      body: request.method === "POST" ? await request.text() : undefined,
+      body: ["POST", "PATCH"].includes(request.method)
+        ? await request.text()
+        : undefined,
     });
     const contentType = upstream.headers.get("content-type");
     // HEAD requests and these status codes must return a response without a body.
@@ -68,7 +70,7 @@ export function proxyTournaments(
 export function proxyTournamentById(
   request: Request,
   id: string,
-  collection?: "events" | "rings",
+  resource?: { collection: "events" | "rings"; itemId?: string },
 ): Promise<Response> | Response {
   // Only numeric IDs may form part of the upstream path.
   if (!/^\d{1,18}$/.test(id)) {
@@ -80,8 +82,16 @@ export function proxyTournamentById(
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }
+  const itemId = resource?.itemId;
+  if (itemId !== undefined && !/^[1-9]\d{0,17}$/.test(itemId)) {
+    return Response.json(
+      { code: "INVALID_ID", message: "The ring identifier is not valid." },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const suffix = resource ? `/${resource.collection}` : "";
   return proxyTournaments(
     request,
-    collection ? `/tournaments/${id}/${collection}` : `/tournaments/${id}`,
+    `/tournaments/${id}${suffix}${itemId === undefined ? "" : `/${itemId}`}`,
   );
 }

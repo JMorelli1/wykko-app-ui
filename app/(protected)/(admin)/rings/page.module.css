@@ -1,0 +1,129 @@
+.add {
+  width: 100%;
+  margin-block-end: 1.5rem;
+}
+
+.notice {
+  margin-block-end: 1rem;
+  color: var(--wykko-text-primary);
+}
+
+.notice:empty {
+  margin: 0;
+}
+
+.rings {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: 0.9375rem;
+  background: var(--wykko-surface-card);
+}
+
+.summary,
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+}
+
+.heading {
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.mat {
+  --mat-blue: light-dark(#1769a8, #287ab7);
+  --mat-red: light-dark(#cc3747, #db5160);
+
+  position: relative;
+  flex: none;
+  inline-size: 4rem;
+  aspect-ratio: 1;
+  border-radius: 0.3125rem;
+  background: var(--mat-blue);
+}
+
+.matBoundary,
+.matFloor {
+  position: absolute;
+}
+
+.matBoundary {
+  inset: 10%;
+  background: var(--mat-red);
+}
+
+.matFloor {
+  inset: 12.5%;
+  background: var(--mat-blue);
+}
+
+.matFloor::before,
+.matFloor::after {
+  content: "";
+  position: absolute;
+  inset-inline: 33%;
+  block-size: 15%;
+  background: var(--mat-red);
+}
+
+.matFloor::before {
+  inset-block-start: 17%;
+}
+
+.matFloor::after {
+  inset-block-end: 17%;
+}
+
+.name {
+  font-size: 1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.reference {
+  flex: none;
+  color: var(--wykko-text-muted);
+  font-size: 0.75rem;
+}
+
+.location {
+  color: var(--wykko-text-muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.edit {
+  justify-self: start;
+}
+
+.empty {
+  padding: 2rem 1rem;
+  border: 1px dashed var(--wykko-border-strong);
+  border-radius: 0.9375rem;
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 610px) {
+  .edit {
+    width: 100%;
+  }
+}

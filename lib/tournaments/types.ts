@@ -15,6 +15,15 @@ export const tournamentSchema = z.object({
 
 export const tournamentListSchema = z.array(tournamentSchema);
 
+export const ringSchema = z.object({
+  ringId: z.number().int().positive(),
+  tournamentId: z.number().int().positive(),
+  name: z.string(),
+  location: z.string().nullable(),
+});
+
+export const ringListSchema = z.array(ringSchema);
+
 export const fieldIssueSchema = z.object({
   field: z.string(),
   message: z.string(),
@@ -28,6 +37,8 @@ export const tournamentErrorResponseSchema = z.object({
 });
 
 export type Tournament = z.infer<typeof tournamentSchema>;
+export type Ring = z.infer<typeof ringSchema>;
+export type RingInput = { name: string; location?: string };
 export type FieldIssue = z.infer<typeof fieldIssueSchema>;
 
 /** The agreed create request. startTimestamp is ISO-8601 WITH an offset, e.g. 2026-09-12T10:00:00-05:00. */

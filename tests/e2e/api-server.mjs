@@ -8,6 +8,8 @@ let tournaments = [];
 let nextTournamentId = 1;
 let competitors = [];
 let nextRegistrationId = 1;
+let rings = [];
+let nextRingId = 1;
 let failNextTournamentSave = false;
 
 const cookie = (id, age) =>
@@ -25,6 +27,7 @@ const fail = (response, status, code) =>
 
 const MANAGE_TOURNAMENTS = "tournaments:manage";
 const READ_RINGS = "rings:read";
+const MANAGE_RINGS = "rings:manage";
 const START_PATTERN =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -93,6 +96,8 @@ createServer(async (request, response) => {
       tournaments = [];
       competitors = [];
       nextRegistrationId = 1;
+      rings = [];
+      nextRingId = 1;
       nextTournamentId = 1;
       failNextTournamentSave = false;
     }
@@ -175,7 +180,7 @@ createServer(async (request, response) => {
         accountRole,
         permissions:
           accountRole === "admin"
-            ? ["users:read", MANAGE_TOURNAMENTS, READ_RINGS]
+            ? ["users:read", MANAGE_TOURNAMENTS, READ_RINGS, MANAGE_RINGS]
             : [READ_RINGS],
         expiresAt: new Date(Date.now() + lifetime).toISOString(),
       };
@@ -292,10 +297,15 @@ createServer(async (request, response) => {
     const isRead = request.method === "GET";
     const isCreate =
       request.method === "POST" && tournamentRoute === "collection";
-    if (!isRead && !isCreate) return fail(response, 403, "FORBIDDEN");
+    const isRingWrite =
+      collection === "rings" &&
+      ((request.method === "POST" && rest.length === 0) ||
+        (request.method === "PATCH" && rest.length === 1));
+    if (!isRead && !isCreate && !isRingWrite)
+      return fail(response, 403, "FORBIDDEN");
     // Like the live security chain: CSRF for writes, then sign-in, then permission.
     if (
-      isCreate &&
+      (isCreate || isRingWrite) &&
       (!session ||
         request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf)
     )
@@ -305,9 +315,72 @@ createServer(async (request, response) => {
       Date.parse(session.account.expiresAt) <= Date.now()
     )
       return fail(response, 401, "UNAUTHENTICATED");
-    const permission = collection === "rings" ? READ_RINGS : MANAGE_TOURNAMENTS;
+    const permission =
+      collection === "rings"
+        ? isRingWrite
+          ? MANAGE_RINGS
+          : READ_RINGS
+        : MANAGE_TOURNAMENTS;
     if (!session.account.permissions.includes(permission))
       return fail(response, 403, "FORBIDDEN");
+
+    if (collection === "rings") {
+      const [ringIdText] = rest;
+      if (!/^\d+$/.test(idText) || (ringIdText && !/^\d+$/.test(ringIdText)))
+        return fail(response, 400, "INVALID_ID");
+      const tournamentId = Number(idText);
+      if (!tournaments.some((tournament) => tournament.id === tournamentId))
+        return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+      const scoped = rings.filter((ring) => ring.tournamentId === tournamentId);
+      const existing = scoped.find(
+        (ring) => ring.ringId === Number(ringIdText),
+      );
+      if (ringIdText && !existing) return fail(response, 404, "RING_NOT_FOUND");
+      if (isRead) return json(response, 200, existing ?? scoped);
+      let input;
+      try {
+        input = JSON.parse(body);
+      } catch {
+        return fail(response, 400, "INVALID_INPUT");
+      }
+      const name = input?.name;
+      const location = input?.location;
+      if (
+        typeof name !== "string" ||
+        !name.trim() ||
+        name.length > 255 ||
+        name.includes("\0")
+      )
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "Check the ring name.",
+          fields: [{ field: "name", message: "Enter a valid ring name." }],
+        });
+      if (
+        location != null &&
+        (typeof location !== "string" ||
+          location.length > 255 ||
+          location.includes("\0"))
+      )
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "Check the location.",
+          fields: [{ field: "location", message: "Enter a valid location." }],
+        });
+      if (existing) {
+        existing.name = name;
+        if (location != null) existing.location = location;
+        return json(response, 200, existing);
+      }
+      const saved = {
+        ringId: nextRingId++,
+        name,
+        tournamentId,
+        location: location ?? null,
+      };
+      rings.push(saved);
+      return json(response, 201, saved);
+    }
 
     if (isCreate) {
       let input;
@@ -369,8 +442,7 @@ createServer(async (request, response) => {
       return fail(response, 400, "INVALID_ID");
     const found = tournaments.find((t) => t.id === Number(idText));
     if (!found) return fail(response, 404, "TOURNAMENT_NOT_FOUND");
-    if (collection === "events" || collection === "rings")
-      return json(response, 200, []);
+    if (collection === "events") return json(response, 200, []);
     if (collection !== undefined) return fail(response, 400, "INVALID_ID");
     return json(response, 200, publicTournament(found));
   }

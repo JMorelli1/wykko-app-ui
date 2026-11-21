@@ -1,9 +1,11 @@
 import { proxyTournamentById } from "@/lib/server/api-proxy";
 
-export async function GET(
+async function rings(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  return proxyTournamentById(request, id, "rings");
+  return proxyTournamentById(request, id, { collection: "rings" });
 }
+
+export { rings as GET, rings as POST };

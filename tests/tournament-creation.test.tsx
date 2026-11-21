@@ -177,7 +177,14 @@ test("counts use the selected tournament and the empty message disappears when e
       case "/api/tournaments/8/events":
         return Response.json([{ eventId: 1 }]);
       case "/api/tournaments/8/rings":
-        return Response.json([{ ringId: 1 }, { ringId: 2 }, { ringId: 3 }]);
+        return Response.json(
+          [1, 2, 3].map((ringId) => ({
+            ringId,
+            tournamentId: 8,
+            name: `Ring ${ringId}`,
+            location: null,
+          })),
+        );
       default:
         return Response.json([]);
     }

@@ -40,7 +40,6 @@
 
 .tabs {
   display: flex;
-  gap: 6px;
   overflow-x: auto;
   white-space: nowrap;
   padding: 0;
@@ -59,10 +58,11 @@
 .tabs a[aria-current="page"] {
   border-color: var(--wykko-nav-indicator) !important;
   color: var(--wykko-nav-active-foreground) !important;
-  background: var(--wykko-nav-active-background) !important;
+  background: var(--wykko-nav-active) !important;
 }
 
 .tabs a:focus-visible {
+  background-color: var(--wykko-surface-canvas);
   outline: 2px solid var(--wykko-control-focus-ring);
   outline-offset: -2px;
 }

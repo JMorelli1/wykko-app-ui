@@ -171,7 +171,6 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
               {(["edit", "delete"] as const).map((kind) => (
                 <Button
                   key={kind}
-                  style={{minWidth: '50px'}}
                   type="button"
                   variant={kind === "delete" ? "destructive" : "outline"}
                   size="sm"

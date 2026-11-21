@@ -5,5 +5,5 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  return proxyTournamentById(request, id, "events");
+  return proxyTournamentById(request, id, { collection: "events" });
 }
