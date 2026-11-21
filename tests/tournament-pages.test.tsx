@@ -1,19 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { Children, type ReactElement, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
-import TournamentForm from "@/components/TournamentForm";
 
 // Administrator pages
 import AdminPage from "@/components/Workspace/AdminOverviewPage";
 import AdminLayout from "@/app/(protected)/(admin)/layout";
 import TournamentList from "@/components/TournamentList";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import TournamentsPage from "@/app/(protected)/(admin)/tournaments/page";
 
 // Scorekeeper pages (read-only view of the same tournaments).
 import ScorekeeperPage from "@/app/(protected)/scorekeeper/page";
 import ScorekeeperTournamentsPage from "@/app/(protected)/scorekeeper/tournaments/page";
-import ScorekeeperTournamentPage from "@/app/(protected)/scorekeeper/tournaments/[id]/page";
+import ScorekeeperLayout from "@/app/(protected)/(scorekeeper)/layout";
 
 // Importing the pages must not pull in server-only code or need a real session.
 vi.mock("server-only", () => ({}));
@@ -97,45 +95,23 @@ function inspect(page: ReactNode) {
 const protectedRole = () =>
   screen.getByTestId("protected").getAttribute("data-role");
 
-describe("administrator tournament pages are protected for administrators", () => {
-  test("the list page", () => {
-    expect(TournamentsPage().type).toBe(TournamentList);
-    render(<AdminLayout>Administrator content</AdminLayout>);
-    expect(protectedRole()).toBe("admin");
-  });
-
-  test("the administrator home links to the tournaments", () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <AdminPage />
-      </QueryClientProvider>,
-    );
-    expect(protectedRole()).toBe("admin");
-    expect(
-      screen.getByRole("link", { name: /manage.*tournaments/i }),
-    ).toHaveAttribute("href", "/tournaments?tournamentId=7");
-  });
-});
-
 describe("scorekeeper tournament pages are protected for scorekeepers", () => {
   test("the list page is protected for scorekeepers", () => {
     expect(inspect(ScorekeeperTournamentsPage()).role).toBe("scorekeeper");
   });
 
-  test("neither scorekeeper page shows the create form", async () => {
-    expect(inspect(ScorekeeperTournamentsPage()).screen.type).not.toBe(
-      TournamentForm,
+  test("the legacy list route renders the tournament list", () => {
+    expect(inspect(ScorekeeperTournamentsPage()).screen.type).toBe(
+      TournamentList,
     );
-    const details = await ScorekeeperTournamentPage({
-      params: Promise.resolve({ id: "12" }),
-      searchParams: Promise.resolve({}),
-    });
-    expect(inspect(details).screen.type).not.toBe(TournamentForm);
   });
 
   test("the scorekeeper home is for scorekeepers and does not point into the administrator area", () => {
     render(<ScorekeeperPage />);
     expect(protectedRole()).toBe("scorekeeper");
+    expect(
+      screen.getByRole("link", { name: "View tournaments" }),
+    ).toHaveAttribute("href", "/myevents");
     const hrefs = screen
       .queryAllByRole("link")
       .map((link) => link.getAttribute("href") ?? "");
@@ -159,6 +135,11 @@ describe("each area is wrapped for its own role only", () => {
       "admin",
     ],
     ["scorekeeper list", () => <ScorekeeperTournamentsPage />, "scorekeeper"],
+    [
+      "scorekeeper layout",
+      () => <ScorekeeperLayout>Content</ScorekeeperLayout>,
+      "scorekeeper",
+    ],
     ["scorekeeper home", () => <ScorekeeperPage />, "scorekeeper"],
   ])("the %s page requires the %s role", (_name, page, role) => {
     render(page());

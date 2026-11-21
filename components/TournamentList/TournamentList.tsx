@@ -101,7 +101,7 @@ const TournamentList = () => {
       {state.status === "ready" && state.tournaments.length > 0 && (
         <ul className={styles.list}>
           {state.tournaments.map((tournament) => (
-            <li key={tournament.id} className={styles.item}>
+            <li key={tournament.tournamentId} className={styles.item}>
               <div className={styles.summary}>
                 <h2 className={styles.name}>{tournament.name}</h2>
                 <p className={styles.meta}>
@@ -113,7 +113,11 @@ const TournamentList = () => {
               {role && (
                 <LinkButton
                   variant="outline"
-                  href={`/${role}/tournaments/${tournament.id}`}
+                  href={
+                    role === "scorekeeper"
+                      ? `/myevents?tournamentId=${tournament.tournamentId}`
+                      : `/${role}/tournaments/${tournament.tournamentId}`
+                  }
                   aria-label={`Open ${tournament.name}`}
                 >
                   Open

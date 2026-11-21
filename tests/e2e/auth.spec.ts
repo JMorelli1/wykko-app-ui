@@ -466,7 +466,7 @@ for (const { email, routes } of [
     email: "scorekeeper@example.com",
     routes: [
       ["/overview", "Scorekeeper Overview Page"],
-      ["/myevents", "Scorekeeper My Events Page"],
+      ["/myevents", "Tournaments"],
     ],
   },
 ]) {

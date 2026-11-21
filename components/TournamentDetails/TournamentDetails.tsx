@@ -32,6 +32,7 @@ const TournamentDetails = ({
 }: TournamentDetailsProps) => {
   const { account } = useSession();
   const role = account?.accountRole;
+  const listHref = role === "scorekeeper" ? "/myevents" : "/admin/tournaments";
   const [client] = useState(createTournamentClient);
   const [state, setState] = useState<DetailsState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -62,7 +63,7 @@ const TournamentDetails = ({
     <section className={styles.section} aria-labelledby="tournament-heading">
       {role && (
         <LinkButton
-          href={`/${role}/tournaments`}
+          href={listHref}
           variant="link"
           size="sm"
           className={styles.back}
@@ -83,7 +84,7 @@ const TournamentDetails = ({
         <div className={styles.stack}>
           <Alert {...tournamentNotice(state.error, "open")} />
           {isNotFound(state.error) ? (
-            <LinkButton href="/admin/tournaments" variant="outline">
+            <LinkButton href={listHref} variant="outline">
               Back to tournaments
             </LinkButton>
           ) : (

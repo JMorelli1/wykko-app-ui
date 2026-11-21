@@ -1,10 +1,36 @@
-import PageContentStub from "@/components/PageContentStub";
+import { Suspense } from "react";
+import TournamentDetails from "@/components/TournamentDetails";
+import TournamentList from "@/components/TournamentList";
 
-export default function MyEventsPage() {
+export const metadata = { title: "My Events | RingReady" };
+
+type MyEventsPageProps = {
+  searchParams: Promise<{
+    tournamentId?: string | string[];
+    created?: string | string[];
+  }>;
+};
+
+export default function MyEventsPage({ searchParams }: MyEventsPageProps) {
   return (
-    <PageContentStub
-      title="Scorekeeper My Events Page"
-      msg="Your scorekeeper events will appear here when it’s ready."
+    <Suspense fallback={<div>Loading tournaments...</div>}>
+      <MyEventsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function MyEventsContent({ searchParams }: MyEventsPageProps) {
+  const { tournamentId, created } = await searchParams;
+
+  if (typeof tournamentId !== "string" || !tournamentId) {
+    return <TournamentList />;
+  }
+
+  return (
+    <TournamentDetails
+      key={tournamentId}
+      id={tournamentId}
+      justCreated={created === "1"}
     />
   );
 }

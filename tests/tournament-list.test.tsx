@@ -45,13 +45,13 @@ vi.mock("next/link", async () => {
 });
 
 const sunshine: Tournament = {
-  id: 1,
+  tournamentId: 1,
   name: "Sunshine Classic",
   venue: "Jinks Middle School",
   startTimestamp: "2026-09-12T15:00:00Z",
 };
 const southern: Tournament = {
-  id: 2,
+  tournamentId: 2,
   name: "Southern Region Open",
   venue: "Dothan, AL",
   startTimestamp: "2026-11-14T15:00:00Z",
@@ -156,11 +156,11 @@ describe("tournament list", () => {
     // Scorekeepers can still open tournament details.
     expect(
       screen.getByRole("link", { name: "Open Sunshine Classic" }),
-    ).toHaveAttribute("href", "/scorekeeper/tournaments/1");
+    ).toHaveAttribute("href", "/myevents?tournamentId=1");
 
     expect(
       screen.getByRole("link", { name: "Open Southern Region Open" }),
-    ).toHaveAttribute("href", "/scorekeeper/tournaments/2");
+    ).toHaveAttribute("href", "/myevents?tournamentId=2");
   });
 
   test("an empty list without permission explains who can create one and offers no action", async () => {

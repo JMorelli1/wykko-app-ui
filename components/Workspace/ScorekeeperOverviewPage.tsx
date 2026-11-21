@@ -11,9 +11,7 @@ export default function ScorekeeperOverviewPage() {
           title="Scorekeeper Overview Page"
           msg="Your scorekeeper overview will appear here when it’s ready."
         />
-        <LinkButton href="/scorekeeper/tournaments">
-          View tournaments
-        </LinkButton>
+        <LinkButton href="/myevents">View tournaments</LinkButton>
       </PageLayout>
     </SessionBoundary>
   );
