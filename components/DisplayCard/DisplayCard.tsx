@@ -18,6 +18,7 @@ export function DisplayCard({
   return (
     <article className={styles.card} aria-labelledby={headingId}>
       <header className={styles.header}>
+        <div className={styles.spacing} />
         <Heading className={styles.title} id={headingId}>
           {title}
         </Heading>

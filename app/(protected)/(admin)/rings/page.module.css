@@ -1,8 +1,3 @@
-.add {
-  width: 100%;
-  margin-block-end: 1.5rem;
-}
-
 .notice {
   margin-block-end: 1rem;
   color: var(--wykko-text-primary);

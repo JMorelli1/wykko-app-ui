@@ -1,28 +1,34 @@
 "use client";
 
-import { ApiError } from "@/lib/api/errors";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
+import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
-import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
+import { ApiError } from "@/lib/api/errors";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { PageContentHeader } from "../PageContentHeader";
 import styles from "./EventWorkspace.module.css";
+
+type EventDestination = "details" | "edit" | "delete";
+type ActionOrigin = "list" | "details";
 
 type View =
   | { mode: "list" | "create" }
-  | { mode: "opening"; id: number }
-  | { mode: "details" | "edit" | "delete"; event: SavedEvent };
+  | { mode: "opening"; id: number; destination: EventDestination }
+  | { mode: "details"; event: SavedEvent }
+  | { mode: "edit" | "delete"; event: SavedEvent; returnTo: ActionOrigin };
 
-const statusLabels = {
-  SETUP: "Setup",
-  IN_PROGRESS: "In progress",
-  FINISHED: "Finished",
-};
+const statusBadges = {
+  SETUP: { label: "Setup", variant: "inactive" },
+  IN_PROGRESS: { label: "In progress", variant: "info" },
+  FINISHED: { label: "Finished", variant: "success" },
+} as const;
 
 export default function EventWorkspace({
   tournamentId,
@@ -64,14 +70,26 @@ export default function EventWorkspace({
     setView(next);
   }
 
-  async function open(id: number) {
-    show({ mode: "opening", id });
+  function openEdit(event: SavedEvent, returnTo: ActionOrigin) {
+    setName(event.name);
+    show({ mode: "edit", event, returnTo });
+  }
+
+  function closeAction(event: SavedEvent, returnTo: ActionOrigin) {
+    show(returnTo === "list" ? { mode: "list" } : { mode: "details", event });
+  }
+
+  async function open(id: number, destination: EventDestination) {
+    show({ mode: "opening", id, destination });
     try {
       const saved = await client.get(id);
       setEvents((current) =>
         current?.map((event) => (event.eventId === id ? saved : event)),
       );
-      show({ mode: "details", event: saved });
+      if (destination === "edit") openEdit(saved, "list");
+      else if (destination === "delete")
+        show({ mode: "delete", event: saved, returnTo: "list" });
+      else show({ mode: "details", event: saved });
     } catch (failure) {
       if (!redirectIfSignedOut(failure))
         setError(eventNotice(failure, "Unable to open event."));
@@ -115,7 +133,7 @@ export default function EventWorkspace({
       return;
     }
     if (view.mode === "edit" && value === view.event.name) {
-      show({ mode: "details", event: view.event });
+      closeAction(view.event, view.returnTo);
       return;
     }
     const eventId = view.mode === "edit" ? view.event.eventId : undefined;
@@ -155,15 +173,23 @@ export default function EventWorkspace({
 
   return (
     <section className={styles.workspace} aria-labelledby="events-heading">
-      <LinkButton
-        href={`/overview?tournamentId=${tournamentId}`}
-        variant="link"
-      >
-        ← Back to Overview
-      </LinkButton>
-      <h1 id="events-heading">Tournament events</h1>
+      <PageContentHeader
+        title="Events"
+        eyebrow="Tournament Setup"
+        description="Manage event creation and view their current status in the tournament."
+        actionBar={
+          <Button
+            style={{ width: "100%" }}
+            onClick={() => {
+              setName("");
+              show({ mode: "create" });
+            }}
+          >
+            Create event
+          </Button>
+        }
+      />
       {error && <Alert {...error} />}
-
       {view.mode === "list" &&
         (events === undefined ? (
           error ? (
@@ -181,36 +207,62 @@ export default function EventWorkspace({
           )
         ) : (
           <>
-            <div>
-              <Button
-                onClick={() => {
-                  setName("");
-                  show({ mode: "create" });
-                }}
-              >
-                Create event
-              </Button>
-            </div>
             {events.length === 0 ? (
               <StatusMessage>No events yet.</StatusMessage>
             ) : (
-              <ul className={styles.events}>
+              <DisplayCardGrid>
                 {events.map((event) => (
-                  <li key={event.eventId} className={styles.row}>
-                    <div>
-                      <strong>{event.name}</strong>
-                      <p>Status: {statusLabels[event.status]}</p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      aria-label={`Open ${event.name}`}
-                      onClick={() => void open(event.eventId)}
-                    >
-                      Open
-                    </Button>
-                  </li>
+                  <DisplayCard
+                    key={event.eventId}
+                    title={event.name}
+                    badge={statusBadges[event.status]}
+                    fields={[
+                      {
+                        id: "ring",
+                        label: "Current Ring",
+                        value: "Unavailable",
+                      },
+                      {
+                        id: "competitors",
+                        label: "Competitors Registered",
+                        value: event.entryCount ?? "Unavailable",
+                      },
+                      {
+                        id: "judges",
+                        label: "Judge Positions",
+                        value: event.judgeCount,
+                      },
+                    ]}
+                    actions={
+                      <>
+                        <Button
+                          type="button"
+                          aria-label={`Open ${event.name}`}
+                          onClick={() => void open(event.eventId, "details")}
+                        >
+                          Open
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          aria-label={`Edit ${event.name}`}
+                          onClick={() => void open(event.eventId, "edit")}
+                        >
+                          Edit Event
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          aria-label={`Delete ${event.name}`}
+                          onClick={() => void open(event.eventId, "delete")}
+                        >
+                          Delete
+                        </Button>
+                      </>
+                    }
+                  />
                 ))}
-              </ul>
+              </DisplayCardGrid>
             )}
           </>
         ))}
@@ -221,7 +273,9 @@ export default function EventWorkspace({
             <Button variant="outline" onClick={() => show({ mode: "list" })}>
               Back to events
             </Button>
-            <Button onClick={() => void open(view.id)}>Try again</Button>
+            <Button onClick={() => void open(view.id, view.destination)}>
+              Try again
+            </Button>
           </div>
         ) : (
           <StatusMessage>Loading event…</StatusMessage>
@@ -230,22 +284,19 @@ export default function EventWorkspace({
       {view.mode === "details" && (
         <section className={styles.panel} aria-labelledby="event-heading">
           <h2 id="event-heading">{view.event.name}</h2>
-          <p>Status: {statusLabels[view.event.status]}</p>
+          <p>Status: {statusBadges[view.event.status].label}</p>
           <div className={styles.actions}>
             <Button variant="outline" onClick={() => show({ mode: "list" })}>
               Back to events
             </Button>
-            <Button
-              onClick={() => {
-                setName(view.event.name);
-                show({ mode: "edit", event: view.event });
-              }}
-            >
+            <Button onClick={() => openEdit(view.event, "details")}>
               Rename event
             </Button>
             <Button
               variant="destructive"
-              onClick={() => show({ mode: "delete", event: view.event })}
+              onClick={() =>
+                show({ mode: "delete", event: view.event, returnTo: "details" })
+              }
             >
               Delete event
             </Button>
@@ -284,13 +335,11 @@ export default function EventWorkspace({
               type="button"
               variant="outline"
               disabled={pending}
-              onClick={() =>
-                show(
-                  view.mode === "edit"
-                    ? { mode: "details", event: view.event }
-                    : { mode: "list" },
-                )
-              }
+              onClick={() => {
+                if (view.mode === "edit")
+                  closeAction(view.event, view.returnTo);
+                else show({ mode: "list" });
+              }}
             >
               Cancel
             </Button>
@@ -317,7 +366,7 @@ export default function EventWorkspace({
             <Button
               variant="outline"
               disabled={pending}
-              onClick={() => show({ mode: "details", event: view.event })}
+              onClick={() => closeAction(view.event, view.returnTo)}
             >
               Cancel
             </Button>

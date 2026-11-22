@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { ReactNode, useCallback, useRef, useState } from "react";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +14,13 @@ import { CommonList, CommonListItem } from "@/components/CommonList";
 
 type Selection = { mode: "add" } | { mode: "edit"; ring: Ring };
 
-export function RingsHeader({ tournamentName }: { tournamentName?: string }) {
+export function RingsHeader({
+  tournamentName,
+  actionBar,
+}: {
+  tournamentName?: string;
+  actionBar?: ReactNode;
+}) {
   return (
     <PageContentHeader
       title="Rings"
@@ -22,6 +28,7 @@ export function RingsHeader({ tournamentName }: { tournamentName?: string }) {
       description={
         tournamentName && `${tournamentName} · Manage competition spaces`
       }
+      actionBar={actionBar}
     />
   );
 }
@@ -69,15 +76,19 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
 
   return (
     <>
-      <RingsHeader tournamentName={tournament.name} />
-      <Button
-        type="button"
-        className={styles.add}
-        ref={addButton}
-        onClick={(event) => open({ mode: "add" }, event.currentTarget)}
-      >
-        Add ring
-      </Button>
+      <RingsHeader
+        tournamentName={tournament.name}
+        actionBar={
+          <Button
+            type="button"
+            ref={addButton}
+            onClick={(event) => open({ mode: "add" }, event.currentTarget)}
+          >
+            Add ring
+          </Button>
+        }
+      />
+
       <p role="status" className={styles.notice}>
         {notice}
       </p>
@@ -89,6 +100,7 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
         <CommonList>
           {rings.map((ring) => (
             <CommonListItem
+              key={ring.ringId}
               title={ring.name}
               subtitle={ring.location?.trim()}
               onEdit={(event) =>

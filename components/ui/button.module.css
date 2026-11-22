@@ -72,9 +72,11 @@
 }
 .button[data-size="xs"],
 .button[data-size="sm"] {
+  /* min-height: 24; */
   padding: 6px 10px;
 }
 .button[data-size="lg"] {
+  /* min-height: 44px; */
   padding: 12px 20px;
 }
 .button[data-size^="icon"] {

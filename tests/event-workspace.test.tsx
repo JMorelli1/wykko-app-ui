@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import EventsPage from "@/app/(protected)/(admin)/events/page";
@@ -17,12 +23,16 @@ const sparring = {
   eventId: 41,
   tournamentId: 7,
   name: "Sparring",
+  judgeCount: 5,
+  entryCount: 0,
   status: "SETUP",
 };
 const forms = {
   eventId: 42,
   tournamentId: 7,
   name: "Forms",
+  judgeCount: 3,
+  entryCount: 8,
   status: "IN_PROGRESS",
 };
 const json = (body: unknown, status = 200) => Response.json(body, { status });
@@ -82,6 +92,93 @@ function mutations() {
   );
 }
 
+test("shows each saved event with its status and API-backed card fields", async () => {
+  const olderResponse = {
+    ...forms,
+    eventId: 43,
+    name: "Legacy event",
+    entryCount: undefined,
+    status: "FINISHED",
+  };
+  fetchApi.mockResolvedValueOnce(json([sparring, forms, olderResponse]));
+  await list();
+
+  const sparringCard = within(
+    screen.getByRole("article", { name: "Sparring" }),
+  );
+  const formsCard = within(screen.getByRole("article", { name: "Forms" }));
+  const legacyCard = within(
+    screen.getByRole("article", { name: "Legacy event" }),
+  );
+  expect(sparringCard.getByText("Setup")).toHaveAttribute(
+    "data-variant",
+    "inactive",
+  );
+  expect(formsCard.getByText("In progress")).toHaveAttribute(
+    "data-variant",
+    "info",
+  );
+  expect(legacyCard.getByText("Finished")).toHaveAttribute(
+    "data-variant",
+    "success",
+  );
+  expect(
+    sparringCard.getByText("Current Ring").nextElementSibling,
+  ).toHaveTextContent(/^Unavailable$/);
+  expect(
+    sparringCard.getByText("Competitors Registered").nextElementSibling,
+  ).toHaveTextContent(/^0$/);
+  expect(
+    formsCard.getByText("Competitors Registered").nextElementSibling,
+  ).toHaveTextContent(/^8$/);
+  expect(
+    legacyCard.getByText("Competitors Registered").nextElementSibling,
+  ).toHaveTextContent(/^Unavailable$/);
+  expect(
+    sparringCard.getByText("Judge Positions").nextElementSibling,
+  ).toHaveTextContent(/^5$/);
+  expect(fetchApi).toHaveBeenCalledTimes(1);
+});
+
+test.each(["Rename", "Delete"])(
+  "retries the %s shortcut and returns to the list on cancel",
+  async (action) => {
+    await list();
+    fetchApi.mockRejectedValueOnce(new TypeError("offline"));
+    fetchApi.mockResolvedValueOnce(
+      json({ ...sparring, name: "Latest Sparring" }),
+    );
+
+    click(`${action} Sparring`);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to open event.",
+    );
+    click("Try again");
+    if (action === "Rename") {
+      expect(
+        await screen.findByRole("form", { name: "Rename event" }),
+      ).toBeVisible();
+      expect(nameInput()).toHaveValue("Latest Sparring");
+    } else {
+      expect(
+        await screen.findByRole("heading", { name: "Delete Latest Sparring?" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Confirm deletion" }),
+      ).toBeVisible();
+    }
+    click("Cancel");
+
+    expect(
+      screen.getByRole("button", { name: "Open Latest Sparring" }),
+    ).toBeVisible();
+    expect(mutations()).toEqual([]);
+    expect(
+      fetchApi.mock.calls.filter(([url]) => url === `${eventsUrl}/41`),
+    ).toHaveLength(2);
+  },
+);
+
 test("lists the selected tournament and creates from a valid name, using the saved response", async () => {
   const queryClient = await list();
   expect(fetchApi).toHaveBeenCalledWith(
@@ -91,7 +188,7 @@ test("lists the selected tournament and creates from a valid name, using the sav
   expect(
     screen.getByRole("link", { name: /Back to Overview/ }),
   ).toHaveAttribute("href", "/overview?tournamentId=7");
-  expect(screen.getByText("Status: In progress")).toBeVisible();
+  expect(screen.getByText("In progress")).toBeVisible();
   click("Create event");
   enterName("   ");
   click("Save event");

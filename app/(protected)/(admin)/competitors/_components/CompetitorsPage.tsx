@@ -9,24 +9,11 @@ import {
 } from "@/lib/competitors/queries";
 import type { CompetitorInput } from "@/lib/competitors/types";
 import { useTournament } from "@/lib/tournaments/queries";
-import { BaseUIEvent } from "@base-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "../page.module.css";
 import { CompetitorDialog } from "./CompetitorDialog";
 import type { DialogState } from "./CompetitorDialog.types";
 import { CompetitorsHeader } from "./CompetitorsHeader";
-
-type ButtonContext = {
-  kind: "delete" | "edit";
-  tournamentId: number;
-  registrationId: number;
-};
-
-const actionLabels = {
-  details: "View",
-  edit: "Edit",
-  delete: "Delete",
-} as const;
 
 export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
   const tournament = useTournament(tournamentId);
@@ -114,10 +101,11 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
     setNotice("");
     setDialog(dialogContext);
   };
+
   return (
     <>
       <CompetitorsHeader
-        actions={
+        extraActions={
           <Button
             type="button"
             variant="outline"
@@ -127,6 +115,26 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
           >
             {roster.isFetching ? "Refreshing roster…" : "Refresh roster"}
           </Button>
+        }
+        actionBar={
+          <>
+            <Button
+              type="button"
+              className={styles.registerButton}
+              ref={registerButton}
+              onClick={(event) =>
+                show({ kind: "register" }, event.currentTarget)
+              }
+            >
+              Register Competitor
+            </Button>
+            <Input
+              className={styles.searchBar}
+              placeholder="Search competitors"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </>
         }
       />
       {roster.error && (
@@ -146,25 +154,8 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
           </Button>
         </p>
       )}
-      <Button
-        type="button"
-        className={styles.registerButton}
-        ref={registerButton}
-        onClick={(event) => show({ kind: "register" }, event.currentTarget)}
-      >
-        Register Competitor
-      </Button>
-      <label className={styles.search}>
-        <span className="sr-only">Search competitors</span>
-        <Input
-          className={styles.searchBar}
-          placeholder="Search competitors"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </label>
       <p className={styles.count}>
-        Total competitors: <b>{roster.data.length}</b>
+        <b>Total competitors: {roster.data.length}</b>
       </p>
       {notice && (
         <div className={styles.notice}>
@@ -182,6 +173,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
       <CommonList>
         {filtered.map((entry) => (
           <CommonListItem
+            key={entry.registrationId}
             avatar={
               <span className={styles.avatar} aria-hidden="true">
                 {(entry.firstName[0] ?? "") + (entry.lastName[0] ?? "")}

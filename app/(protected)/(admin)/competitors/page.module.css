@@ -2,18 +2,13 @@
   width: 100%;
 }
 
-.search {
-  display: block;
-  margin: 5px 0;
-
-  .searchBar {
-    height: 40px;
-  }
+.searchBar {
+  height: 40px;
 }
 
 .count {
   font-size: 13px;
-  margin: 20px 0 12px;
+  margin-bottom: 2px;
 }
 
 .roster {

@@ -41,6 +41,8 @@ test("opens events for the selected tournament and returns to its Overview", asy
             eventId: 1,
             tournamentId: tournament.tournamentId,
             name: `${tournament.name} event`,
+            judgeCount: 3,
+            entryCount: 0,
             status: "SETUP",
           },
         ],
@@ -70,6 +72,98 @@ test("opens events for the selected tournament and returns to its Overview", asy
   await expect(page).toHaveURL("/events?tournamentId=42");
   await expect(page.getByText("Current tournament event")).toBeVisible();
   await expect(page).toHaveTitle("Tournament Events | RingReady");
+});
+
+test("lays out event cards across screen sizes and supports keyboard actions", async ({
+  page,
+}) => {
+  const longName = "LongEventName".repeat(12);
+  const sparring = {
+    eventId: 1,
+    tournamentId: current.tournamentId,
+    name: "Sparring",
+    judgeCount: 5,
+    entryCount: 0,
+    status: "SETUP",
+  };
+  const events = [
+    sparring,
+    { ...sparring, eventId: 2, name: longName },
+    ...["Forms", "Weapons", "Breaking"].map((name, index) => ({
+      ...sparring,
+      eventId: index + 3,
+      name,
+    })),
+  ];
+  let listedEvents = [sparring];
+  const base = `**/api/tournaments/${current.tournamentId}`;
+  await page.route("**/api/tournaments", (route) =>
+    route.fulfill({ json: [current] }),
+  );
+  await page.route(base, (route) => route.fulfill({ json: current }));
+  await page.route(`${base}/events`, (route) =>
+    route.fulfill({ json: listedEvents }),
+  );
+  await page.route(`${base}/events/1`, (route) =>
+    route.fulfill({ json: sparring }),
+  );
+  await signIn(page);
+  await page.goto(`/events?tournamentId=${current.tournamentId}`);
+
+  const first = page.getByRole("article", { name: "Sparring", exact: true });
+  const second = page.getByRole("article", { name: longName });
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())!.width).toBeLessThanOrEqual(352);
+
+  listedEvents = events;
+  await page.reload();
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(5);
+  await expect(second).toBeVisible();
+
+  for (const [width, columns] of [
+    [720, 2],
+    [1024, 3],
+    [1920, 4],
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    const firstRow = await cards.evaluateAll((items) => {
+      const positions = items.map((item) => item.getBoundingClientRect().top);
+      return positions.filter((top) => top === positions[0]).length;
+    });
+    expect(firstRow).toBe(columns);
+  }
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  const narrowFirst = (await first.boundingBox())!;
+  const narrowSecond = (await second.boundingBox())!;
+  expect(narrowSecond.y).toBeGreaterThan(narrowFirst.y);
+  expect(narrowSecond.x).toBe(narrowFirst.x);
+  expect(narrowSecond.x + narrowSecond.width).toBeLessThanOrEqual(320);
+  expect(
+    await second
+      .getByRole("heading")
+      .evaluate((heading) => heading.scrollWidth === heading.clientWidth),
+  ).toBe(true);
+
+  const lightSurface = await second.evaluate(
+    (card) => getComputedStyle(card).backgroundColor,
+  );
+  // The app forces light mode, so activate the dark tokens for this check.
+  await page.locator("html").evaluate((root) => root.classList.add("dark"));
+  await expect(second).not.toHaveCSS("background-color", lightSurface);
+
+  await first.getByRole("button", { name: "Open Sparring" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    first.getByRole("button", { name: "Rename Sparring" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("textbox", { name: "Event name" })).toHaveValue(
+    "Sparring",
+  );
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(first).toBeVisible();
 });
 
 test("handles empty, invalid, unknown, and retired URLs", async ({ page }) => {

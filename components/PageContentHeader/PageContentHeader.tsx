@@ -6,7 +6,8 @@ type PageContentHeaderProps = {
   title: string;
   titleId?: string;
   description?: ReactNode;
-  actions?: ReactNode;
+  extraActions?: ReactNode;
+  actionBar?: ReactNode;
 };
 
 export function PageContentHeader({
@@ -14,20 +15,24 @@ export function PageContentHeader({
   title,
   titleId,
   description,
-  actions,
+  extraActions,
+  actionBar,
 }: PageContentHeaderProps) {
   return (
-    <div className={styles.header}>
-      <div className={styles.titleBlock}>
-        {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
-        <h1 id={titleId} className={styles.title}>
-          {title}
-        </h1>
-        {description && <p className={styles.description}>{description}</p>}
+    <div className={styles.pageContentHeader}>
+      <div className={styles.header}>
+        <div className={styles.titleBlock}>
+          {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
+          <h1 id={titleId} className={styles.title}>
+            {title}
+          </h1>
+          {description && <p className={styles.description}>{description}</p>}
+        </div>
+        {extraActions != null && typeof extraActions !== "boolean" && (
+          <div className={styles.actions}>{extraActions}</div>
+        )}
       </div>
-      {actions != null && typeof actions !== "boolean" && (
-        <div className={styles.actions}>{actions}</div>
-      )}
+      {actionBar && <div className={styles.actionBar}>{actionBar}</div>}
     </div>
   );
 }

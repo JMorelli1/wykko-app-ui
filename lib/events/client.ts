@@ -5,6 +5,8 @@ const eventSchema = z.object({
   eventId: z.number().int(),
   tournamentId: z.number().int(),
   name: z.string(),
+  judgeCount: z.number().int().positive(),
+  entryCount: z.number().int().nonnegative().optional(),
   status: z.enum(["SETUP", "IN_PROGRESS", "FINISHED"]),
 });
 
