@@ -10,6 +10,7 @@ import type {
   SaveRegistration,
 } from "./CompetitorDialog.types";
 import { useRegistrationForm } from "./useRegistrationForm";
+import { useEffect, useRef } from "react";
 
 type DetailsProps = DialogControls & {
   selection: RegistrationSelection;
@@ -226,6 +227,11 @@ function CompetitorRegistrationForm({
 }: {
   form: ReturnType<typeof useRegistrationForm>;
 }) {
+  const firstInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    firstInput.current?.focus();
+  }, []);
   return (
     <FormLayout
       id={form.id}
@@ -235,6 +241,7 @@ function CompetitorRegistrationForm({
     >
       <FormGroup>
         <FormField
+          ref={firstInput}
           id={`${form.id}-first-name`}
           name="firstName"
           label="First name"

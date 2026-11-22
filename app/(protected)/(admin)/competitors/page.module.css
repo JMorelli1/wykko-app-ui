@@ -4,7 +4,11 @@
 
 .search {
   display: block;
-  margin: 15px 0;
+  margin: 5px 0;
+
+  .searchBar {
+    height: 40px;
+  }
 }
 
 .count {

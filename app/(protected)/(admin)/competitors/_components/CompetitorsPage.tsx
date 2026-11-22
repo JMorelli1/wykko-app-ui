@@ -1,3 +1,4 @@
+import { CommonList, CommonListItem } from "@/components/CommonList";
 import { requestMessage } from "@/components/Query/QueryBoundary";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -8,11 +9,18 @@ import {
 } from "@/lib/competitors/queries";
 import type { CompetitorInput } from "@/lib/competitors/types";
 import { useTournament } from "@/lib/tournaments/queries";
+import { BaseUIEvent } from "@base-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import styles from "../page.module.css";
 import { CompetitorDialog } from "./CompetitorDialog";
 import type { DialogState } from "./CompetitorDialog.types";
 import { CompetitorsHeader } from "./CompetitorsHeader";
-import styles from "../page.module.css";
+
+type ButtonContext = {
+  kind: "delete" | "edit";
+  tournamentId: number;
+  registrationId: number;
+};
 
 const actionLabels = {
   details: "View",
@@ -92,6 +100,20 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
   );
+
+  const handleOnClick = ({
+    dialogContext,
+    button,
+  }: {
+    dialogContext: DialogState;
+    button: HTMLButtonElement;
+  }) => {
+    if (button) dialogTrigger.current = button;
+    restoringFocus.current = false;
+    mutations.remove.reset();
+    setNotice("");
+    setDialog(dialogContext);
+  };
   return (
     <>
       <CompetitorsHeader
@@ -130,11 +152,12 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
         ref={registerButton}
         onClick={(event) => show({ kind: "register" }, event.currentTarget)}
       >
-        Register competitor / walk-in
+        Register Competitor
       </Button>
       <label className={styles.search}>
         <span className="sr-only">Search competitors</span>
         <Input
+          className={styles.searchBar}
           placeholder="Search competitors"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -156,43 +179,38 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
       {roster.data.length > 0 && filtered.length === 0 && (
         <p className={styles.empty}>No competitors match your search.</p>
       )}
-      <ul className={styles.roster} aria-label="Tournament roster">
+      <CommonList>
         {filtered.map((entry) => (
-          <li className={styles.entry} key={entry.registrationId}>
-            <span className={styles.avatar} aria-hidden="true">
-              {(entry.firstName[0] ?? "") + (entry.lastName[0] ?? "")}
-            </span>
-            <div className={styles.person}>
-              <strong>
-                {entry.firstName} {entry.lastName}
-              </strong>
-            </div>
-            <div className={styles.entryButtons}>
-              {(["edit", "delete"] as const).map((kind) => (
-                <Button
-                  key={kind}
-                  type="button"
-                  variant={kind === "delete" ? "destructive" : "outline"}
-                  size="sm"
-                  aria-label={`${actionLabels[kind]} ${entry.firstName} ${entry.lastName}`}
-                  onClick={(event) =>
-                    show(
-                      {
-                        kind,
-                        tournamentId,
-                        registrationId: entry.registrationId,
-                      },
-                      event.currentTarget,
-                    )
-                  }
-                >
-                  {actionLabels[kind]}
-                </Button>
-              ))}
-            </div>
-          </li>
+          <CommonListItem
+            avatar={
+              <span className={styles.avatar} aria-hidden="true">
+                {(entry.firstName[0] ?? "") + (entry.lastName[0] ?? "")}
+              </span>
+            }
+            title={`${entry.firstName} ${entry.lastName}`}
+            onEdit={(event) =>
+              handleOnClick({
+                dialogContext: {
+                  kind: "edit",
+                  registrationId: entry.registrationId,
+                  tournamentId,
+                },
+                button: event.currentTarget,
+              })
+            }
+            onRemove={(event) =>
+              handleOnClick({
+                dialogContext: {
+                  kind: "delete",
+                  registrationId: entry.registrationId,
+                  tournamentId,
+                },
+                button: event.currentTarget,
+              })
+            }
+          />
         ))}
-      </ul>
+      </CommonList>
       <CompetitorDialog
         dialog={dialog}
         tournamentName={tournament.data.name}
