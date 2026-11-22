@@ -10,6 +10,7 @@ import {
 import type { Ring, RingInput } from "@/lib/tournaments/types";
 import { RingDialog } from "./RingDialog";
 import styles from "../page.module.css";
+import { CommonList, CommonListItem } from "@/components/CommonList";
 
 type Selection = { mode: "add" } | { mode: "edit"; ring: Ring };
 
@@ -67,7 +68,7 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   }
 
   return (
-    <section>
+    <>
       <RingsHeader tournamentName={tournament.name} />
       <Button
         type="button"
@@ -85,42 +86,17 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
           No rings yet. Add the first ring to get started.
         </p>
       ) : (
-        <ul className={styles.rings} aria-label="Rings">
-          {rings.map((ring) => {
-            const reference = `R-${String(ring.ringId).padStart(3, "0")}`;
-            return (
-              <li key={ring.ringId} className={styles.card}>
-                <div className={styles.summary}>
-                  {/* <span className={styles.mat} aria-hidden="true">
-                    <span className={styles.matBoundary}>
-                      <span className={styles.matFloor} />
-                    </span>
-                  </span> */}
-                  <div className={styles.details}>
-                    <div className={styles.heading}>
-                      <h2 className={styles.name}>{ring.name}</h2>
-                      <span className={styles.reference}>{reference}</span>
-                    </div>
-                    {ring.location?.trim() && (
-                      <p className={styles.location}>{ring.location}</p>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={styles.edit}
-                  aria-label={`Edit ring: ${ring.name}, ${reference}`}
-                  onClick={(event) =>
-                    open({ mode: "edit", ring }, event.currentTarget)
-                  }
-                >
-                  Edit ring
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+        <CommonList>
+          {rings.map((ring) => (
+            <CommonListItem
+              title={ring.name}
+              subtitle={ring.location?.trim()}
+              onEdit={(event) =>
+                open({ mode: "edit", ring }, event.currentTarget)
+              }
+            />
+          ))}
+        </CommonList>
       )}
       {selection && (
         <RingDialog
@@ -131,6 +107,6 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
           finalFocus={finalFocus}
         />
       )}
-    </section>
+    </>
   );
 }

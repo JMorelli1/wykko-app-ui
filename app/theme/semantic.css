@@ -6,7 +6,7 @@
   --wykko-surface-canvas: var(--wykko-neutral-50);
   --wykko-surface-card: var(--wykko-white);
   --wykko-surface-popover: var(--wykko-white);
-  --wykko-surface-subtle: var(--wykko-violet-100);
+  --wykko-surface-subtle: var(--wykko-violet-500);
 
   /* Text */
   --wykko-text-primary: var(--wykko-neutral-800);
