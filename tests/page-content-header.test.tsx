@@ -34,7 +34,7 @@ test("updates the text and actions when props change", () => {
       eyebrow="TOURNAMENT SETUP"
       title="Competitors"
       description="Manage registrations."
-      actions={<button type="button">Refresh roster</button>}
+      extraActions={<button type="button">Refresh roster</button>}
     />,
   );
 
@@ -43,7 +43,7 @@ test("updates the text and actions when props change", () => {
       eyebrow="EVENT SETUP"
       title="Events"
       description="Manage tournament events."
-      actions={<a href="/events/new">Create event</a>}
+      extraActions={<a href="/events/new">Create event</a>}
     />,
   );
 
@@ -82,7 +82,7 @@ test("preserves action handlers and keyboard interaction", async () => {
   render(
     <PageContentHeader
       title="Competitors"
-      actions={
+      extraActions={
         <button type="button" onClick={refresh}>
           Refresh roster
         </button>
@@ -103,7 +103,7 @@ test("preserves disabled actions", async () => {
   render(
     <PageContentHeader
       title="Competitors"
-      actions={
+      extraActions={
         <button type="button" disabled onClick={refresh}>
           Refresh roster
         </button>

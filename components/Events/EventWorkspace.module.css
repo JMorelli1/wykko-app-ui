@@ -4,6 +4,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.splitButtons {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
 
 .workspace > a {
   justify-self: start;
@@ -26,4 +32,8 @@
   border-radius: 0.5rem;
   padding: 1rem;
   max-width: 38rem;
+}
+
+.judgeOpts {
+  width: 100%;
 }

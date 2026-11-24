@@ -114,6 +114,10 @@ async function ready() {
   await screen.findByText("Casey Brooks");
 }
 
+function openRegistration() {
+  fireEvent.click(screen.getByRole("button", { name: "Register Competitor" }));
+}
+
 describe("competitor roster and forms", () => {
   test("uses the query tournament instead of the newest tournament", async () => {
     mocks.params = new URLSearchParams("tournamentId=7");
@@ -132,7 +136,7 @@ describe("competitor roster and forms", () => {
   });
   test("rejects invalid registration input without a request", async () => {
     await ready();
-    fireEvent.click(screen.getByText("Register competitor / walk-in"));
+    openRegistration();
     fireEvent.click(
       within(screen.getByRole("dialog")).getByText("Register competitor", {
         selector: "button",
@@ -145,12 +149,12 @@ describe("competitor roster and forms", () => {
   });
   test("registers a walk-in and updates roster with response values", async () => {
     await ready();
-    fireEvent.click(screen.getByText("Register competitor / walk-in"));
+    openRegistration();
     fireEvent.change(screen.getByRole("textbox", { name: /First name/ }), {
-      target: { value: "Taylor" },
+      target: { value: "  Taylor  " },
     });
     fireEvent.change(screen.getByRole("textbox", { name: /Last name/ }), {
-      target: { value: "Chen" },
+      target: { value: "  Chen  " },
     });
     fireEvent.click(
       within(screen.getByRole("dialog")).getByText("Register competitor", {
@@ -165,7 +169,7 @@ describe("competitor roster and forms", () => {
   });
   test("registration form never asks for email", async () => {
     await ready();
-    fireEvent.click(screen.getByText("Register competitor / walk-in"));
+    openRegistration();
     expect(
       screen.queryByRole("textbox", { name: /Email address/ }),
     ).not.toBeInTheDocument();
@@ -176,9 +180,12 @@ describe("competitor roster and forms", () => {
       screen.getByRole("textbox", { name: /Last name/ }),
     ).toBeInTheDocument();
   });
-  test("canceling registration makes no change", async () => {
+  test("canceling registration discards the draft", async () => {
     await ready();
-    fireEvent.click(screen.getByText("Register competitor / walk-in"));
+    openRegistration();
+    fireEvent.change(screen.getByRole("textbox", { name: "First name" }), {
+      target: { value: "Draft" },
+    });
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
         name: "Cancel",
@@ -186,10 +193,15 @@ describe("competitor roster and forms", () => {
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mocks.create).not.toHaveBeenCalled();
+    openRegistration();
+    expect(screen.getByRole("textbox", { name: "First name" })).toHaveValue("");
   });
   test("edits fetched registration and uses returned saved values", async () => {
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Edit Casey Brooks" }));
+    const row = screen.getByText("Casey Brooks").closest("li")!;
+    fireEvent.click(
+      within(row).getByRole("button", { name: /^common-list-edit-/ }),
+    );
     await screen.findByRole("textbox", { name: /Last name/ });
     fireEvent.change(screen.getByRole("textbox", { name: /Last name/ }), {
       target: { value: "Reed" },
@@ -248,7 +260,7 @@ describe("competitor roster and forms", () => {
       ]),
     );
     await ready();
-    fireEvent.click(screen.getByText("Register competitor / walk-in"));
+    openRegistration();
     fireEvent.change(screen.getByRole("textbox", { name: /First name/ }), {
       target: { value: "Taylor" },
     });
@@ -431,7 +443,7 @@ test("a mutation submitted in another tournament cannot change the new workspace
   );
   const view = render(<CompetitorsPage />);
   await screen.findByText("Casey Brooks");
-  fireEvent.click(screen.getByText("Register competitor / walk-in"));
+  openRegistration();
   fireEvent.change(screen.getByRole("textbox", { name: /First name/ }), {
     target: { value: "Taylor" },
   });

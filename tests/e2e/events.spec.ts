@@ -101,12 +101,27 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
     route.fulfill({ json: [current] }),
   );
   await page.route(base, (route) => route.fulfill({ json: current }));
-  await page.route(`${base}/events`, (route) =>
-    route.fulfill({ json: listedEvents }),
-  );
-  await page.route(`${base}/events/1`, (route) =>
-    route.fulfill({ json: sparring }),
-  );
+  await page.route(`${base}/events`, (route) => {
+    if (route.request().method() === "POST") {
+      const { name, judgeCount } = route.request().postDataJSON();
+      return route.fulfill({
+        status: 201,
+        json: { ...sparring, eventId: 6, name, judgeCount },
+      });
+    }
+    return route.fulfill({ json: listedEvents });
+  });
+  await page.route(`${base}/events/1`, async (route) => {
+    const method = route.request().method();
+    if (method === "PATCH") {
+      const { name } = route.request().postDataJSON();
+      await route.fulfill({ json: { ...sparring, name } });
+    } else if (method === "DELETE") {
+      await route.fulfill({ status: 204 });
+    } else {
+      await route.fulfill({ json: sparring });
+    }
+  });
   await signIn(page);
   await page.goto(`/events?tournamentId=${current.tournamentId}`);
 
@@ -155,15 +170,67 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
 
   await first.getByRole("button", { name: "Open Sparring" }).focus();
   await page.keyboard.press("Tab");
-  await expect(
-    first.getByRole("button", { name: "Rename Sparring" }),
-  ).toBeFocused();
+  const edit = first.getByRole("button", { name: "Edit Sparring" });
+  await expect(edit).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("textbox", { name: "Event name" })).toHaveValue(
-    "Sparring",
+  const rename = page.getByRole("dialog", { name: "Edit event" });
+  const name = rename.getByRole("textbox", { name: "Event name" });
+  await expect(
+    rename.getByRole("button", { name: "Close dialog" }),
+  ).toBeFocused();
+  await expect(name).toHaveValue("Sparring");
+  await page.keyboard.press("Escape");
+  await expect(rename).toHaveCount(0);
+  await expect(edit).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await name.fill("Updated Sparring");
+  await name.press("Enter");
+  await expect(rename).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Updated Sparring" }),
+  ).toBeFocused();
+
+  const deleteAction = page.getByRole("button", { name: "Delete event" });
+  await deleteAction.click();
+  const deletion = page.getByRole("dialog", {
+    name: "Delete Updated Sparring?",
+  });
+  await deletion.getByRole("button", { name: "Cancel" }).click();
+  await expect(deleteAction).toBeFocused();
+  await deleteAction.press("Enter");
+  await deletion.getByRole("button", { name: "Confirm deletion" }).click();
+  const createAction = page.getByRole("button", { name: "Create event" });
+  await expect(createAction).toBeFocused();
+  await expect(
+    page.getByRole("article", { name: "Updated Sparring" }),
+  ).toHaveCount(0);
+  await expect(second).toBeVisible();
+
+  await page.keyboard.press("Enter");
+  const creation = page.getByRole("dialog", { name: "Create event" });
+  const newName = creation.getByRole("textbox", { name: "Event name" });
+  await expect(newName).toHaveValue("");
+  await newName.fill("Discarded event");
+  await page.keyboard.press("Escape");
+  await expect(creation).toHaveCount(0);
+  await expect(createAction).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(newName).toHaveValue("");
+  await newName.fill("Kata");
+  await creation.getByRole("button", { name: "7 Judges" }).click();
+  const createRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      request.url().endsWith(`/api/tournaments/${current.tournamentId}/events`),
   );
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(first).toBeVisible();
+  await newName.press("Enter");
+  expect((await createRequest).postDataJSON()).toEqual({
+    name: "Kata",
+    judgeCount: 7,
+  });
+  await expect(creation).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Kata" })).toBeFocused();
 });
 
 test("handles empty, invalid, unknown, and retired URLs", async ({ page }) => {

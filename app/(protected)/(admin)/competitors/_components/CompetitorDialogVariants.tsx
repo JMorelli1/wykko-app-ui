@@ -1,22 +1,22 @@
-import { ConfiguredDialog } from "@/components/ConfiguredDialog";
+import {
+  ConfiguredDialog,
+  type DialogControls,
+  type FormDialogProps,
+} from "@/components/ConfiguredDialog";
 import { requestMessage } from "@/components/Query/QueryBoundary";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/ui/form-field";
 import { FormGroup, FormLayout } from "@/components/ui/form-layout";
-import { CompetitorSummary, useCompetitorDetail } from "./CompetitorDetail";
-import type {
-  DialogControls,
-  RegistrationSelection,
-  SaveRegistration,
-} from "./CompetitorDialog.types";
-import { useRegistrationForm } from "./useRegistrationForm";
+import type { CompetitorInput } from "@/lib/competitors/types";
 import { useEffect, useRef } from "react";
+import { CompetitorSummary, useCompetitorDetail } from "./CompetitorDetail";
+import type { RegistrationSelection } from "./CompetitorDialog.types";
 
 type DetailsProps = DialogControls & {
   selection: RegistrationSelection;
   tournamentName: string;
 };
-type FormDialogProps = DialogControls & { onSave: SaveRegistration };
+type RegistrationFormDialogProps = FormDialogProps<CompetitorInput>;
 
 export function CompetitorDetailsDialog({
   selection,
@@ -138,12 +138,10 @@ export function DeleteCompetitorDialog({
 }
 
 export function RegisterCompetitorDialog({
+  form,
   onClose,
   finalFocus,
-  onSave,
-}: FormDialogProps) {
-  const form = useRegistrationForm(onSave);
-
+}: RegistrationFormDialogProps) {
   return (
     <ConfiguredDialog
       config={{
@@ -174,14 +172,14 @@ export function RegisterCompetitorDialog({
 }
 
 export function EditCompetitorDialog({
-  selection,
+  detail,
   onClose,
   finalFocus,
-  onSave,
-}: FormDialogProps & { selection: RegistrationSelection }) {
-  const detail = useCompetitorDetail(selection);
+  form,
+}: RegistrationFormDialogProps & {
+  detail: ReturnType<typeof useCompetitorDetail>;
+}) {
   const { competitor } = detail;
-  const form = useRegistrationForm(onSave, competitor);
 
   return (
     <ConfiguredDialog
@@ -224,9 +222,7 @@ export function EditCompetitorDialog({
 
 function CompetitorRegistrationForm({
   form,
-}: {
-  form: ReturnType<typeof useRegistrationForm>;
-}) {
+}: Pick<RegistrationFormDialogProps, "form">) {
   const firstInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {

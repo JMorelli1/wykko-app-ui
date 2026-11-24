@@ -288,11 +288,12 @@ test("returns a safe, uncached gateway error when the API cannot be reached", as
 });
 
 test("POST on the events collection forwards the create request and returns 201", async () => {
-  const body = '{"name":"Junior Forms","judgeCount":3}';
+  const body = '{"name":"Junior Forms","judgeCount":7}';
   const created = {
     eventId: 5,
     tournamentId: 7,
     name: "Junior Forms",
+    judgeCount: 7,
     status: "SETUP",
   };
   const fetch = vi

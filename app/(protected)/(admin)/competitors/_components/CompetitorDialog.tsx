@@ -1,12 +1,19 @@
 "use client";
 
-import type { CompetitorDialogProps } from "./CompetitorDialog.types";
+import type { DialogControls } from "@/components/ConfiguredDialog";
+import { useCompetitorDetail } from "./CompetitorDetail";
+import type {
+  CompetitorDialogProps,
+  RegistrationSelection,
+  SaveRegistration,
+} from "./CompetitorDialog.types";
 import {
   CompetitorDetailsDialog,
   DeleteCompetitorDialog,
   EditCompetitorDialog,
   RegisterCompetitorDialog,
 } from "./CompetitorDialogVariants";
+import { useRegistrationForm } from "./useRegistrationForm";
 
 export function CompetitorDialog({
   dialog,
@@ -20,16 +27,15 @@ export function CompetitorDialog({
   finalFocus,
 }: CompetitorDialogProps) {
   const controls = { onClose, finalFocus };
-
   switch (dialog.kind) {
     case "closed":
       return null;
     case "register":
-      return <RegisterCompetitorDialog {...controls} onSave={onSave} />;
+      return <RegisterCompetitor {...controls} onSave={onSave} />;
     case "edit":
       return (
-        <EditCompetitorDialog
-          key={dialog.registrationId}
+        <EditCompetitor
+          key={`${dialog.tournamentId}-${dialog.registrationId}`}
           {...controls}
           selection={dialog}
           onSave={onSave}
@@ -56,4 +62,21 @@ export function CompetitorDialog({
         />
       );
   }
+}
+
+type RegistrationDialogProps = DialogControls & { onSave: SaveRegistration };
+
+function RegisterCompetitor({ onSave, ...controls }: RegistrationDialogProps) {
+  const form = useRegistrationForm(onSave);
+  return <RegisterCompetitorDialog {...controls} form={form} />;
+}
+
+function EditCompetitor({
+  onSave,
+  selection,
+  ...controls
+}: RegistrationDialogProps & { selection: RegistrationSelection }) {
+  const detail = useCompetitorDetail(selection);
+  const form = useRegistrationForm(onSave, detail.competitor);
+  return <EditCompetitorDialog {...controls} detail={detail} form={form} />;
 }

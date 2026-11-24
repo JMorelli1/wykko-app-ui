@@ -22,16 +22,15 @@ export function createEventClient(tournamentId: number) {
   return {
     list: () => api.request(base, eventListSchema),
     get: (eventId: number) => api.request(item(eventId), eventSchema),
-    // The create endpoint requires a judge count. Use the backend model’s default.
-    create: (name: string) =>
+    create: (name: string, judgeCount: number) =>
       api.request(base, eventSchema, {
         method: "POST",
-        json: { name, judgeCount: 3 },
+        json: { name, judgeCount },
       }),
-    rename: (eventId: number, name: string) =>
+    update: (eventId: number, name: string, judgeCount: number) =>
       api.request(item(eventId), eventSchema, {
         method: "PATCH",
-        json: { name },
+        json: { name, judgeCount },
       }),
     remove: (eventId: number) => api.empty(item(eventId), { method: "DELETE" }),
   };

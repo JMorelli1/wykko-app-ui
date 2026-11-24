@@ -5,7 +5,7 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: 4px;
   background: var(--wykko-action-primary-background);
   color: var(--wykko-action-primary-foreground);

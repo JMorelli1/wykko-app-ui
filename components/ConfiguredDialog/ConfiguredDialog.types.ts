@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { Dialog } from "@/components/ui/dialog";
 import type { Button } from "@/components/ui/button";
+import type { FormState } from "@/lib/forms/useForm";
 
 type ActionAppearance = {
   id: string;
@@ -27,3 +28,10 @@ export interface DialogConfig {
   busy?: boolean;
   finalFocus?: ComponentProps<typeof Dialog>["finalFocus"];
 }
+
+export type DialogControls = Pick<DialogConfig, "onClose" | "finalFocus">;
+
+export type FormDialogProps<
+  Values extends object,
+  Feedback = string,
+> = DialogControls & { form: FormState<Values, Feedback> };
