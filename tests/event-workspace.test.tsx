@@ -220,13 +220,6 @@ test("ignores an event response after the loading dialog is dismissed", async ()
   expect(mutations()).toEqual([]);
 });
 
-test("links back to the selected tournament Overview", async () => {
-  await list();
-  expect(
-    screen.getByRole("link", { name: /Back to Overview/ }),
-  ).toHaveAttribute("href", "/overview?tournamentId=7");
-});
-
 test("creates an event with the selected judge count and uses the saved response", async () => {
   const queryClient = await list();
   expect(fetchApi).toHaveBeenCalledWith(

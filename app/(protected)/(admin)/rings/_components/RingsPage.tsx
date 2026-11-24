@@ -1,18 +1,21 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ReactNode, useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
+import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Button } from "@/components/ui/button";
 import {
   tournamentRingsOptions,
+  useDeleteRing,
   useSaveRing,
   useTournament,
 } from "@/lib/tournaments/queries";
 import type { Ring, RingInput } from "@/lib/tournaments/types";
 import { RingDialog } from "./RingDialog";
+import { DeleteRingDialog } from "./DeleteRingDialog";
 import styles from "../page.module.css";
-import { CommonList, CommonListItem } from "@/components/CommonList";
 
-type Selection = { mode: "add" } | { mode: "edit"; ring: Ring };
+type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
 
 export function RingsHeader({
   tournamentName,
@@ -38,7 +41,8 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   const { data: rings } = useSuspenseQuery(
     tournamentRingsOptions(tournamentId),
   );
-  const mutation = useSaveRing(tournamentId);
+  const saveRing = useSaveRing(tournamentId);
+  const deleteRing = useDeleteRing(tournamentId);
   const [selection, setSelection] = useState<Selection>();
   const [notice, setNotice] = useState("");
   const addButton = useRef<HTMLButtonElement>(null);
@@ -68,10 +72,18 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   async function save(input: RingInput) {
     const ringId =
       selection?.mode === "edit" ? selection.ring.ringId : undefined;
-    await mutation.mutateAsync({ input, ringId });
+    await saveRing.mutateAsync({ input, ringId });
     if (!addButton.current) return;
     close();
     setNotice(ringId === undefined ? "Ring added." : "Ring updated.");
+  }
+
+  async function remove(ringId: number) {
+    await deleteRing.mutateAsync(ringId);
+    if (!addButton.current) return;
+    trigger.current = null;
+    close();
+    setNotice("Ring deleted.");
   }
 
   return (
@@ -97,20 +109,57 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
           No rings yet. Add the first ring to get started.
         </p>
       ) : (
-        <CommonList>
-          {rings.map((ring) => (
-            <CommonListItem
-              key={ring.ringId}
-              title={ring.name}
-              subtitle={ring.location?.trim()}
-              onEdit={(event) =>
-                open({ mode: "edit", ring }, event.currentTarget)
-              }
-            />
-          ))}
-        </CommonList>
+        <DisplayCardGrid>
+          {rings.map((ring) => {
+            const location = ring.location?.trim();
+            return (
+              <DisplayCard
+                key={ring.ringId}
+                title={ring.name}
+                badge={{ label: "Status unavailable", variant: "inactive" }}
+                fields={
+                  location
+                    ? [{ id: "location", label: "Location", value: location }]
+                    : undefined
+                }
+                actions={
+                  <div className={styles.splitButtons}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      aria-label={`Edit ring: ${ring.name}`}
+                      onClick={(event) =>
+                        open({ mode: "edit", ring }, event.currentTarget)
+                      }
+                    >
+                      Edit ring
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      aria-label={`Delete ring: ${ring.name}`}
+                      onClick={(event) =>
+                        open({ mode: "delete", ring }, event.currentTarget)
+                      }
+                    >
+                      Delete ring
+                    </Button>
+                  </div>
+                }
+              />
+            );
+          })}
+        </DisplayCardGrid>
       )}
-      {selection && (
+      {selection?.mode === "delete" && (
+        <DeleteRingDialog
+          ringName={selection.ring.name}
+          onDelete={() => remove(selection.ring.ringId)}
+          onClose={close}
+          finalFocus={finalFocus}
+        />
+      )}
+      {selection && selection.mode !== "delete" && (
         <RingDialog
           tournamentName={tournament.name}
           ring={selection.mode === "edit" ? selection.ring : undefined}

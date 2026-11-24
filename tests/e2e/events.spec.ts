@@ -62,7 +62,10 @@ test("opens events for the selected tournament and returns to its Overview", asy
 
   await page.goto("/events?tournamentId=7");
   await expect(page.getByText("Earlier tournament event")).toBeVisible();
-  await page.getByRole("link", { name: /Back to Overview/ }).click();
+  await page
+    .getByRole("navigation", { name: "Tournament navigation" })
+    .getByRole("link", { name: "Overview", exact: true })
+    .click();
   await expect(page).toHaveURL("/overview?tournamentId=7");
   await expect(
     page.getByRole("heading", { name: "Earlier tournament" }),

@@ -130,6 +130,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
             </Button>
             <Input
               className={styles.searchBar}
+              aria-label="Search competitors"
               placeholder="Search competitors"
               value={search}
               onChange={(event) => setSearch(event.target.value)}

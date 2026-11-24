@@ -26,7 +26,7 @@ export function CommonListItem({
     <li className={clsx(styles.item, props.className)} {...props}>
       {avatar && <div className={styles.avatarFrame}>{avatar}</div>}
       <div className={styles.textBlock}>
-        <h1>{title}</h1>
+        <h1 id={`${id}-title`}>{title}</h1>
         <h2>{subtitle}</h2>
       </div>
       <div className={styles.buttonBlock}>
@@ -35,10 +35,13 @@ export function CommonListItem({
             className={styles.button}
             type="button"
             variant="outline"
-            aria-label={`common-list-edit-${id}`}
+            aria-labelledby={`${id}-edit ${id}-title`}
             onClick={onEdit}
           >
-            <EditIcon />
+            <span id={`${id}-edit`} className="sr-only">
+              Edit
+            </span>
+            <EditIcon aria-hidden="true" />
           </Button>
         )}
         {onRemove && (
@@ -46,10 +49,13 @@ export function CommonListItem({
             className={styles.button}
             type="button"
             variant="destructive"
-            aria-label={`common-list-delete-${id}`}
+            aria-labelledby={`${id}-delete ${id}-title`}
             onClick={onRemove}
           >
-            <XIcon />
+            <span id={`${id}-delete`} className="sr-only">
+              Delete
+            </span>
+            <XIcon aria-hidden="true" />
           </Button>
         )}
       </div>

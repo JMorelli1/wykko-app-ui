@@ -69,6 +69,22 @@ export function useSaveRing(id: number) {
   });
 }
 
+export function useDeleteRing(id: number) {
+  const client = useQueryClient();
+  const [api] = useState(createTournamentClient);
+  const queryKey = tournamentKeys.rings(id);
+  return useMutation({
+    mutationFn: (ringId: number) => api.deleteRing(id, ringId),
+    onSuccess: async (_, ringId) => {
+      await client.cancelQueries({ queryKey, exact: true });
+      client.setQueryData<Ring[]>(queryKey, (rings) =>
+        rings?.filter((ring) => ring.ringId !== ringId),
+      );
+      void client.invalidateQueries({ queryKey, exact: true });
+    },
+  });
+}
+
 export function useCreateTournament() {
   const client = useQueryClient();
   const [api] = useState(createTournamentClient);

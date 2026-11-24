@@ -8,7 +8,10 @@ import {
   GET as getRings,
   POST as createRing,
 } from "@/app/api/tournaments/[id]/rings/route";
-import { PATCH as updateRing } from "@/app/api/tournaments/[id]/rings/[ringId]/route";
+import {
+  DELETE as deleteRing,
+  PATCH as updateRing,
+} from "@/app/api/tournaments/[id]/rings/[ringId]/route";
 
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "http://localhost:8000");
@@ -224,6 +227,25 @@ test.each([
     expect(await response.json()).toEqual(saved);
   },
 );
+
+test("forwards ring deletion and returns an empty 204 response", async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetch);
+  const response = await deleteRing(
+    new Request("http://localhost:3000/api/tournaments/7/rings/3", {
+      method: "DELETE",
+      headers: forwardedHeaders,
+    }),
+    { params: Promise.resolve({ id: "7", ringId: "3" }) },
+  );
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe("http://localhost:8000/tournaments/7/rings/3");
+  expect(options.method).toBe("DELETE");
+  expect(options.headers.get("x-csrf-token")).toBe("masked");
+  expect(options.headers.get("cookie")).toBe("SESSION=abc");
+  expect(response.status).toBe(204);
+  expect(await response.text()).toBe("");
+});
 
 test.each([
   { id: "bad", ringId: "3" },

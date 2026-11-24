@@ -43,6 +43,8 @@ export function createTournamentClient() {
         { method: editing ? "PATCH" : "POST", json: input },
       );
     },
+    deleteRing: (id: number, ringId: number) =>
+      api.empty(`${base}/${id}/rings/${ringId}`, { method: "DELETE" }),
     create: (input: CreateTournamentRequest) =>
       api.request(base, tournamentSchema, { method: "POST", json: input }),
   };

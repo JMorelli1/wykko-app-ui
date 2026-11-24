@@ -6,7 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
-import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { isNotFound, redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -48,6 +48,7 @@ export default function EventWorkspace({
   const [view, setView] = useState<View>({ mode: "list" });
   const [action, setAction] = useState<EventAction>();
   const [error, setError] = useState<{ title: string; message: string }>();
+  const [tournamentMissing, setTournamentMissing] = useState(false);
   const actionTrigger = useRef<HTMLButtonElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const detailsHeading = useRef<HTMLHeadingElement>(null);
@@ -59,6 +60,7 @@ export default function EventWorkspace({
     client.list().then(
       (saved) => {
         if (!active) return;
+        setTournamentMissing(false);
         const listedIds = new Set(saved.map(({ eventId }) => eventId));
         setEvents((current = []) => [
           ...saved,
@@ -66,10 +68,12 @@ export default function EventWorkspace({
         ]);
       },
       (failure: unknown) => {
-        if (active && !redirectIfSignedOut(failure))
-          setError(
-            eventNotice(failure, "Unable to load events.", "Tournament"),
-          );
+        if (!active || redirectIfSignedOut(failure)) return;
+        if (isNotFound(failure)) {
+          setTournamentMissing(true);
+          setAction(undefined);
+        }
+        setError(eventNotice(failure, "Unable to load events.", "Tournament"));
       },
     );
     return () => {
@@ -189,15 +193,17 @@ export default function EventWorkspace({
         eyebrow="Tournament Setup"
         description="Manage event creation and view their current status in the tournament."
         actionBar={
-          <Button
-            ref={createButton}
-            style={{ width: "100%" }}
-            onClick={(click) =>
-              openAction({ mode: "create" }, click.currentTarget)
-            }
-          >
-            Create event
-          </Button>
+          !tournamentMissing && (
+            <Button
+              ref={createButton}
+              style={{ width: "100%" }}
+              onClick={(click) =>
+                openAction({ mode: "create" }, click.currentTarget)
+              }
+            >
+              Create event
+            </Button>
+          )
         }
       />
       {error && <Alert {...error} />}

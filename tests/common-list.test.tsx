@@ -45,12 +45,14 @@ test("shows only the actions configured for each item", () => {
   );
 
   const [editOnly, removeOnly, readOnly] = screen.getAllByRole("listitem");
-  expect(within(editOnly).getByRole("button", { name: /edit/i })).toBeVisible();
+  expect(
+    within(editOnly).getByRole("button", { name: "Edit Ring A" }),
+  ).toBeVisible();
   expect(
     within(editOnly).queryByRole("button", { name: /delete|remove/i }),
   ).toBeNull();
   expect(
-    within(removeOnly).getByRole("button", { name: /delete|remove/i }),
+    within(removeOnly).getByRole("button", { name: "Delete Ring B" }),
   ).toBeVisible();
   expect(
     within(removeOnly).queryByRole("button", { name: /edit/i }),

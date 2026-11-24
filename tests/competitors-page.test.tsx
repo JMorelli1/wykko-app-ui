@@ -198,10 +198,7 @@ describe("competitor roster and forms", () => {
   });
   test("edits fetched registration and uses returned saved values", async () => {
     await ready();
-    const row = screen.getByText("Casey Brooks").closest("li")!;
-    fireEvent.click(
-      within(row).getByRole("button", { name: /^common-list-edit-/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit Casey Brooks" }));
     await screen.findByRole("textbox", { name: /Last name/ });
     fireEvent.change(screen.getByRole("textbox", { name: /Last name/ }), {
       target: { value: "Reed" },
