@@ -32,7 +32,7 @@
   margin-block-end: 23px;
 }
 
-.summary div{
+.summary div {
   position: relative;
   min-height: 100px;
   flex: 1;
@@ -40,7 +40,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-    border: 1px solid var(--wykko-border-default);
+  border: 1px solid var(--wykko-border-default);
   background: var(--wykko-surface-card);
   border-radius: var(--radius);
 }
@@ -102,7 +102,7 @@
 }
 
 @media (max-width: 610px) {
-  .summary{
+  .summary {
     flex-direction: column;
   }
 }
