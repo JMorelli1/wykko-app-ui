@@ -14,7 +14,7 @@ export default function CompetitorsRoute() {
   const fallbackHeader = <CompetitorsHeader />;
 
   return (
-    <section>
+    <>
       {status === "ready" && account.accountRole === "admin" ? (
         <TournamentScope fallbackHeader={fallbackHeader}>
           {(id) => (
@@ -35,6 +35,6 @@ export default function CompetitorsRoute() {
           </p>
         </>
       )}
-    </section>
+    </>
   );
 }

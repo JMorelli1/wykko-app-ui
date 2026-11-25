@@ -1,7 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import styles from "./button.module.css";
 
-type ButtonProps = ButtonPrimitive.Props & {
+export type ButtonProps = ButtonPrimitive.Props & {
   variant?:
     "default" | "outline" | "secondary" | "ghost" | "destructive" | "link";
   size?:

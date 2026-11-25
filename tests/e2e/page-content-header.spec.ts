@@ -92,16 +92,22 @@ test("tournament pages and Competitors share responsive header typography", asyn
           ).toBe(true);
         }
         if (path.startsWith("/competitors")) {
-          const titleBox = (await heading.boundingBox())!;
-          const refreshBox = (await routePage
-            .getByRole("button", { name: "Refresh roster" })
-            .boundingBox())!;
-          if (width > 610) {
-            expect(refreshBox.x).toBeGreaterThan(titleBox.x);
-          } else {
-            expect(refreshBox.y).toBeGreaterThan(titleBox.y + titleBox.height);
-            expect(refreshBox.x).toBeCloseTo(titleBox.x);
-          }
+          const refresh = routePage.getByRole("button", {
+            name: /^(Refresh roster|Refreshing roster…)$/,
+          });
+          await expect
+            .poll(async () => {
+              const [titleBox, refreshBox] = await Promise.all([
+                heading.boundingBox(),
+                refresh.boundingBox(),
+              ]);
+              if (!titleBox || !refreshBox) return false;
+              return width > 610
+                ? refreshBox.x > titleBox.x
+                : refreshBox.y > titleBox.y + titleBox.height &&
+                    Math.abs(refreshBox.x - titleBox.x) < 1;
+            })
+            .toBe(true);
         }
       }
     }
@@ -153,7 +159,8 @@ test("shared roster controls keep their styles and focus behavior", async ({
   const refresh = page.getByRole("button", { name: "Refresh roster" });
   const search = page.getByRole("textbox", { name: "Search competitors" });
   const register = page.getByRole("button", {
-    name: "Register competitor / walk-in",
+    name: "Register Competitor",
+    exact: true,
   });
   const edit = page.getByRole("button", { name: "Edit Casey Brooks" });
   const remove = page.getByRole("button", { name: "Delete Casey Brooks" });
@@ -175,8 +182,9 @@ test("shared roster controls keep their styles and focus behavior", async ({
       root.classList.add(theme);
     }, theme);
     await search.focus();
-    await expect(search).toHaveCSS("outline-width", "3px");
-    await expect(search).toHaveCSS("border-top-width", "2px");
+    await expect(search).toHaveCSS("outline-width", "2px");
+    await expect(search).toHaveCSS("outline-style", "solid");
+    await expect(search).toHaveCSS("border-top-width", "1px");
     await search.fill("unmatched");
     await expect(edit).toHaveCount(0);
     await search.clear();

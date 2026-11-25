@@ -44,6 +44,11 @@ export default function SelectedTournamentOverview({
             {tournament.venue}
           </>
         }
+        actionBar={
+          <Button type="button" disabled>
+            Edit Tournament
+          </Button>
+        }
       />
 
       <div className={styles.overview}>
@@ -91,9 +96,6 @@ function TournamentActivity({ tournamentId }: { tournamentId: number }) {
 
   return (
     <>
-      <Button type="button" disabled>
-        Edit Tournament
-      </Button>
       <dl className={styles.counts}>
         <Highlight
           title={competitors.length}

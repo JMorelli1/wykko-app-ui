@@ -48,7 +48,7 @@ for (const viewport of [
     await expect(page).toHaveURL(/\/competitors\?tournamentId=2$/);
     await expect(page.getByRole("combobox")).toHaveCount(0);
     await page
-      .getByRole("button", { name: "Register competitor / walk-in" })
+      .getByRole("button", { name: "Register Competitor", exact: true })
       .click();
     await page.getByLabel("First name", { exact: true }).fill("Casey");
     await page.getByLabel("Last name", { exact: true }).fill("Brooks");

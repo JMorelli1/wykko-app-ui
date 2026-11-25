@@ -3,11 +3,16 @@ import { proxyApi } from "./api-proxy";
 
 const validId = /^[1-9][0-9]{0,18}$/;
 
-export function proxyEvents(
+type EventResource =
+  { eventId: string; entries?: boolean } | { assignToRing: true };
+
+export async function proxyEvents(
   request: Request,
   tournamentId: string,
-  eventId?: string,
+  resource?: EventResource,
 ) {
+  const eventId =
+    resource && "eventId" in resource ? resource.eventId : undefined;
   if (
     !validId.test(tournamentId) ||
     (eventId !== undefined && !validId.test(eventId))
@@ -20,10 +25,21 @@ export function proxyEvents(
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }
-  const suffix = eventId === undefined ? "" : `/${eventId}`;
-  return proxyApi(
+  let suffix = "";
+  if (resource) {
+    suffix =
+      "assignToRing" in resource
+        ? "/assignToRing"
+        : `/${resource.eventId}${resource.entries ? "/entries" : ""}`;
+  }
+  const response = await proxyApi(
     request,
     `/tournaments/${tournamentId}/events${suffix}`,
     "The event service is temporarily unavailable.",
   );
+  if (request.method === "DELETE" && response.status === 200) {
+    response.headers.delete("Content-Type");
+    return new Response(null, { status: 204, headers: response.headers });
+  }
+  return response;
 }

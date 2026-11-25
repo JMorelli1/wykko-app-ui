@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { createApiClient } from "@/lib/api/client";
 import {
   ringListSchema,
@@ -10,7 +9,6 @@ import {
 } from "./types";
 
 const base = "/api/tournaments";
-const eventListSchema = z.array(z.object({ eventId: z.number().int() }));
 
 export function createTournamentClient() {
   const api = createApiClient();
@@ -22,8 +20,6 @@ export function createTournamentClient() {
         `${base}/${encodeURIComponent(String(id))}`,
         tournamentSchema,
       ),
-    listEvents: (id: number) =>
-      api.request(`${base}/${id}/events`, eventListSchema),
     listRings: (id: number) =>
       api.request(
         `${base}/${id}/rings`,
@@ -43,6 +39,8 @@ export function createTournamentClient() {
         { method: editing ? "PATCH" : "POST", json: input },
       );
     },
+    deleteRing: (id: number, ringId: number) =>
+      api.empty(`${base}/${id}/rings/${ringId}`, { method: "DELETE" }),
     create: (input: CreateTournamentRequest) =>
       api.request(base, tournamentSchema, { method: "POST", json: input }),
   };

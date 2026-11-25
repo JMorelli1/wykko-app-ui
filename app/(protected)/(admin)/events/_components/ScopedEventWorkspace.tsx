@@ -1,28 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import EventWorkspace from "@/components/Events/EventWorkspace";
 import { PageContentHeader } from "@/components/PageContentHeader";
-import { useSession } from "@/components/Session";
 import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
-import { Alert } from "@/components/ui/alert";
-import { canManageTournaments } from "@/lib/tournaments/permissions";
+import { EventsList } from "./EventsList";
+import { EventDetails } from "./EventDetails";
 
-export function ScopedEventWorkspace() {
-  const { account } = useSession();
+export function ScopedEventWorkspace({ eventId }: { eventId?: string }) {
   const fallbackHeader = <PageContentHeader title="Tournament events" />;
-
-  if (account?.accountRole !== "admin" || !canManageTournaments(account)) {
-    return (
-      <>
-        {fallbackHeader}
-        <Alert
-          title="Access denied"
-          message="Administrator access is required to manage events."
-        />
-      </>
-    );
-  }
 
   return (
     <TournamentScope
@@ -34,7 +19,13 @@ export function ScopedEventWorkspace() {
         </p>
       }
     >
-      {(id) => <EventWorkspace tournamentId={id} />}
+      {(id) =>
+        eventId === undefined ? (
+          <EventsList tournamentId={id} />
+        ) : (
+          <EventDetails key={eventId} tournamentId={id} routeId={eventId} />
+        )
+      }
     </TournamentScope>
   );
 }

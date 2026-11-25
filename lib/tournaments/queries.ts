@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api/errors";
+import { createEventClient } from "@/lib/events/client";
 import {
   queryOptions,
   useSuspenseQuery,
@@ -32,7 +33,7 @@ export const tournamentOptions = (id: number) =>
 export const tournamentEventsOptions = (id: number) =>
   queryOptions({
     queryKey: tournamentKeys.events(id),
-    queryFn: () => createTournamentClient().listEvents(id),
+    queryFn: () => createEventClient(id).list(),
   });
 
 export const tournamentRingsOptions = (id: number) =>
@@ -64,6 +65,22 @@ export function useSaveRing(id: number) {
           ? rings.map((ring) => (ring.ringId === saved.ringId ? saved : ring))
           : [...rings, saved];
       });
+      void client.invalidateQueries({ queryKey, exact: true });
+    },
+  });
+}
+
+export function useDeleteRing(id: number) {
+  const client = useQueryClient();
+  const [api] = useState(createTournamentClient);
+  const queryKey = tournamentKeys.rings(id);
+  return useMutation({
+    mutationFn: (ringId: number) => api.deleteRing(id, ringId),
+    onSuccess: async (_, ringId) => {
+      await client.cancelQueries({ queryKey, exact: true });
+      client.setQueryData<Ring[]>(queryKey, (rings) =>
+        rings?.filter((ring) => ring.ringId !== ringId),
+      );
       void client.invalidateQueries({ queryKey, exact: true });
     },
   });
