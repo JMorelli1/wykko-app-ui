@@ -5,7 +5,7 @@ async function event(
   { params }: { params: Promise<{ id: string; eventId: string }> },
 ) {
   const { id, eventId } = await params;
-  return proxyEvents(request, id, eventId);
+  return proxyEvents(request, id, { eventId });
 }
 
 export { event as GET, event as PATCH, event as DELETE };

@@ -13,17 +13,17 @@ import type { SavedEvent } from "@/lib/events/client";
 import { useForm, type FormState } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useEffect, useRef, useState } from "react";
-import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { eventNotice } from "./eventNotice";
 
-import styles from "./EventWorkspace.module.css";
+import styles from "../page.module.css";
 
 const judgeCountOptions = [3, 5, 7];
 
 type EventDialogProps = DialogControls & {
   event: SavedEvent;
   loadEvent?: (id: number) => Promise<SavedEvent>;
-  onRefresh: (event: SavedEvent) => void;
+  onRefresh?: (event: SavedEvent) => void;
 };
 
 function useEventForDialog({ event, loadEvent, onRefresh }: EventDialogProps) {
@@ -39,7 +39,7 @@ function useEventForDialog({ event, loadEvent, onRefresh }: EventDialogProps) {
       (saved) => {
         if (!active) return;
         setFreshEvent(saved);
-        onRefresh(saved);
+        onRefresh?.(saved);
       },
       (failure: unknown) => {
         if (active && !redirectIfSignedOut(failure))

@@ -9,14 +9,18 @@ import {
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import EventsPage from "@/app/(protected)/(admin)/events/page";
-import EventWorkspace from "@/components/Events/EventWorkspace";
+import { EventDetails } from "@/app/(protected)/(admin)/events/_components/EventDetails";
+import { EventsList } from "@/app/(protected)/(admin)/events/_components/EventsList";
+import { createEventClient } from "@/lib/events/client";
+import { eventKeys } from "@/lib/events/queries";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { deferred } from "./helpers/location";
 
 const session = vi.hoisted(() => ({
   account: null as null | { accountRole: string; permissions: string[] },
 }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/components/Session", () => ({ useSession: () => session }));
 
 const fetchApi = vi.fn<typeof fetch>();
@@ -26,6 +30,7 @@ const sparring = {
   tournamentId: 7,
   name: "Sparring",
   judgeCount: 5,
+  ring: null,
   entryCount: 0,
   status: "SETUP",
 };
@@ -34,6 +39,7 @@ const forms = {
   tournamentId: 7,
   name: "Forms",
   judgeCount: 3,
+  ring: null,
   entryCount: 8,
   status: "IN_PROGRESS",
 };
@@ -49,10 +55,12 @@ beforeEach(() => {
     accountRole: "admin",
     permissions: ["tournaments:manage"],
   };
+  router.push.mockClear();
   fetchApi.mockReset();
   fetchApi.mockImplementation(async (url) => {
     if (url === eventsUrl) return json([sparring, forms]);
     if (url === `${eventsUrl}/41`) return json(sparring);
+    if (url === `${eventsUrl}/41/entries`) return json([]);
     if (url === "/api/auth/csrf")
       return json({ headerName: "X-CSRF-TOKEN", token: "token" });
     throw new Error(`Unexpected request: ${url}`);
@@ -61,15 +69,21 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function renderWorkspace(tournamentId = 7) {
-  const queryClient = new QueryClient();
-  queryClient.setQueryData(tournamentKeys.events(tournamentId), [
-    sparring,
-    forms,
-  ]);
+function renderWorkspace(tournamentId = 7, eventId?: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+  });
+  queryClient.setQueryData(tournamentKeys.detail(tournamentId), {
+    tournamentId,
+    name: "Pinecrest Fall Tournament",
+  });
   render(
     <QueryClientProvider client={queryClient}>
-      <EventWorkspace tournamentId={tournamentId} />
+      {eventId === undefined ? (
+        <EventsList tournamentId={tournamentId} />
+      ) : (
+        <EventDetails tournamentId={tournamentId} routeId={eventId} />
+      )}
     </QueryClientProvider>,
   );
   return queryClient;
@@ -77,13 +91,12 @@ function renderWorkspace(tournamentId = 7) {
 
 async function list() {
   const queryClient = renderWorkspace();
-  await screen.findByRole("button", { name: "Open Sparring" });
+  await screen.findByRole("link", { name: "Open Sparring" });
   return queryClient;
 }
 
 async function open() {
-  const queryClient = await list();
-  click("Open Sparring");
+  const queryClient = renderWorkspace(7, "41");
   await screen.findByRole("heading", { name: "Sparring" });
   return queryClient;
 }
@@ -126,7 +139,7 @@ test("shows each saved event with its status and API-backed card fields", async 
   );
   expect(
     sparringCard.getByText("Current Ring").nextElementSibling,
-  ).toHaveTextContent(/^Unavailable$/);
+  ).toHaveTextContent(/^Not assigned$/);
   expect(
     sparringCard.getByText("Competitors Registered").nextElementSibling,
   ).toHaveTextContent(/^0$/);
@@ -186,7 +199,7 @@ test.each(["Edit", "Delete"])(
     fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
 
     expect(
-      screen.getByRole("button", { name: "Open Latest Sparring" }),
+      await screen.findByRole("link", { name: "Open Latest Sparring" }),
     ).toBeVisible();
     expect(mutations()).toEqual([]);
     expect(
@@ -215,7 +228,7 @@ test("ignores an event response after the loading dialog is dismissed", async ()
   fireEvent.click(dialog.getByRole("button", { name: "Close dialog" }));
 
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByRole("button", { name: "Open Sparring" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open Sparring" })).toBeVisible();
   expect(screen.queryByText("Stale name")).toBeNull();
   expect(mutations()).toEqual([]);
 });
@@ -270,14 +283,13 @@ test("creates an event with the selected judge count and uses the saved response
       : original(url, init),
   );
   click("Save event");
-  expect(
-    await screen.findByRole("heading", { name: "Saved Kata" }),
-  ).toHaveFocus();
+  await waitFor(() =>
+    expect(router.push).toHaveBeenCalledWith("/events/43?tournamentId=7"),
+  );
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(
     queryClient.getQueryState(tournamentKeys.events(7))?.isInvalidated,
   ).toBe(true);
-  expect(screen.getByText("Status: Finished")).toBeVisible();
   expect(mutations()).toEqual([
     [
       eventsUrl,
@@ -287,9 +299,10 @@ test("creates an event with the selected judge count and uses the saved response
       }),
     ],
   ]);
-  click("Back to events");
-  expect(screen.getByRole("button", { name: "Open Forms" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Open Saved Kata" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open Forms" })).toBeVisible();
+  expect(
+    await screen.findByRole("link", { name: "Open Saved Kata" }),
+  ).toBeVisible();
   expect(
     within(screen.getByRole("article", { name: "Saved Kata" })).getByText("7"),
   ).toBeVisible();
@@ -340,51 +353,67 @@ test("creates in the dialog without losing the draft on failure or submitting tw
   expect(dialog.getByRole("button", { name: "Save event" })).toBeEnabled();
 });
 
-test("retains the created event when the initial list returns late", async () => {
+test("reloads the complete event list when creation beats the initial list", async () => {
   const pendingList = deferred<Response>();
+  const created = { ...sparring, eventId: 43, name: "Kata" };
   const original = fetchApi.getMockImplementation()!;
+  let saved = false;
   fetchApi.mockImplementation((url, init) => {
     if (url !== eventsUrl) return original(url, init);
-    if (init?.method === "POST")
-      return Promise.resolve(
-        json({ ...sparring, eventId: 43, name: "Kata" }, 201),
-      );
-    return pendingList.promise;
+    if (init?.method === "POST") {
+      saved = true;
+      return Promise.resolve(json(created, 201));
+    }
+    return saved
+      ? Promise.resolve(json([sparring, forms, created]))
+      : pendingList.promise;
   });
-  renderWorkspace();
+  const queryClient = renderWorkspace();
   click("Create event");
   enterName("Kata");
   click("Save event");
-  await screen.findByRole("heading", { name: "Kata" });
+  await waitFor(() =>
+    expect(router.push).toHaveBeenCalledWith("/events/43?tournamentId=7"),
+  );
   await act(async () => {
     pendingList.resolve(json([sparring, forms]));
   });
-  click("Back to events");
-  expect(screen.getByRole("button", { name: "Open Sparring" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Open Kata" })).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Open Kata" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open Sparring" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open Forms" })).toBeVisible();
+  expect(queryClient.getQueryData(eventKeys.detail(7, 43))).toEqual(created);
 });
 
-test("keeps the created event details when an earlier Open request returns late", async () => {
-  await list();
-  const pendingOpen = deferred<Response>();
+test("a pending create cannot navigate after switching tournaments", async () => {
+  const pendingSave = deferred<Response>();
+  const created = { ...sparring, eventId: 43, name: "Kata" };
   const original = fetchApi.getMockImplementation()!;
   fetchApi.mockImplementation((url, init) => {
-    if (url === `${eventsUrl}/41`) return pendingOpen.promise;
-    if (init?.method === "POST")
-      return Promise.resolve(
-        json({ ...sparring, eventId: 43, name: "Kata" }, 201),
-      );
+    if (url === eventsUrl && init?.method === "POST")
+      return pendingSave.promise;
+    if (url === "/api/tournaments/8/events") return Promise.resolve(json([]));
     return original(url, init);
   });
-  click("Open Sparring");
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const view = (id: number) => (
+    <QueryClientProvider client={client}>
+      <EventsList key={id} tournamentId={id} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view(7));
+  await screen.findByRole("link", { name: "Open Sparring" });
   click("Create event");
   enterName("Kata");
   click("Save event");
-  await screen.findByRole("heading", { name: "Kata" });
-  await act(async () => {
-    pendingOpen.resolve(json(sparring));
-  });
-  expect(screen.getByRole("heading", { name: "Kata" })).toBeVisible();
+  await waitFor(() => expect(mutations()).toHaveLength(1));
+  rerender(view(8));
+  expect(await screen.findByText("No events yet.")).toBeVisible();
+  await act(async () => pendingSave.resolve(json(created, 201)));
+  expect(client.getQueryData(eventKeys.detail(7, 43))).toEqual(created);
+  expect(router.push).not.toHaveBeenCalled();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("loads current detail values and preserves the judge count when renaming", async () => {
@@ -399,10 +428,9 @@ test("loads current detail values and preserves the judge count when renaming", 
         )
       : original(url, init),
   );
-  await list();
-  click("Open Sparring");
+  renderWorkspace(7, "41");
   await screen.findByRole("heading", { name: "Latest Sparring" });
-  click("Rename event");
+  click("Edit event");
   const dialog = screen.getByRole("dialog", { name: "Edit event" });
   expect(
     within(dialog).getByRole("textbox", { name: "Event name" }),
@@ -418,16 +446,19 @@ test("loads current detail values and preserves the judge count when renaming", 
   enterName("Cancelled name");
   click("Cancel");
   expect(mutations()).toEqual([]);
-  click("Rename event");
+  click("Edit event");
   expect(nameInput()).toHaveValue("Latest Sparring");
   click("Save event");
   expect(mutations()).toEqual([]);
-  click("Rename event");
+  click("Edit event");
   enterName("New name");
   click("Save event");
   expect(
     await screen.findByRole("heading", { name: "Saved name" }),
-  ).toHaveFocus();
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Edit event" })).toHaveFocus(),
+  );
   expect(mutations()).toEqual([
     [
       `${eventsUrl}/41`,
@@ -452,12 +483,11 @@ test("editing from a card opens the saved event details", async () => {
   await screen.findByRole("textbox", { name: "Event name" });
   enterName("New name");
   click("Save event");
-  expect(
-    await screen.findByRole("heading", { name: "Saved name" }),
-  ).toHaveFocus();
+  await waitFor(() =>
+    expect(router.push).toHaveBeenCalledWith("/events/41?tournamentId=7"),
+  );
   expect(screen.queryByRole("dialog")).toBeNull();
-  click("Back to events");
-  expect(screen.getByRole("button", { name: "Open Saved name" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open Saved name" })).toBeVisible();
 });
 
 test("can change the judge count on an event with a previously saved count outside the presets", async () => {
@@ -470,7 +500,7 @@ test("can change the judge count on an event with a previously saved count outsi
       : original(url, init),
   );
   await open();
-  click("Rename event");
+  click("Edit event");
   expect(screen.getByRole("button", { name: "1 Judge" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -496,7 +526,7 @@ test("failed save displays validation, preserves input, and suppresses repeat su
   fetchApi.mockImplementation((url, init) =>
     init?.method === "PATCH" ? pending.promise : original(url, init),
   );
-  click("Rename event");
+  click("Edit event");
   const dialog = within(screen.getByRole("dialog", { name: "Edit event" }));
   enterName("Draft name");
   click("Save event");
@@ -524,8 +554,8 @@ test("failed save displays validation, preserves input, and suppresses repeat su
 test.each([204, 409, 500])(
   "only removes the selected event after a successful deletion (%s)",
   async (status) => {
-    const queryClient = await open();
-    click("Delete event");
+    await list();
+    click("Delete Sparring");
     const confirmation = screen.getByRole("dialog", {
       name: "Delete Sparring?",
     });
@@ -542,11 +572,13 @@ test.each([204, 409, 500])(
     fetchApi.mockImplementation((url, init) =>
       init?.method === "DELETE" ? pending.promise : original(url, init),
     );
-    click("Delete event");
+    click("Delete Sparring");
     const dialog = within(
       screen.getByRole("dialog", { name: "Delete Sparring?" }),
     );
-    click("Confirm deletion");
+    fireEvent.click(
+      await dialog.findByRole("button", { name: "Confirm deletion" }),
+    );
     expect(dialog.getByRole("button", { name: "Deleting…" })).toBeDisabled();
     expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
     click("Deleting…");
@@ -575,23 +607,13 @@ test.each([204, 409, 500])(
         status === 409 ? "This event has entries." : "Please try again later.",
       );
       click("Cancel");
-      click("Back to events");
-      expect(
-        screen.getByRole("button", { name: "Open Sparring" }),
-      ).toBeVisible();
+      expect(screen.getByRole("link", { name: "Open Sparring" })).toBeVisible();
     } else {
-      expect(
-        await screen.findByRole("button", { name: "Open Forms" }),
-      ).toBeVisible();
-      expect(
-        screen.queryByRole("button", { name: "Open Sparring" }),
-      ).toBeNull();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(screen.queryByRole("link", { name: "Open Sparring" })).toBeNull();
       expect(screen.queryByRole("dialog")).toBeNull();
     }
-    expect(screen.getByRole("button", { name: "Open Forms" })).toBeVisible();
-    expect(
-      queryClient.getQueryState(tournamentKeys.events(7))?.isInvalidated,
-    ).toBe(status === 204);
+    expect(screen.getByRole("link", { name: "Open Forms" })).toBeVisible();
   },
 );
 
@@ -609,17 +631,121 @@ test("shows list loading, failure, retry and an empty response", async () => {
 });
 
 test("shows a missing event and allows returning to the list", async () => {
-  await list();
   fetchApi.mockResolvedValueOnce(
     json({ code: "EVENT_NOT_FOUND", message: "Missing event" }, 404),
   );
-  click("Open Sparring");
+  renderWorkspace(7, "41");
   expect(screen.getByText("Loading event…")).toBeVisible();
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Event not found.",
   );
-  click("Back to events");
-  expect(screen.getByRole("button", { name: "Open Forms" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Back to events" })).toHaveAttribute(
+    "href",
+    "/events?tournamentId=7",
+  );
+});
+
+test.each(["DUPLICATE_EVENT_ENTRY", "EVENT_ENTRY_LOCKED"])(
+  "shows a roster conflict and refreshes the affected data (%s)",
+  async (code) => {
+    const sam = {
+      registrationId: 2,
+      tournamentId: 7,
+      firstName: "Sam",
+      lastName: "Rivera",
+    };
+    let conflicted = false;
+    const original = fetchApi.getMockImplementation()!;
+    fetchApi.mockImplementation(async (url, init) => {
+      if (url === "/api/tournaments/7/competitors") return json([sam]);
+      if (url === `${eventsUrl}/41/entries` && init?.method === "POST") {
+        conflicted = true;
+        return json(
+          { code, message: "The competitor could not be added." },
+          409,
+        );
+      }
+      if (
+        conflicted &&
+        code === "DUPLICATE_EVENT_ENTRY" &&
+        url === `${eventsUrl}/41/entries`
+      )
+        return json([{ ...sam, eventEntryId: 3, eventId: 41 }]);
+      if (
+        conflicted &&
+        code === "EVENT_ENTRY_LOCKED" &&
+        url === `${eventsUrl}/41`
+      )
+        return json({ ...sparring, status: "IN_PROGRESS" });
+      return original(url, init);
+    });
+
+    await open();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add competitor" }),
+    );
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Add competitor" }),
+    );
+    await userEvent.selectOptions(await dialog.findByRole("combobox"), "2");
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Add competitor" }),
+    );
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "The competitor could not be added.",
+    );
+    expect(
+      await dialog.findByText(
+        code === "DUPLICATE_EVENT_ENTRY"
+          ? "No eligible competitors in this tournament."
+          : "This event is no longer in setup.",
+      ),
+    ).toBeVisible();
+    expect(
+      dialog.getByRole("button", { name: "Add competitor" }),
+    ).toBeDisabled();
+  },
+);
+
+test("refreshes the ring choices if another event takes the selected ring", async () => {
+  const rings = [1, 2].map((ringId) => ({
+    ringId,
+    tournamentId: 7,
+    name: `Ring ${ringId}`,
+    location: null,
+  }));
+  let conflicted = false;
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === "/api/tournaments/7/rings") return json(rings);
+    if (url === `${eventsUrl}/assignToRing`) {
+      conflicted = true;
+      return json(
+        {
+          code: "RING_ALREADY_ASSIGNED",
+          message: "Ring 1 is already assigned.",
+        },
+        409,
+      );
+    }
+    if (url === eventsUrl && conflicted)
+      return json([sparring, { ...forms, ring: rings[0] }]);
+    return original(url, init);
+  });
+
+  await open();
+  await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
+  await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
+  await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "Ring 1 is already assigned.",
+  );
+  await waitFor(() =>
+    expect(dialog.queryByRole("option", { name: "Ring 1" })).toBeNull(),
+  );
+  expect(dialog.getByRole("option", { name: "Ring 2" })).toBeInTheDocument();
+  expect(dialog.getByRole("button", { name: "Assign ring" })).toBeDisabled();
 });
 
 test("shows a missing tournament without mutation controls", async () => {
@@ -631,17 +757,109 @@ test("shows a missing tournament without mutation controls", async () => {
   expect(screen.queryByRole("button", { name: "Create event" })).toBeNull();
 });
 
-test.each([
-  null,
-  { accountRole: "scorekeeper", permissions: ["tournaments:manage"] },
-  {
-    accountRole: "admin",
-    permissions: [],
+const mainRing = {
+  ringId: 1,
+  tournamentId: 7,
+  name: "Main Ring",
+  location: null,
+};
+
+test("shows saved ring names in cards and details without fetching rings", async () => {
+  const assigned = { ...sparring, ring: mainRing };
+  fetchApi.mockResolvedValueOnce(json([assigned]));
+  await list();
+  const card = screen.getByRole("article", { name: "Sparring" });
+  expect(within(card).getByText("Main Ring")).toBeVisible();
+  fetchApi.mockResolvedValueOnce(json(assigned));
+  await open();
+  await screen.findByRole("button", { name: "Change ring" });
+  expect(screen.getAllByText("Main Ring")).toHaveLength(2);
+  expect(await screen.findByText("Total competitors: 0")).toBeVisible();
+  expect(fetchApi.mock.calls.map(([url]) => url)).not.toContain(
+    "/api/tournaments/7/rings",
+  );
+});
+
+test.each([undefined, { ringId: 1 }, 1])(
+  "rejects malformed or missing rings (%s)",
+  async (ring) => {
+    const event = { ...sparring, ring };
+    fetchApi
+      .mockResolvedValueOnce(json([event]))
+      .mockResolvedValueOnce(json(event));
+    const client = createEventClient(7);
+    await expect(client.list()).rejects.toMatchObject({
+      code: "INVALID_RESPONSE",
+    });
+    await expect(client.get(41)).rejects.toMatchObject({
+      code: "INVALID_RESPONSE",
+    });
   },
-])("uses shared role and permission checks (%s)", (account) => {
-  session.account = account;
-  render(<EventsPage />);
-  expect(screen.getByRole("alert")).toHaveTextContent("Access denied");
-  expect(screen.queryByRole("button")).toBeNull();
-  expect(fetchApi).not.toHaveBeenCalled();
+);
+
+test("assigns a ring with matching identities and updates both event caches", async () => {
+  const assigned = { ...sparring, entryCount: undefined, ring: mainRing };
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === "/api/tournaments/7/rings") return json([mainRing]);
+    if (url === `${eventsUrl}/assignToRing`) return json(assigned);
+    return original(url, init);
+  });
+  const cache = await open();
+  await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
+  await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
+  await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
+  expect(await screen.findByText("Event ring updated.")).toBeVisible();
+  expect(mutations()[0]?.[1]?.body).toBe(
+    JSON.stringify({ eventId: 41, ringId: 1 }),
+  );
+  expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(assigned);
+  expect(cache.getQueryData(tournamentKeys.events(7))).toEqual([
+    { ...assigned, entryCount: sparring.entryCount },
+    forms,
+  ]);
+});
+
+test.each([
+  { ...sparring, eventId: 42, ring: mainRing },
+  { ...sparring, tournamentId: 8, ring: mainRing },
+  { ...sparring, ring: { ...mainRing, ringId: 2 } },
+  { ...sparring, ring: { ...mainRing, tournamentId: 8 } },
+  sparring,
+])("rejects an assignment response with mismatched identity", async (event) => {
+  fetchApi.mockImplementation(async (url) =>
+    url === "/api/auth/csrf"
+      ? json({ headerName: "X-CSRF-TOKEN", token: "token" })
+      : json(event),
+  );
+  await expect(createEventClient(7).assignRing(41, 1)).rejects.toMatchObject({
+    code: "INVALID_RESPONSE",
+  });
+});
+
+test("refreshes cached ring choices on reopening", async () => {
+  let listedEvents: unknown = [sparring, forms];
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === "/api/tournaments/7/rings") return json([mainRing]);
+    if (url === eventsUrl) return json(listedEvents);
+    return original(url, init);
+  });
+
+  await open();
+  await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
+  expect(
+    await dialog.findByRole("option", { name: "Main Ring" }),
+  ).toBeVisible();
+  await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  listedEvents = [sparring, { ...forms, ring: mainRing }];
+  await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
+  expect(
+    await screen.findByText("No available rings in this tournament."),
+  ).toBeVisible();
+  expect(
+    fetchApi.mock.calls.filter(([url]) => url === "/api/tournaments/7/rings"),
+  ).toHaveLength(2);
 });

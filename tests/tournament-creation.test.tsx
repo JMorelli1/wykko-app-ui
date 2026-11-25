@@ -176,7 +176,16 @@ test("counts use the selected tournament and the empty message disappears when e
           },
         ]);
       case "/api/tournaments/8/events":
-        return Response.json([{ eventId: 1 }]);
+        return Response.json([
+          {
+            eventId: 1,
+            tournamentId: 8,
+            name: "Forms",
+            judgeCount: 3,
+            ring: null,
+            status: "SETUP",
+          },
+        ]);
       case "/api/tournaments/8/rings":
         return Response.json(
           [1, 2, 3].map((ringId) => ({

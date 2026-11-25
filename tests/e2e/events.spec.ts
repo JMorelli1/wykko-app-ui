@@ -42,6 +42,7 @@ test("opens events for the selected tournament and returns to its Overview", asy
             tournamentId: tournament.tournamentId,
             name: `${tournament.name} event`,
             judgeCount: 3,
+            ring: null,
             entryCount: 0,
             status: "SETUP",
           },
@@ -60,7 +61,14 @@ test("opens events for the selected tournament and returns to its Overview", asy
   await expect(eventsTab).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Current tournament event")).toBeVisible();
 
-  await page.goto("/events?tournamentId=7");
+  await page.getByRole("button", { name: "Create event" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Create event" }),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    window.history.pushState(null, "", "/events?tournamentId=7"),
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Earlier tournament event")).toBeVisible();
   await page
     .getByRole("navigation", { name: "Tournament navigation" })
@@ -71,6 +79,13 @@ test("opens events for the selected tournament and returns to its Overview", asy
     page.getByRole("heading", { name: "Earlier tournament" }),
   ).toBeVisible();
 
+  await page.route("**/api/auth/me", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), permissions: [] },
+    });
+  });
   await page.goto("/events");
   await expect(page).toHaveURL("/events?tournamentId=42");
   await expect(page.getByText("Current tournament event")).toBeVisible();
@@ -81,11 +96,12 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   page,
 }) => {
   const longName = "LongEventName".repeat(12);
-  const sparring = {
+  let sparring = {
     eventId: 1,
     tournamentId: current.tournamentId,
     name: "Sparring",
     judgeCount: 5,
+    ring: null,
     entryCount: 0,
     status: "SETUP",
   };
@@ -107,9 +123,11 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   await page.route(`${base}/events`, (route) => {
     if (route.request().method() === "POST") {
       const { name, judgeCount } = route.request().postDataJSON();
+      const created = { ...sparring, eventId: 6, name, judgeCount };
+      listedEvents = [...listedEvents, created];
       return route.fulfill({
         status: 201,
-        json: { ...sparring, eventId: 6, name, judgeCount },
+        json: created,
       });
     }
     return route.fulfill({ json: listedEvents });
@@ -117,14 +135,23 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   await page.route(`${base}/events/1`, async (route) => {
     const method = route.request().method();
     if (method === "PATCH") {
-      const { name } = route.request().postDataJSON();
-      await route.fulfill({ json: { ...sparring, name } });
+      sparring = { ...sparring, ...route.request().postDataJSON() };
+      listedEvents = listedEvents.map((event) =>
+        event.eventId === sparring.eventId ? sparring : event,
+      );
+      await route.fulfill({ json: sparring });
     } else if (method === "DELETE") {
+      listedEvents = listedEvents.filter(
+        (event) => event.eventId !== sparring.eventId,
+      );
       await route.fulfill({ status: 204 });
     } else {
       await route.fulfill({ json: sparring });
     }
   });
+  await page.route(`${base}/events/*/entries`, (route) =>
+    route.fulfill({ json: [] }),
+  );
   await signIn(page);
   await page.goto(`/events?tournamentId=${current.tournamentId}`);
 
@@ -171,7 +198,7 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   await page.locator("html").evaluate((root) => root.classList.add("dark"));
   await expect(second).not.toHaveCSS("background-color", lightSurface);
 
-  await first.getByRole("button", { name: "Open Sparring" }).focus();
+  await first.getByRole("link", { name: "Open Sparring" }).focus();
   await page.keyboard.press("Tab");
   const edit = first.getByRole("button", { name: "Edit Sparring" });
   await expect(edit).toBeFocused();
@@ -194,7 +221,12 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
     page.getByRole("heading", { name: "Updated Sparring" }),
   ).toBeFocused();
 
-  const deleteAction = page.getByRole("button", { name: "Delete event" });
+  await expect(page).toHaveURL("/events/1?tournamentId=42");
+  await page.getByRole("link", { name: "Back to events" }).click();
+  await expect(page).toHaveURL("/events?tournamentId=42");
+  const deleteAction = page.getByRole("button", {
+    name: "Delete Updated Sparring",
+  });
   await deleteAction.click();
   const deletion = page.getByRole("dialog", {
     name: "Delete Updated Sparring?",
@@ -233,7 +265,207 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
     judgeCount: 7,
   });
   await expect(creation).toHaveCount(0);
+  await expect(page).toHaveURL("/events/6?tournamentId=42");
   await expect(page.getByRole("heading", { name: "Kata" })).toBeFocused();
+});
+
+test("manages one event's competitors, ring, and judge count", async ({
+  page,
+}) => {
+  const title = "TraditionalForms".repeat(9);
+  const rings = [1, 2, 3].map((ringId) => ({
+    ringId,
+    tournamentId: earlier.tournamentId,
+    name: `Ring ${ringId}`,
+    location: null,
+  }));
+  let ringRequests = 0;
+  let event = {
+    eventId: 12,
+    tournamentId: earlier.tournamentId,
+    name: title,
+    status: "SETUP",
+    judgeCount: 3,
+    entryCount: 1,
+    ring: null as (typeof rings)[number] | null,
+  };
+  const otherEvent = {
+    ...event,
+    eventId: 13,
+    name: "Sparring",
+    entryCount: 0,
+    ring: rings[1],
+  };
+  const jordan = {
+    registrationId: 1,
+    tournamentId: earlier.tournamentId,
+    firstName: "Jordan",
+    lastName: "Lee",
+  };
+  const sam = {
+    ...jordan,
+    registrationId: 2,
+    firstName: "Sam",
+    lastName: "Rivera",
+  };
+  const longName = {
+    ...jordan,
+    registrationId: 3,
+    firstName: "LongCompetitorName".repeat(5),
+  };
+  const foreignRegistration = {
+    ...jordan,
+    registrationId: 4,
+    tournamentId: current.tournamentId,
+  };
+  const entries = [{ ...longName, eventEntryId: 1, eventId: event.eventId }];
+  const base = `**/api/tournaments/${earlier.tournamentId}`;
+  await page.route("**/api/tournaments", (route) =>
+    route.fulfill({ json: [current, earlier] }),
+  );
+  await page.route(base, (route) => route.fulfill({ json: earlier }));
+  await page.route(`${base}/competitors`, (route) =>
+    route.fulfill({ json: [longName, jordan, sam, foreignRegistration] }),
+  );
+  await page.route(`${base}/rings`, (route) => {
+    ringRequests++;
+    return route.fulfill({ json: rings });
+  });
+  await page.route(`${base}/events`, (route) =>
+    route.fulfill({ json: [event, otherEvent] }),
+  );
+  await page.route(`${base}/events/12`, (route) => {
+    if (route.request().method() === "PATCH")
+      event = { ...event, ...route.request().postDataJSON() };
+    return route.fulfill({ json: event });
+  });
+  await page.route(`${base}/events/12/entries`, (route) => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ registrationId: 2 });
+      const entry = { ...sam, eventEntryId: 2, eventId: event.eventId };
+      entries.push(entry);
+      event = { ...event, entryCount: entries.length };
+      return route.fulfill({ json: entry, status: 201 });
+    }
+    return route.fulfill({ json: entries });
+  });
+  await page.route(`${base}/events/assignToRing`, (route) => {
+    const { eventId, ringId } = route.request().postDataJSON();
+    expect(eventId).toBe(12);
+    event = { ...event, ring: rings.find((ring) => ring.ringId === ringId)! };
+    return route.fulfill({ json: event });
+  });
+  const currentBase = `**/api/tournaments/${current.tournamentId}`;
+  await page.route(currentBase, (route) => route.fulfill({ json: current }));
+  await page.route(`${currentBase}/events/12`, (route) =>
+    route.fulfill({ status: 404, json: { code: "EVENT_NOT_FOUND" } }),
+  );
+
+  await signIn(page);
+  await page.goto("/events/12?tournamentId=7");
+  const heading = page.getByRole("heading", {
+    name: title,
+    exact: true,
+    level: 1,
+  });
+  const back = page.getByRole("link", { name: "Back to events" });
+  const judges = page
+    .locator("dl > div")
+    .filter({ hasText: "Total Judge Positions" })
+    .locator("dd");
+  const ring = page.locator("dd").filter({
+    has: page.getByRole("button", { name: /^(Assign|Change) ring$/ }),
+  });
+  await expect(heading).toBeFocused();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(judges).toHaveText("3");
+  await expect(ring).toContainText("Unassigned");
+  await expect(page.getByText("Total competitors: 1")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Events", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Earlier tournament")).toBeVisible();
+
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(
+      await page.getByRole("main").evaluate((main) => main.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    expect(
+      await heading.evaluate((item) => item.scrollWidth),
+    ).toBeLessThanOrEqual((await heading.boundingBox())!.width + 1);
+    expect((await back.boundingBox())!.x).toBeGreaterThan(
+      (await heading.boundingBox())!.x,
+    );
+  }
+  await page.setViewportSize({ width: 320, height: 850 });
+
+  const add = page.getByRole("button", { name: "Add competitor" });
+  await add.click();
+  const addDialog = page.getByRole("dialog", { name: "Add competitor" });
+  expect(
+    await addDialog.evaluate(
+      (dialog) => dialog.scrollWidth <= dialog.clientWidth,
+    ),
+  ).toBe(true);
+  const competitor = addDialog.getByLabel("Competitor");
+  await expect(competitor.getByRole("option")).toHaveCount(3);
+  await expect(
+    competitor.getByRole("option", { name: /LongCompetitorName/ }),
+  ).toHaveCount(0);
+  await competitor.selectOption("2");
+  await addDialog.getByRole("button", { name: "Add competitor" }).click();
+  await expect(add).toBeFocused();
+  await expect(
+    page
+      .getByRole("list", { name: "Event competitors" })
+      .getByText("Sam Rivera"),
+  ).toBeVisible();
+  await expect(page.getByText("Total competitors: 2")).toBeVisible();
+
+  expect(ringRequests).toBe(0);
+  await ring.getByRole("button", { name: "Assign ring" }).click();
+  const ringDialog = page.getByRole("dialog", { name: "Assign ring" });
+  await expect(ringDialog.getByRole("option", { name: "Ring 2" })).toHaveCount(
+    0,
+  );
+  await ringDialog.getByLabel("Ring").selectOption("1");
+  await ringDialog.getByRole("button", { name: "Assign ring" }).click();
+  await expect(ring).toContainText("Ring 1");
+  const changeRing = page.getByRole("button", { name: "Change ring" });
+  await expect(changeRing).toBeFocused();
+  await changeRing.click();
+  const changeDialog = page.getByRole("dialog", { name: "Change ring" });
+  await expect(
+    changeDialog.getByRole("option", { name: "Ring 1" }),
+  ).toHaveCount(0);
+  await changeDialog.getByLabel("Ring").selectOption("3");
+  await changeDialog.getByRole("button", { name: "Change ring" }).click();
+  await expect(ring).toContainText("Ring 3");
+
+  const edit = page.getByRole("button", { name: "Edit event" });
+  await edit.click();
+  await page.getByRole("button", { name: "5 Judges" }).click();
+  await page.getByRole("button", { name: "Save event" }).click();
+  await expect(judges).toHaveText("5");
+  await expect(edit).toBeFocused();
+
+  await back.click();
+  await expect(page).toHaveURL("/events?tournamentId=7");
+  const eventCard = page.getByRole("article", { name: title });
+  await expect(eventCard.getByText("Ring 3")).toBeVisible();
+  await expect(eventCard.getByText("2", { exact: true })).toBeVisible();
+  await eventCard.getByRole("link", { name: `Open ${title}` }).click();
+  await expect(page).toHaveURL("/events/12?tournamentId=7");
+  await page.reload();
+  await expect(heading).toBeVisible();
+  await expect(ring).toContainText("Ring 3");
+  await page.goto("/events/12?tournamentId=42");
+  const eventAlert = page.getByRole("main").getByRole("alert");
+  await expect(eventAlert).toContainText("Event not found.");
+  await expect(back).toHaveAttribute("href", "/events?tournamentId=42");
+  await page.goto("/events/012?tournamentId=7");
+  await expect(eventAlert).toContainText("Invalid event link.");
 });
 
 test("handles empty, invalid, unknown, and retired URLs", async ({ page }) => {

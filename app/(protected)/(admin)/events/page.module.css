@@ -1,0 +1,108 @@
+.workspace,
+.details {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.splitButtons {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.judgeOpts {
+  width: 100% !important;
+}
+
+.back {
+  padding-inline: 12px;
+}
+
+.primaryOutline[data-variant="outline"]:not(:disabled) {
+  color: var(--wykko-text-link);
+  border-color: var(--wykko-text-link);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-end: 23px;
+}
+
+.summary div{
+  position: relative;
+  min-height: 100px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+    border: 1px solid var(--wykko-border-default);
+  background: var(--wykko-surface-card);
+  border-radius: var(--radius);
+}
+
+.summary dt,
+.summary dd {
+  width: fit-content;
+}
+
+.summary dt {
+  color: var(--wykko-text-secondary);
+}
+
+.summary dd {
+  font-weight: 600;
+}
+
+.ringControl {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  height: 20px;
+}
+
+.competitorHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  justify-content: space-between;
+}
+
+.competitors {
+  display: grid;
+  gap: 16px;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--wykko-control-focus-ring);
+  outline-offset: 2px;
+}
+
+.hint {
+  color: var(--wykko-text-muted);
+}
+
+.roster li {
+  max-height: none;
+}
+
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--wykko-control-border);
+  border-radius: 4px;
+  background: var(--wykko-control-background);
+  color: var(--wykko-text-primary);
+}
+
+@media (max-width: 610px) {
+  .summary{
+    flex-direction: column;
+  }
+}

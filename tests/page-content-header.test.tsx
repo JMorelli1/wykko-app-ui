@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
@@ -43,7 +44,7 @@ test("updates the text and actions when props change", () => {
       eyebrow="EVENT SETUP"
       title="Events"
       description="Manage tournament events."
-      extraActions={<a href="/events/new">Create event</a>}
+      extraActions={<Link href="/events/new">Create event</Link>}
     />,
   );
 

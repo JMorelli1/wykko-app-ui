@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api/errors";
+import { createEventClient } from "@/lib/events/client";
 import {
   queryOptions,
   useSuspenseQuery,
@@ -32,7 +33,7 @@ export const tournamentOptions = (id: number) =>
 export const tournamentEventsOptions = (id: number) =>
   queryOptions({
     queryKey: tournamentKeys.events(id),
-    queryFn: () => createTournamentClient().listEvents(id),
+    queryFn: () => createEventClient(id).list(),
   });
 
 export const tournamentRingsOptions = (id: number) =>

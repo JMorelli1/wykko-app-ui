@@ -45,6 +45,10 @@
     max-width: 100%;
   }
 
+  .header[data-inline-actions] .actions {
+    flex: none;
+  }
+
   .actionBar {
     display: flex;
     flex-direction: column;
@@ -53,7 +57,7 @@
   }
 
   @media (max-width: 610px) {
-    .header {
+    .header:not([data-inline-actions]) {
       align-items: flex-start;
       flex-direction: column;
     }
