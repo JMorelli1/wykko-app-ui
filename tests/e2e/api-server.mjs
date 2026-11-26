@@ -10,6 +10,8 @@ let competitors = [];
 let nextRegistrationId = 1;
 let rings = [];
 let nextRingId = 1;
+let scorekeepers = new Map();
+let nextScorekeeperId = 1;
 let failNextTournamentSave = false;
 
 const cookie = (id, age) =>
@@ -98,6 +100,8 @@ createServer(async (request, response) => {
       nextRegistrationId = 1;
       rings = [];
       nextRingId = 1;
+      scorekeepers = new Map();
+      nextScorekeeperId = 1;
       nextTournamentId = 1;
       failNextTournamentSave = false;
     }
@@ -210,6 +214,74 @@ createServer(async (request, response) => {
     )
       return fail(response, 401, "UNAUTHENTICATED");
     return json(response, 200, session.account);
+  }
+
+  const userRoute = /^\/users(?:\/(\d+)(\/password)?)?$/.exec(url.pathname);
+  if (userRoute) {
+    if (!session?.account) return fail(response, 401, "UNAUTHENTICATED");
+    if (session.account.accountRole !== "admin")
+      return fail(response, 403, "FORBIDDEN");
+    const method = request.method;
+    if (
+      method !== "GET" &&
+      request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf
+    )
+      return fail(response, 403, "INVALID_CSRF");
+
+    const [, userId, passwordPath] = userRoute;
+    if (!userId && method === "GET") {
+      if (url.searchParams.get("role") !== "scorekeeper")
+        return fail(response, 400, "INVALID_INPUT");
+      return json(response, 200, [...scorekeepers.values()]);
+    }
+    const input = body ? JSON.parse(body) : {};
+    const profileFields = ["firstName", "lastName", "email"];
+    const nonblank = (value) => typeof value === "string" && value.trim();
+
+    if (!userId && method === "POST") {
+      if (
+        input.accountRole !== "SCOREKEEPER" ||
+        ![...profileFields, "initialPassword"].every((field) =>
+          nonblank(input[field]),
+        )
+      )
+        return fail(response, 400, "INVALID_INPUT");
+      const account = {
+        ...Object.fromEntries(
+          profileFields.map((field) => [field, input[field]]),
+        ),
+        id: nextScorekeeperId++,
+        accountRole: "scorekeeper",
+        permissions: ["tournaments:read"],
+        createdAt: new Date().toISOString(),
+      };
+      scorekeepers.set(account.id, account);
+      return json(response, 201, account);
+    }
+
+    const account = scorekeepers.get(Number(userId));
+    if (!account) return fail(response, 404, "USER_NOT_FOUND");
+    if (passwordPath && method === "POST") {
+      if (!nonblank(input.password) || Object.keys(input).length !== 1)
+        return fail(response, 400, "INVALID_INPUT");
+      return json(response, 204);
+    }
+    if (!passwordPath && method === "GET") return json(response, 200, account);
+    if (!passwordPath && method === "PATCH") {
+      if (
+        !Object.keys(input).every(
+          (field) => profileFields.includes(field) && nonblank(input[field]),
+        )
+      )
+        return fail(response, 400, "INVALID_INPUT");
+      Object.assign(account, input);
+      return json(response, 200, account);
+    }
+    if (!passwordPath && method === "DELETE") {
+      scorekeepers.delete(account.id);
+      return json(response, 204);
+    }
+    return fail(response, 405, "METHOD_NOT_ALLOWED");
   }
 
   const registrationRoute =

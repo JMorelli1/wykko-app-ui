@@ -77,7 +77,7 @@ for (const { width, initialLocation } of [
     await expect(dialog).toHaveCount(0);
     await expect(add).toBeFocused();
     const card = page.getByRole("article", { name: "North ring" });
-    await expect(card.getByText("Status unavailable")).toHaveAttribute(
+    await expect(card.getByText("Unassigned", { exact: true })).toHaveAttribute(
       "data-variant",
       "inactive",
     );
@@ -113,7 +113,9 @@ for (const { width, initialLocation } of [
     await expect(edit).toBeFocused();
     await expect(card).toHaveCount(0);
     await page.reload();
-    await expect(updatedCard.getByText("Status unavailable")).toBeVisible();
+    await expect(
+      updatedCard.getByText("Unassigned", { exact: true }),
+    ).toBeVisible();
     await expect(updatedCard.getByRole("term")).toHaveText("Location");
     const savedLocation = updatedCard.getByText("Main hall", { exact: true });
     await expect(savedLocation).toBeVisible();

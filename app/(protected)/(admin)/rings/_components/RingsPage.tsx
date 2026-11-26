@@ -1,10 +1,21 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  DisplayCard,
+  type DisplayCardProps,
+} from "@/components/DisplayCard/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Button } from "@/components/ui/button";
+import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
+  tournamentEventsOptions,
   tournamentRingsOptions,
   useDeleteRing,
   useSaveRing,
@@ -16,6 +27,14 @@ import { DeleteRingDialog } from "./DeleteRingDialog";
 import styles from "../page.module.css";
 
 type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
+
+const ringBadges = {
+  unassigned: { label: "Unassigned", variant: "inactive" },
+  assigned: { label: "Assigned", variant: "success" },
+  inUse: { label: "In Use", variant: "info" },
+  loading: { label: "Loading status…", variant: "inactive" },
+  unavailable: { label: "Status unavailable", variant: "inactive" },
+} satisfies Record<string, NonNullable<DisplayCardProps["badge"]>>;
 
 export function RingsHeader({
   tournamentName,
@@ -41,6 +60,14 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   const { data: rings } = useSuspenseQuery(
     tournamentRingsOptions(tournamentId),
   );
+  const events = useQuery({
+    ...tournamentEventsOptions(tournamentId),
+    enabled: rings.length > 0,
+    refetchOnMount: "always",
+  });
+  useEffect(() => {
+    redirectIfSignedOut(events.error);
+  }, [events.error]);
   const saveRing = useSaveRing(tournamentId);
   const deleteRing = useDeleteRing(tournamentId);
   const [selection, setSelection] = useState<Selection>();
@@ -112,11 +139,19 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
         <DisplayCardGrid>
           {rings.map((ring) => {
             const location = ring.location?.trim();
+            const event = events.data?.find(
+              (event) => event.ring?.ringId === ring.ringId,
+            );
+            let badge: DisplayCardProps["badge"] = ringBadges.unassigned;
+            if (events.isError) badge = ringBadges.unavailable;
+            else if (events.isPending) badge = ringBadges.loading;
+            else if (event?.status === "IN_PROGRESS") badge = ringBadges.inUse;
+            else if (event) badge = ringBadges.assigned;
             return (
               <DisplayCard
                 key={ring.ringId}
                 title={ring.name}
-                badge={{ label: "Status unavailable", variant: "inactive" }}
+                badge={badge}
                 fields={
                   location
                     ? [{ id: "location", label: "Location", value: location }]

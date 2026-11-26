@@ -4,7 +4,9 @@ export type AuthPath =
   "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
 /** The tournament routes the UI may call. A tournament id is checked before it reaches this type. */
 export type TournamentPath = "/tournaments" | `/tournaments/${string}`;
-export type ApiPath = AuthPath | TournamentPath;
+export type UserPath =
+  "/users" | "/users?role=scorekeeper" | `/users/${string}`;
+export type ApiPath = AuthPath | TournamentPath | UserPath;
 
 interface ApiRequest {
   headers: Pick<Headers, "get">;

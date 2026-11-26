@@ -458,7 +458,7 @@ for (const { email, routes } of [
       ["/competitors", "Competitors"],
       ["/events", "Tournament events"],
       ["/rings", "Rings"],
-      ["/scorekeepers", "Admin Scorekeepers Page"],
+      ["/scorekeepers", "Scorekeepers"],
     ],
   },
   {
