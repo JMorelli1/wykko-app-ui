@@ -12,6 +12,7 @@ import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import styles from "./EventWorkspace.module.css";
+import { createUserClient, type UserAccount } from "@/lib/users/client";
 
 type View =
   | { mode: "list" | "create" }
@@ -31,6 +32,9 @@ export default function EventWorkspace({
 }) {
   const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
+  const [userClient] = useState(() => createUserClient());
+ const [scorekeepers, setScorekeepers] = useState<UserAccount[]>();
+ const [scorekeeperError, setScorekeeperError] = useState(false);
   const [events, setEvents] = useState<SavedEvent[]>();
   const [attempt, setAttempt] = useState(0);
   const [view, setView] = useState<View>({ mode: "list" });
@@ -57,6 +61,25 @@ export default function EventWorkspace({
       active = false;
     };
   }, [client, attempt]);
+  useEffect(() => {
+  let active = true;
+
+  userClient.scorekeepers().then(
+    (saved) => {
+      if (active) {
+        setScorekeepers(saved);
+        setScorekeeperError(false);
+      }
+    },
+    () => {
+      if (active) setScorekeeperError(true);
+    },
+  );
+
+  return () => {
+    active = false;
+  };
+}, [userClient]);
 
   function show(next: View) {
     setError(undefined);
@@ -231,6 +254,33 @@ export default function EventWorkspace({
         <section className={styles.panel} aria-labelledby="event-heading">
           <h2 id="event-heading">{view.event.name}</h2>
           <p>Status: {statusLabels[view.event.status]}</p>
+          <div className={styles.assignment}>
+  <label htmlFor="event-scorekeeper">Assigned scorekeeper</label>
+
+  {scorekeeperError ? (
+    <StatusMessage>Unable to load scorekeepers.</StatusMessage>
+  ) : scorekeepers === undefined ? (
+    <StatusMessage>Loading scorekeepers…</StatusMessage>
+  ) : scorekeepers.length === 0 ? (
+    <StatusMessage>No scorekeepers available.</StatusMessage>
+  ) : (
+    <select
+      id="event-scorekeeper"
+      value={view.event.scorekeeperId ?? ""}
+      disabled
+    >
+      <option value="">Unassigned</option>
+
+      {scorekeepers.map((scorekeeper) => (
+        <option key={scorekeeper.id} value={scorekeeper.id}>
+          {scorekeeper.firstName && scorekeeper.lastName
+            ? `${scorekeeper.firstName} ${scorekeeper.lastName}`
+            : scorekeeper.email}
+        </option>
+      ))}
+    </select>
+  )}
+</div>
           <div className={styles.actions}>
             <Button variant="outline" onClick={() => show({ mode: "list" })}>
               Back to events

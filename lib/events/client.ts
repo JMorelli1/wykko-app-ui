@@ -6,6 +6,7 @@ const eventSchema = z.object({
   tournamentId: z.number().int(),
   name: z.string(),
   status: z.enum(["SETUP", "IN_PROGRESS", "FINISHED"]),
+  scorekeeperId: z.number().int().nullable(),
 });
 
 const eventListSchema = z.array(eventSchema);

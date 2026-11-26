@@ -48,3 +48,21 @@
   list-style: none;
   padding: 0;
 }
+.assignment {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+
+.assignment label {
+  font-weight: 600;
+}
+
+.assignment select {
+  width: 100%;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: inherit;
+}
