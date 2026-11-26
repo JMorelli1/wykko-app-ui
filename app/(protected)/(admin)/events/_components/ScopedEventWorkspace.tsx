@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
@@ -13,10 +14,16 @@ export function ScopedEventWorkspace({ eventId }: { eventId?: string }) {
     <TournamentScope
       fallbackHeader={fallbackHeader}
       empty={
-        <p>
-          No tournaments yet. <Link href="/overview">Create a tournament</Link>{" "}
-          before adding events.
-        </p>
+        <Alert
+          tone="empty"
+          message="No tournaments yet."
+          action={
+            <>
+              <Link href="/overview">Create a tournament</Link> before adding
+              events.
+            </>
+          }
+        />
       }
     >
       {(id) =>

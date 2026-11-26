@@ -5,7 +5,6 @@ import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { createTournamentClient } from "@/lib/tournaments/client";
 import { useSession } from "@/components/Session";
 import { formatStart } from "@/lib/tournaments/datetime";
@@ -77,22 +76,24 @@ const TournamentDetails = ({
       />
 
       {state.status === "loading" && (
-        <StatusMessage>Loading tournament…</StatusMessage>
+        <Alert tone="loading" message="Loading tournament…" />
       )}
 
       {state.status === "error" && (
-        <div className={styles.stack}>
-          <Alert {...tournamentNotice(state.error, "open")} />
-          {isNotFound(state.error) ? (
-            <LinkButton href={listHref} variant="outline">
-              Back to tournaments
-            </LinkButton>
-          ) : (
-            <Button variant="outline" onClick={retry}>
-              Try again
-            </Button>
-          )}
-        </div>
+        <Alert
+          {...tournamentNotice(state.error, "open")}
+          action={
+            isNotFound(state.error) ? (
+              <LinkButton href={listHref} variant="outline">
+                Back to tournaments
+              </LinkButton>
+            ) : (
+              <Button variant="outline" onClick={retry}>
+                Try again
+              </Button>
+            )
+          }
+        />
       )}
 
       {state.status === "ready" && (

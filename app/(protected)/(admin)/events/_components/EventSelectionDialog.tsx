@@ -5,7 +5,6 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormGroup, FormLayout } from "@/components/ui/form-layout";
-import { StatusMessage } from "@/components/ui/status-message";
 import { useForm } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import styles from "../page.module.css";
@@ -63,22 +62,20 @@ export function EventSelectionDialog({
         description: eventName,
         body: (
           <>
-            {loading && <StatusMessage>Loading options…</StatusMessage>}
+            {loading && <Alert tone="loading" message="Loading options…" />}
             {loadError && (
               <Alert
                 title={`Unable to load ${label.toLowerCase()} options.`}
-                message={
-                  <>
-                    {loadError.message}{" "}
-                    <Button variant="link" onClick={onRetry}>
-                      Try again
-                    </Button>
-                  </>
+                message={loadError.message}
+                action={
+                  <Button variant="link" onClick={onRetry}>
+                    Try again
+                  </Button>
                 }
               />
             )}
             {!loading && !loadError && options.length === 0 && (
-              <StatusMessage>{empty}</StatusMessage>
+              <Alert tone="empty" message={empty} />
             )}
             {available && (
               <FormLayout id={form.id} onSubmit={form.submit}>

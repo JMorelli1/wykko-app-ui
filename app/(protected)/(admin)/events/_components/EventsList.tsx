@@ -9,7 +9,6 @@ import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { cacheEvent, eventKeys } from "@/lib/events/queries";
 import { isNotFound, redirectIfSignedOut } from "@/lib/tournaments/errors";
@@ -134,19 +133,17 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
       {listError && (
         <Alert
           title={listError.title}
-          message={
-            <>
-              {listError.message}{" "}
-              <Button variant="link" onClick={() => void events.refetch()}>
-                Try again
-              </Button>
-            </>
+          message={listError.message}
+          action={
+            <Button variant="link" onClick={() => void events.refetch()}>
+              Try again
+            </Button>
           }
         />
       )}
-      {events.isPending && <StatusMessage>Loading events…</StatusMessage>}
+      {events.isPending && <Alert tone="loading" message="Loading events…" />}
       {events.data?.length === 0 && (
-        <StatusMessage>No events yet.</StatusMessage>
+        <Alert tone="empty" message="No events yet." />
       )}
       {!tournamentMissing && !!events.data?.length && (
         <DisplayCardGrid>

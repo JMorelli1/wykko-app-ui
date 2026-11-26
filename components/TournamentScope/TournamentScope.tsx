@@ -1,4 +1,5 @@
 "use client";
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -32,14 +33,19 @@ function ResolveTournament({
     <>
       {fallbackHeader}
       {id ? (
-        <p role="status">Opening current tournament…</p>
+        <Alert tone="loading" message="Opening current tournament…" />
       ) : (
         (empty ?? (
-          <p>
-            No tournaments yet.{" "}
-            <Link href="/overview">Create a tournament</Link> before registering
-            competitors.
-          </p>
+          <Alert
+            tone="empty"
+            message="No tournaments yet."
+            action={
+              <>
+                <Link href="/overview">Create a tournament</Link> before
+                registering competitors.
+              </>
+            }
+          />
         ))
       )}
     </>
@@ -61,7 +67,7 @@ export function TournamentScope({
     return (
       <>
         {fallbackHeader}
-        <p role="status">Loading tournament workspace…</p>
+        <Alert tone="loading" message="Loading tournament workspace…" />
       </>
     );
   return (
@@ -90,9 +96,7 @@ function TournamentRoute({
     return (
       <>
         {fallbackHeader}
-        <p role="alert">
-          Invalid tournament link. The tournamentId must be a positive integer.
-        </p>
+        <Alert message="Invalid tournament link. The tournamentId must be a positive integer." />
       </>
     );
   if (identity.status === "missing")

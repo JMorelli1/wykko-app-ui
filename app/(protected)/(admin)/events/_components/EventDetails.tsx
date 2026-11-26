@@ -9,7 +9,6 @@ import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { ApiError } from "@/lib/api/errors";
 import { createEventClient, type EventEntry } from "@/lib/events/client";
 import {
@@ -195,20 +194,20 @@ export function EventDetails({
           <Alert
             {...eventNotice(event.error, "Unable to open event.")}
             message={
-              missing ? (
-                "Return to Events and choose an available event."
-              ) : (
-                <>
-                  {event.error.message}{" "}
-                  <Button variant="link" onClick={() => void event.refetch()}>
-                    Try again
-                  </Button>
-                </>
+              missing
+                ? "Return to Events and choose an available event."
+                : event.error.message
+            }
+            action={
+              !missing && (
+                <Button variant="link" onClick={() => void event.refetch()}>
+                  Try again
+                </Button>
               )
             }
           />
         ) : (
-          <StatusMessage>Loading event…</StatusMessage>
+          <Alert tone="loading" message="Loading event…" />
         )}
       </>
     );
@@ -246,7 +245,7 @@ export function EventDetails({
       {event.isError && (
         <Alert
           title="Unable to refresh event details."
-          message={
+          action={
             <Button variant="link" onClick={() => void event.refetch()}>
               Try again
             </Button>
@@ -254,7 +253,7 @@ export function EventDetails({
         />
       )}
 
-      {notice && <StatusMessage>{notice}</StatusMessage>}
+      <Alert tone="success" message={notice} />
       {assignment.isError && (
         <Alert
           title="Unable to update scorekeeper assignment."
@@ -295,11 +294,11 @@ export function EventDetails({
 
           <dd>
             {scorekeepers.isPending ? (
-              <StatusMessage>Loading scorekeepers…</StatusMessage>
+              <Alert tone="loading" message="Loading scorekeepers…" />
             ) : scorekeepers.isError ? (
-              <StatusMessage>Unable to load scorekeepers.</StatusMessage>
+              <Alert tone="error" message="Unable to load scorekeepers." />
             ) : scorekeepers.data.length === 0 ? (
-              <StatusMessage>No scorekeepers available.</StatusMessage>
+              <Alert tone="info" message="No scorekeepers available." />
             ) : (
               <select
                 aria-label="Assigned scorekeeper"
@@ -359,33 +358,26 @@ export function EventDetails({
         )}
 
         {entries.isPending && (
-          <StatusMessage>Loading competitors…</StatusMessage>
+          <Alert tone="loading" message="Loading competitors…" />
         )}
 
         {entries.isError && (
           <Alert
             title="Unable to load event competitors."
-            message={
+            action={
               <Button variant="link" onClick={() => void entries.refetch()}>
                 Try again
               </Button>
             }
           />
         )}
-
-        {entries.data && (
-          <p>
-            <b>Total competitors: {entries.data.length}</b>
-          </p>
-        )}
-
         {entries.data?.length === 0 && (
-          <StatusMessage>No competitors in this event yet.</StatusMessage>
+          <Alert tone="empty" message="No competitors in this event yet." />
         )}
 
         {!!entries.data?.length && (
           <div className={styles.roster}>
-            <CommonList aria-label="Event competitors">
+            <CommonList aria-label="Event competitors" totalTitle="Total Event Competitors">
               {entries.data.map((entry) => (
                 <CommonListItem
                   key={entry.eventEntryId}

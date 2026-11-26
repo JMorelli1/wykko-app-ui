@@ -1,3 +1,4 @@
+import { Alert } from "@/components/ui/alert";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   useCallback,
@@ -128,13 +129,12 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
         }
       />
 
-      <p role="status" className={styles.notice}>
-        {notice}
-      </p>
+      <Alert tone="success" message={notice} />
       {rings.length === 0 ? (
-        <p className={styles.empty}>
-          No rings yet. Add the first ring to get started.
-        </p>
+        <Alert
+          tone="empty"
+          message="No rings yet. Add the first ring to get started."
+        />
       ) : (
         <DisplayCardGrid>
           {rings.map((ring) => {

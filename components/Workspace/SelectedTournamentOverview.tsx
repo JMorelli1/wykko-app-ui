@@ -4,6 +4,7 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import { Highlight } from "@/components/Highlight/Highlight";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { QueryBoundary } from "@/components/Query/QueryBoundary";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { rosterOptions } from "@/lib/competitors/queries";
 import {
@@ -113,10 +114,11 @@ function TournamentActivity({ tournamentId }: { tournamentId: number }) {
           </Button>
         </div>
         {events.length === 0 && (
-          <div className={styles.noEvents}>
-            <h3>No Events</h3>
-            <p>Create a new event to get started</p>
-          </div>
+          <Alert
+            tone="empty"
+            title={<h3>No Events</h3>}
+            message="Create a new event to get started"
+          />
         )}
       </section>
     </>

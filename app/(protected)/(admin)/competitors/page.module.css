@@ -68,20 +68,6 @@
   justify-content: flex-end;
 }
 
-.empty {
-  border: 1px dashed var(--wykko-border-strong);
-  background: var(--wykko-surface-card);
-  color: var(--wykko-text-muted);
-  text-align: center;
-  padding: 32px;
-  border-radius: 9px;
-  font-size: 13px;
-}
-
-.notice {
-  margin-block: 12px;
-}
-
 @media (max-width: 610px) {
   .entry {
     flex-wrap: wrap;

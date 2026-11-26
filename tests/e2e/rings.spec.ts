@@ -337,3 +337,33 @@ test("rejects ring writes from a scorekeeper with a valid CSRF token", async ({
     expect(await response.json()).toMatchObject({ code: "FORBIDDEN" });
   }
 });
+
+test("dismisses the last ring's deletion notice and keeps the empty state", async ({
+  page,
+  request,
+}) => {
+  await seedTournaments(request);
+  await signIn(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await page.goto("/rings?tournamentId=2");
+  await page.getByRole("button", { name: "Add ring" }).click();
+  await page.getByRole("textbox", { name: "Ring name" }).fill("Only ring");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Add ring" })
+    .click();
+
+  await page.getByRole("button", { name: "Delete ring: Only ring" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm deletion" })
+    .click();
+  const notice = page.getByText("Ring deleted.", { exact: true });
+  const empty = page.getByText(/^No rings yet/);
+  await expect(notice).toBeVisible();
+  await expect(empty).toBeVisible();
+  await page.clock.fastForward(5_000);
+  await expect(notice).toHaveCount(0);
+  await expect(empty).toBeVisible();
+});

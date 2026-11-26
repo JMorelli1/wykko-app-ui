@@ -4,7 +4,6 @@ import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { StatusMessage } from "@/components/ui/status-message";
 import {
   createScorekeeperClient,
   scorekeeperKeys,
@@ -39,17 +38,15 @@ export default function ScorekeepersPage() {
       {roster.isError && !roster.isFetching ? (
         <Alert
           title="Could not load scorekeepers."
-          message={
-            <>
-              <p>{roster.error.message}</p>
-              <Button variant="outline" onClick={() => void roster.refetch()}>
-                Try again
-              </Button>
-            </>
+          message={roster.error.message}
+          action={
+            <Button variant="outline" onClick={() => void roster.refetch()}>
+              Try again
+            </Button>
           }
         />
       ) : (
-        <StatusMessage>Loading scorekeepers…</StatusMessage>
+        <Alert tone="loading" message="Loading scorekeepers…" />
       )}
     </>
   );
@@ -143,6 +140,7 @@ function ScorekeeperRoster({
     <>
       <PageContentHeader
         title="Scorekeepers"
+        eyebrow="Tournament Setup"
         description="Manage scorekeeper accounts and passwords."
         actionBar={
           <>
@@ -163,13 +161,13 @@ function ScorekeeperRoster({
           </>
         }
       />
-      <p role="status">{notice}</p>
+      <Alert tone="success" message={notice} />
       {accounts.length === 0 ? (
-        <p>No scorekeepers yet.</p>
+        <Alert tone="empty" message="No scorekeepers yet." />
       ) : (
         <>
           {visibleAccounts.length === 0 ? (
-            <p>No scorekeepers match your search.</p>
+            <Alert tone="empty" message="No scorekeepers match your search." />
           ) : (
             <table className={styles.roster} aria-label="Scorekeeper roster">
               <thead>
