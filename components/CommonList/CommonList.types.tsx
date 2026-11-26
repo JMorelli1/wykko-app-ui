@@ -2,6 +2,7 @@ import { Button } from "@base-ui/react";
 import { ComponentPropsWithoutRef, ReactNode } from "react";
 
 export type CommonListProps = ComponentPropsWithoutRef<"ul"> & {
+  totalTitle?: string;
   children: ReactNode | ReactNode[];
 };
 

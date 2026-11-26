@@ -1,15 +1,29 @@
 import { clsx } from "cn";
 import { EditIcon, XIcon } from "lucide-react";
-import { useId } from "react";
+import { Children, useId } from "react";
 import { Button } from "../ui/button";
 import styles from "./CommonList.module.css";
 import { CommonListItemProps, CommonListProps } from "./CommonList.types";
 
-export function CommonList({ children, ...props }: CommonListProps) {
+export function CommonList({
+  children,
+  totalTitle,
+  ...props
+}: CommonListProps) {
+  const total = Children.toArray(children).length;
   return (
-    <ul className={styles.commonList} {...props}>
-      {children}
-    </ul>
+    <>
+      {totalTitle && (
+        <p className={styles.count}>
+          <b>
+            {totalTitle}: {total}
+          </b>
+        </p>
+      )}
+      <ul className={styles.commonList} {...props}>
+        {children}
+      </ul>
+    </>
   );
 }
 
