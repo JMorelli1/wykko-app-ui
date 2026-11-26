@@ -33,6 +33,7 @@ const sparring = {
   ring: null,
   entryCount: 0,
   status: "SETUP",
+  scorekeeperId: null,
 };
 const forms = {
   eventId: 42,
@@ -42,6 +43,16 @@ const forms = {
   ring: null,
   entryCount: 8,
   status: "IN_PROGRESS",
+  scorekeeperId: null,
+};
+const scorekeeperUser = {
+  id: 2,
+  firstName: "Sam",
+  lastName: "Keeper",
+  email: "sam@example.com",
+  accountRole: "scorekeeper",
+  permissions: [],
+  createdAt: "2026-11-23T12:00:00Z",
 };
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const click = (name: string) =>

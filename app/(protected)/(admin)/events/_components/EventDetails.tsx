@@ -18,10 +18,11 @@ import {
 } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useTournament } from "@/lib/tournaments/queries";
+import { createUserClient } from "@/lib/users/client";
 import styles from "../page.module.css";
-import { EditEventDialog } from "./EventDialogs";
 import { AddEventCompetitorDialog } from "./AddEventCompetitorDialog";
 import { AssignEventRingDialog } from "./AssignEventRingDialog";
+import { EditEventDialog } from "./EventDialogs";
 import { eventNotice } from "./eventNotice";
 
 type Action = "edit" | "add" | "ring";
@@ -36,11 +37,17 @@ export function EventDetails({
   const parsedId = Number(routeId);
   const valid = /^[1-9]\d*$/.test(routeId) && Number.isSafeInteger(parsedId);
   const eventId = valid ? parsedId : 0;
+
   const queryClient = useQueryClient();
+
   const [client] = useState(() => createEventClient(tournamentId));
+  const [userClient] = useState(() => createUserClient());
+
   const { data: tournament } = useTournament(tournamentId);
+
   const [action, setAction] = useState<Action>();
   const [notice, setNotice] = useState("");
+
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -48,21 +55,35 @@ export function EventDetails({
     ...eventOptions(tournamentId, eventId),
     enabled: valid,
   });
-  const missing = event.error instanceof ApiError && event.error.status === 404;
+
+  const scorekeepers = useQuery({
+    queryKey: ["users", "scorekeepers"],
+    queryFn: () => userClient.scorekeepers(),
+  });
+
+  const missing =
+    event.error instanceof ApiError && event.error.status === 404;
+
   const saved = missing ? undefined : event.data;
+
   const entriesOptions = eventEntriesOptions(tournamentId, eventId);
+
   const entries = useQuery({
     ...entriesOptions,
     enabled: Boolean(saved),
   });
+
   const hasEvent = Boolean(saved);
+
   useEffect(() => {
-    if (hasEvent) heading.current?.focus();
+    if (hasEvent) {
+      heading.current?.focus();
+    }
   }, [hasEvent]);
 
   useEffect(() => {
-    [event.error, entries.error].some(redirectIfSignedOut);
-  }, [event.error, entries.error]);
+    [event.error, entries.error, scorekeepers.error].some(redirectIfSignedOut);
+  }, [event.error, entries.error, scorekeepers.error]);
 
   const finalFocus = useCallback(
     () =>
@@ -93,6 +114,7 @@ export function EventDetails({
       <ArrowLeft aria-hidden="true" />
     </LinkButton>
   );
+
   const header = {
     eyebrow: "Event Setup",
     inlineActions: true,
@@ -103,6 +125,7 @@ export function EventDetails({
     return (
       <>
         <PageContentHeader {...header} title="Event details" />
+
         {!valid ? (
           <Alert
             title="Invalid event link."
@@ -117,7 +140,10 @@ export function EventDetails({
               ) : (
                 <>
                   {event.error.message}{" "}
-                  <Button variant="link" onClick={() => void event.refetch()}>
+                  <Button
+                    variant="link"
+                    onClick={() => void event.refetch()}
+                  >
                     Try again
                   </Button>
                 </>
@@ -131,11 +157,19 @@ export function EventDetails({
     );
   }
 
-  const ringAction = saved.ring == null ? "Assign ring" : "Change ring";
-  const dialogControls = { onClose: () => setAction(undefined), finalFocus };
+  const ringAction =
+    saved.ring == null ? "Assign ring" : "Change ring";
+
+  const dialogControls = {
+    onClose: () => setAction(undefined),
+    finalFocus,
+  };
 
   return (
-    <section className={styles.details} aria-labelledby="event-heading">
+    <section
+      className={styles.details}
+      aria-labelledby="event-heading"
+    >
       <PageContentHeader
         {...header}
         title={saved.name}
@@ -146,85 +180,162 @@ export function EventDetails({
           <Button
             className={styles.primaryOutline}
             variant="outline"
-            onClick={(click) => open("edit", click.currentTarget)}
+            onClick={(click) =>
+              open("edit", click.currentTarget)
+            }
           >
             Edit event
           </Button>
         }
       />
+
       {event.isError && (
         <Alert
           title="Unable to refresh event details."
           message={
-            <Button variant="link" onClick={() => void event.refetch()}>
+            <Button
+              variant="link"
+              onClick={() => void event.refetch()}
+            >
               Try again
             </Button>
           }
         />
       )}
+
       {notice && <StatusMessage>{notice}</StatusMessage>}
+
       <dl className={styles.summary}>
         <div>
           <dt>Assigned Ring</dt>
+
           <dd>
             <span>{saved.ring?.name ?? "Unassigned"}</span>
+
             <Button
               className={styles.ringControl}
               variant="outline"
               size="sm"
-              onClick={(click) => open("ring", click.currentTarget)}
+              onClick={(click) =>
+                open("ring", click.currentTarget)
+              }
             >
               {ringAction}
             </Button>
           </dd>
         </div>
+
         <div>
           <dt>Total Judge Positions</dt>
           <dd>{saved.judgeCount}</dd>
         </div>
+
+        <div>
+          <dt>Assigned Scorekeeper</dt>
+
+          <dd>
+            {scorekeepers.isPending ? (
+              <StatusMessage>
+                Loading scorekeepers…
+              </StatusMessage>
+            ) : scorekeepers.isError ? (
+              <StatusMessage>
+                Unable to load scorekeepers.
+              </StatusMessage>
+            ) : scorekeepers.data.length === 0 ? (
+              <StatusMessage>
+                No scorekeepers available.
+              </StatusMessage>
+            ) : (
+              <select
+                aria-label="Assigned scorekeeper"
+                value={saved.scorekeeperId ?? ""}
+                disabled
+              >
+                <option value="">Unassigned</option>
+
+                {scorekeepers.data.map((scorekeeper) => (
+                  <option
+                    key={scorekeeper.id}
+                    value={scorekeeper.id}
+                  >
+                    {scorekeeper.firstName &&
+                    scorekeeper.lastName
+                      ? `${scorekeeper.firstName} ${scorekeeper.lastName}`
+                      : scorekeeper.email}
+                  </option>
+                ))}
+              </select>
+            )}
+          </dd>
+        </div>
       </dl>
+
       <section
         className={styles.competitors}
         aria-labelledby="event-competitors-heading"
       >
         <div className={styles.competitorHeader}>
-          <h2 id="event-competitors-heading">Competitors</h2>
+          <h2 id="event-competitors-heading">
+            Competitors
+          </h2>
+
           <Button
             type="button"
             disabled={
-              saved.status !== "SETUP" || !entries.data || entries.isError
+              saved.status !== "SETUP" ||
+              !entries.data ||
+              entries.isError
             }
-            onClick={(click) => open("add", click.currentTarget)}
+            onClick={(click) =>
+              open("add", click.currentTarget)
+            }
           >
             Add competitor
           </Button>
         </div>
+
         {saved.status !== "SETUP" && (
           <p className={styles.hint}>
-            Competitors can be added while the event is in setup.
+            Competitors can be added while the event is in
+            setup.
           </p>
         )}
+
         {entries.isPending && (
-          <StatusMessage>Loading competitors…</StatusMessage>
+          <StatusMessage>
+            Loading competitors…
+          </StatusMessage>
         )}
+
         {entries.isError && (
           <Alert
             title="Unable to load event competitors."
             message={
-              <Button variant="link" onClick={() => void entries.refetch()}>
+              <Button
+                variant="link"
+                onClick={() => void entries.refetch()}
+              >
                 Try again
               </Button>
             }
           />
         )}
+
         {entries.data && (
           <p>
-            <b>Total competitors: {entries.data.length}</b>
+            <b>
+              Total competitors: {entries.data.length}
+            </b>
           </p>
         )}
+
         {entries.data?.length === 0 && (
-          <StatusMessage>No competitors in this event yet.</StatusMessage>
+          <StatusMessage>
+            No competitors in this event yet.
+          </StatusMessage>
         )}
+
         {!!entries.data?.length && (
           <div className={styles.roster}>
             <CommonList aria-label="Event competitors">
@@ -239,32 +350,48 @@ export function EventDetails({
           </div>
         )}
       </section>
+
       {action === "edit" && (
         <EditEventDialog
           {...dialogControls}
           event={saved}
-          onUpdate={async (id, name, judgeCount) => {
+          onUpdate={async (
+            id,
+            name,
+            judgeCount,
+          ) => {
             await cacheEvent(
               queryClient,
-              await client.update(id, name, judgeCount),
+              await client.update(
+                id,
+                name,
+                judgeCount,
+              ),
             );
+
             finish("Event updated.");
           }}
         />
       )}
+
       {action === "add" && entries.data && (
         <AddEventCompetitorDialog
           {...dialogControls}
           event={saved}
           entries={entries.data}
-          onSuccess={() => finish("Competitor added.")}
+          onSuccess={() =>
+            finish("Competitor added.")
+          }
         />
       )}
+
       {action === "ring" && (
         <AssignEventRingDialog
           {...dialogControls}
           event={saved}
-          onSuccess={() => finish("Event ring updated.")}
+          onSuccess={() =>
+            finish("Event ring updated.")
+          }
         />
       )}
     </section>
