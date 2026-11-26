@@ -1,17 +1,15 @@
 import { ApiError } from "@/lib/api/errors";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/ui/form-field";
 import { FormLayout } from "@/components/ui/form-layout";
+import { useForm } from "@/lib/forms/useForm";
 import {
   redirectIfSignedOut,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import type { Ring, RingInput } from "@/lib/tournaments/types";
-
-type RingField = keyof RingInput;
-type FieldErrors = Partial<Record<RingField, string>>;
 
 function ringTextError(value: string, label: string) {
   if (value.length > 255) return `${label} must be at most 255 characters.`;
@@ -49,64 +47,55 @@ export function RingDialog({
   onClose: () => void;
   finalFocus: () => HTMLButtonElement | false;
 }) {
-  const formId = useId();
-  const nameInput = useRef<HTMLInputElement>(null);
-  const locationInput = useRef<HTMLInputElement>(null);
-  const inFlight = useRef(false);
-  const initialLocation = ring?.location ?? "";
-  const [draft, setDraft] = useState({
+  const [initialValues] = useState(() => ({
     name: ring?.name ?? "",
-    location: initialLocation,
-  });
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+    location: ring?.location ?? "",
+  }));
   const actionLabel = ring ? "Save ring" : "Add ring";
 
-  function change(field: RingField, value: string) {
-    setDraft((current) => ({ ...current, [field]: value }));
-    setFieldErrors((current) => ({ ...current, [field]: undefined }));
-    setError("");
+  function toInput(values: typeof initialValues): RingInput {
+    const name = values.name.trim();
+    const location = values.location.trim();
+    const sendLocation = ring
+      ? values.location !== initialValues.location
+      : location !== "";
+    // PATCH treats an empty string as clearing the location.
+    return sendLocation ? { name, location } : { name };
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (inFlight.current) return;
-    const name = draft.name.trim();
-    const location = draft.location.trim();
-    const sendLocation = ring
-      ? draft.location !== initialLocation
-      : location !== "";
-    const issues: FieldErrors = {
-      name: name ? ringTextError(name, "Ring name") : "Enter a ring name.",
-      location: sendLocation ? ringTextError(location, "Location") : undefined,
-    };
-    setFieldErrors(issues);
-    setError("");
-    if (issues.name || issues.location) {
-      (issues.name ? nameInput : locationInput).current?.focus();
-      return;
-    }
-    inFlight.current = true;
-    setSaving(true);
-    try {
-      // PATCH treats an empty string as clearing the location.
-      await onSave(sendLocation ? { name, location } : { name });
-    } catch (error) {
-      if (redirectIfSignedOut(error)) return;
-      const fields = error instanceof ApiError ? error.fields : [];
-      const nameError = fields.find(({ field }) => field === "name")?.message;
-      const locationError = fields.find(
+  const {
+    id: formId,
+    values,
+    errors,
+    error,
+    saving,
+    change,
+    submit,
+  } = useForm({
+    initialValues,
+    clearErrorOnChange: true,
+    validate(values) {
+      const { name, location } = toInput(values);
+      return {
+        name: name ? ringTextError(name, "Ring name") : "Enter a ring name.",
+        location:
+          location === undefined
+            ? undefined
+            : ringTextError(location, "Location"),
+      };
+    },
+    onSave: (values) => onSave(toInput(values)),
+    onSaveError(failure) {
+      if (redirectIfSignedOut(failure)) return;
+      const fields = failure instanceof ApiError ? failure.fields : [];
+      const name = fields.find(({ field }) => field === "name")?.message;
+      const location = fields.find(
         ({ field }) => field === "location",
       )?.message;
-      if (nameError || locationError)
-        setFieldErrors({ name: nameError, location: locationError });
-      else setError(saveError(error));
-    } finally {
-      inFlight.current = false;
-      setSaving(false);
-    }
-  }
+      if (name || location) return { errors: { name, location } };
+      return { error: saveError(failure) };
+    },
+  });
 
   return (
     <ConfiguredDialog
@@ -121,24 +110,22 @@ export function RingDialog({
             aria-busy={saving}
           >
             <FormField
-              ref={nameInput}
               id={`${formId}-name`}
               name="name"
               label="Ring name"
               required
-              value={draft.name}
+              value={values.name}
               disabled={saving}
-              error={fieldErrors.name}
+              error={errors.name}
               onChange={(event) => change("name", event.target.value)}
             />
             <FormField
-              ref={locationInput}
               id={`${formId}-location`}
               name="location"
               label="Location"
-              value={draft.location}
+              value={values.location}
               disabled={saving}
-              error={fieldErrors.location}
+              error={errors.location}
               onChange={(event) => change("location", event.target.value)}
             />
           </FormLayout>

@@ -75,7 +75,7 @@ const TournamentList = () => {
       <PageContentHeader
         title="Tournaments"
         titleId="tournaments-heading"
-        actions={!isEmpty && createAction}
+        extraActions={!isEmpty && createAction}
       />
 
       {state.status === "loading" && (

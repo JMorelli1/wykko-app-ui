@@ -1,6 +1,6 @@
 import { proxyTournamentById } from "@/lib/server/api-proxy";
 
-export async function PATCH(
+async function ring(
   request: Request,
   { params }: { params: Promise<{ id: string; ringId: string }> },
 ) {
@@ -10,3 +10,5 @@ export async function PATCH(
     itemId: ringId,
   });
 }
+
+export { ring as PATCH, ring as DELETE };

@@ -300,7 +300,7 @@ createServer(async (request, response) => {
     const isRingWrite =
       collection === "rings" &&
       ((request.method === "POST" && rest.length === 0) ||
-        (request.method === "PATCH" && rest.length === 1));
+        (["PATCH", "DELETE"].includes(request.method) && rest.length === 1));
     if (!isRead && !isCreate && !isRingWrite)
       return fail(response, 403, "FORBIDDEN");
     // Like the live security chain: CSRF for writes, then sign-in, then permission.
@@ -337,6 +337,10 @@ createServer(async (request, response) => {
       );
       if (ringIdText && !existing) return fail(response, 404, "RING_NOT_FOUND");
       if (isRead) return json(response, 200, existing ?? scoped);
+      if (request.method === "DELETE") {
+        rings = rings.filter((ring) => ring !== existing);
+        return json(response, 204);
+      }
       let input;
       try {
         input = JSON.parse(body);

@@ -36,10 +36,15 @@
   flex-shrink: 0;
 }
 
+.header > div {
+  min-width: 0;
+}
+
 .title {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .description {
@@ -47,4 +52,5 @@
   color: var(--wykko-text-muted);
   font-size: 0.875rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }

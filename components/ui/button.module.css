@@ -5,7 +5,7 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: 4px;
   background: var(--wykko-action-primary-background);
   color: var(--wykko-action-primary-foreground);
@@ -72,9 +72,11 @@
 }
 .button[data-size="xs"],
 .button[data-size="sm"] {
+  /* min-height: 24; */
   padding: 6px 10px;
 }
 .button[data-size="lg"] {
+  /* min-height: 44px; */
   padding: 12px 20px;
 }
 .button[data-size^="icon"] {

@@ -155,3 +155,13 @@ test("carries tournament identity and unrelated parameters through navigation", 
     expect(url.searchParams.get("view")).toBe("compact");
   }
 });
+
+test("links from Events back to the selected tournament Overview", () => {
+  mocks.pathname = "/events";
+  mocks.params = new URLSearchParams("tournamentId=7");
+  render(<Menu />);
+  expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+    "href",
+    "/overview?tournamentId=7",
+  );
+});

@@ -4,11 +4,20 @@ vi.mock("server-only", () => ({}));
 import { GET, POST } from "@/app/api/tournaments/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
 import * as eventsRoute from "@/app/api/tournaments/[id]/events/route";
+import { DELETE as deleteEvent } from "@/app/api/tournaments/[id]/events/[eventId]/route";
+import {
+  GET as getEntries,
+  POST as addEntry,
+} from "@/app/api/tournaments/[id]/events/[eventId]/entries/route";
+import { PATCH as assignRing } from "@/app/api/tournaments/[id]/events/assignToRing/route";
 import {
   GET as getRings,
   POST as createRing,
 } from "@/app/api/tournaments/[id]/rings/route";
-import { PATCH as updateRing } from "@/app/api/tournaments/[id]/rings/[ringId]/route";
+import {
+  DELETE as deleteRing,
+  PATCH as updateRing,
+} from "@/app/api/tournaments/[id]/rings/[ringId]/route";
 
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "http://localhost:8000");
@@ -225,6 +234,25 @@ test.each([
   },
 );
 
+test("forwards ring deletion and returns an empty 204 response", async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetch);
+  const response = await deleteRing(
+    new Request("http://localhost:3000/api/tournaments/7/rings/3", {
+      method: "DELETE",
+      headers: forwardedHeaders,
+    }),
+    { params: Promise.resolve({ id: "7", ringId: "3" }) },
+  );
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe("http://localhost:8000/tournaments/7/rings/3");
+  expect(options.method).toBe("DELETE");
+  expect(options.headers.get("x-csrf-token")).toBe("masked");
+  expect(options.headers.get("cookie")).toBe("SESSION=abc");
+  expect(response.status).toBe(204);
+  expect(await response.text()).toBe("");
+});
+
 test.each([
   { id: "bad", ringId: "3" },
   { id: "7", ringId: "bad" },
@@ -288,11 +316,13 @@ test("returns a safe, uncached gateway error when the API cannot be reached", as
 });
 
 test("POST on the events collection forwards the create request and returns 201", async () => {
-  const body = '{"name":"Junior Forms","judgeCount":3}';
+  const body = '{"name":"Junior Forms","judgeCount":7}';
   const created = {
     eventId: 5,
     tournamentId: 7,
     name: "Junior Forms",
+    judgeCount: 7,
+    ring: null,
     status: "SETUP",
   };
   const fetch = vi
@@ -324,3 +354,88 @@ test("POST on the events collection forwards the create request and returns 201"
   expect(options.headers.get("cookie")).toBe("SESSION=abc");
   expect(await result.json()).toEqual(created);
 });
+
+test.each([
+  {
+    method: "GET",
+    suffix: "/41/entries",
+    body: undefined,
+    handler: getEntries,
+  },
+  {
+    method: "POST",
+    suffix: "/41/entries",
+    body: '{"registrationId":2}',
+    handler: addEntry,
+  },
+  {
+    method: "PATCH",
+    suffix: "/assignToRing",
+    body: '{"eventId":41,"ringId":8}',
+    handler: assignRing,
+  },
+])(
+  "forwards $method on the event $suffix endpoint",
+  async ({ method, suffix, body, handler }) => {
+    const fetch = vi.fn().mockResolvedValue(Response.json({ ok: true }));
+    vi.stubGlobal("fetch", fetch);
+    const result = await handler(
+      new Request(`http://localhost:3000/api/tournaments/7/events${suffix}`, {
+        method,
+        headers: forwardedHeaders,
+        body,
+      }),
+      { params: Promise.resolve({ id: "7", eventId: "41" }) },
+    );
+    const [url, options] = fetch.mock.calls[0];
+    expect(url.toString()).toBe(
+      `http://localhost:8000/tournaments/7/events${suffix}`,
+    );
+    expect(options).toMatchObject({ method, body });
+    expect(options.headers.get("cookie")).toBe("SESSION=abc");
+    expect(options.headers.get("x-csrf-token")).toBe("masked");
+    expect(await result.json()).toEqual({ ok: true });
+  },
+);
+
+test("rejects an invalid event identifier on the entries route", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const result = await getEntries(new Request("http://localhost:3000"), {
+    params: Promise.resolve({ id: "7", eventId: "0" }),
+  });
+  expect(result.status).toBe(400);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test.each([200, 204, 409])(
+  "relays event deletion for an upstream %i response",
+  async (status) => {
+    const conflict = {
+      code: "EVENT_DELETE_BLOCKED",
+      message: "The event has entries.",
+    };
+    const upstream =
+      status === 409
+        ? Response.json(conflict, { status })
+        : new Response(
+            status === 200 ? "Event 41 deleted successfully." : null,
+            { status },
+          );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(upstream));
+    const result = await deleteEvent(
+      new Request("http://localhost:3000/api/tournaments/7/events/41", {
+        method: "DELETE",
+        headers: forwardedHeaders,
+      }),
+      { params: Promise.resolve({ id: "7", eventId: "41" }) },
+    );
+    if (status === 409) {
+      expect(result.status).toBe(409);
+      expect(await result.json()).toEqual(conflict);
+    } else {
+      expect(result.status).toBe(204);
+      expect(await result.text()).toBe("");
+    }
+  },
+);

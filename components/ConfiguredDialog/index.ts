@@ -1,2 +1,7 @@
 export { ConfiguredDialog } from "./ConfiguredDialog";
-export type { DialogConfig, DialogAction } from "./ConfiguredDialog.types";
+export type {
+  DialogAction,
+  DialogConfig,
+  DialogControls,
+  FormDialogProps,
+} from "./ConfiguredDialog.types";

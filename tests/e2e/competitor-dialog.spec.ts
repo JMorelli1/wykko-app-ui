@@ -56,7 +56,8 @@ for (const scenario of [
     }, scenario.theme);
 
     const register = page.getByRole("button", {
-      name: "Register competitor / walk-in",
+      name: "Register Competitor",
+      exact: true,
     });
     const edit = page.getByRole("button", { name: "Edit Casey Brooks" });
     await edit.click();
@@ -64,11 +65,12 @@ for (const scenario of [
     await expect(dialog).toHaveAccessibleName("Edit competitor");
     const close = dialog.getByRole("button", { name: "Close dialog" });
     const save = dialog.getByRole("button", { name: "Save competitor" });
-    await expect(close).toBeFocused();
+    const firstName = dialog.getByRole("textbox", { name: "First name" });
+    await expect(firstName).toBeFocused();
     await expect(save).toBeEnabled();
-    await expect(
-      dialog.getByRole("textbox", { name: "First name" }),
-    ).toHaveValue("Casey");
+    await expect(firstName).toHaveValue("Casey");
+    await page.keyboard.press("Shift+Tab");
+    await expect(close).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(save).toBeFocused();
     await page.keyboard.press("Tab");

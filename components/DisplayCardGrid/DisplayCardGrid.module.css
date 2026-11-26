@@ -1,0 +1,38 @@
+.container {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.grid {
+  --columns: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 25rem));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.grid > li {
+  display: grid;
+  min-inline-size: 0;
+}
+
+/* Allow 17rem per column plus the gaps before adding another column. */
+@container (min-width: 35rem) {
+  .grid {
+    --columns: 2;
+  }
+}
+
+@container (min-width: 53rem) {
+  .grid {
+    --columns: 3;
+  }
+}
+
+@container (min-width: 71rem) {
+  .grid {
+    --columns: 4;
+  }
+}
