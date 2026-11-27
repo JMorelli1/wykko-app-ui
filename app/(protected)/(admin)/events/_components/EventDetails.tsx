@@ -248,9 +248,23 @@ export function EventDetails({
               </StatusMessage>
             ) : (
               <select
-                aria-label="Assigned scorekeeper"
-                value={saved.scorekeeperId ?? ""}
-                disabled
+  aria-label="Assigned scorekeeper"
+  value={saved.scorekeeperId ?? ""}
+  onChange={async (change) => {
+    const value = change.target.value;
+    const scorekeeperId =
+      value === "" ? null : Number(value);
+
+    await cacheEvent(
+      queryClient,
+      await client.assignScorekeeper(
+        saved.eventId,
+        scorekeeperId,
+      ),
+    );
+
+    setNotice("Scorekeeper assignment updated.");
+  }}
               >
                 <option value="">Unassigned</option>
 

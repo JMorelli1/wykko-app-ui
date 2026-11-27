@@ -72,6 +72,7 @@ beforeEach(() => {
     if (url === eventsUrl) return json([sparring, forms]);
     if (url === `${eventsUrl}/41`) return json(sparring);
     if (url === `${eventsUrl}/41/entries`) return json([]);
+    if (url === "/api/users") return json([scorekeeperUser]);
     if (url === "/api/auth/csrf")
       return json({ headerName: "X-CSRF-TOKEN", token: "token" });
     throw new Error(`Unexpected request: ${url}`);
@@ -830,6 +831,46 @@ test("assigns a ring with matching identities and updates both event caches", as
     { ...assigned, entryCount: sparring.entryCount },
     forms,
   ]);
+});
+test("assigns a scorekeeper and updates the event cache", async () => {
+  const assigned = {
+    ...sparring,
+    entryCount: undefined,
+    scorekeeperId: 2,
+  };
+
+  const original = fetchApi.getMockImplementation()!;
+
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/assignScorekeeper`) {
+      return json(assigned);
+    }
+
+    return original(url, init);
+  });
+
+  const cache = await open();
+
+  const selector = await screen.findByRole("combobox", {
+    name: "Assigned scorekeeper",
+  });
+
+  await userEvent.selectOptions(selector, "2");
+
+  expect(
+    await screen.findByText("Scorekeeper assignment updated."),
+  ).toBeVisible();
+
+  expect(mutations()[0]?.[1]?.body).toBe(
+    JSON.stringify({
+      eventId: 41,
+      scorekeeperId: 2,
+    }),
+  );
+
+  expect(
+    cache.getQueryData(eventKeys.detail(7, 41)),
+  ).toEqual(assigned);
 });
 
 test.each([
