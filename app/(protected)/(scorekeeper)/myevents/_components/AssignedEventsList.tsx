@@ -1,16 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentEventsOptions } from "@/lib/tournaments/queries";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 const statusBadges = {
   SETUP: { label: "Setup", variant: "inactive" },
@@ -26,7 +25,7 @@ export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
   }, [events.error]);
 
   if (events.isPending) {
-    return <StatusMessage>Loading assigned events…</StatusMessage>;
+    return <Alert tone="loading" message="Loading assigned events…" />;
   }
 
   if (events.isError) {
@@ -63,9 +62,10 @@ export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
       />
 
       {events.data.length === 0 ? (
-        <StatusMessage>
-          You do not have any events assigned for this tournament.
-        </StatusMessage>
+        <Alert
+          tone="info"
+          message={"You do not have any events assigned for this tournament."}
+        />
       ) : (
         <DisplayCardGrid>
           {events.data.map((event) => (

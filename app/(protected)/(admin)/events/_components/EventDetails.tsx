@@ -377,7 +377,10 @@ export function EventDetails({
 
         {!!entries.data?.length && (
           <div className={styles.roster}>
-            <CommonList aria-label="Event competitors" totalTitle="Total Event Competitors">
+            <CommonList
+              aria-label="Event competitors"
+              totalTitle="Total Event Competitors"
+            >
               {entries.data.map((entry) => (
                 <CommonListItem
                   key={entry.eventEntryId}

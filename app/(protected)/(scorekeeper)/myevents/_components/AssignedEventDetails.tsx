@@ -1,8 +1,5 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { CommonList, CommonListItem } from "@/components/CommonList";
 import {
   PublishedResults,
@@ -14,7 +11,6 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { ApiError } from "@/lib/api/errors";
 import type { SavedEvent } from "@/lib/events/client";
 import {
@@ -25,6 +21,9 @@ import {
 import { createScoreClient } from "@/lib/scores/client";
 import { publishedResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { ScoreEntryGrid } from "./ScoreEntryGrid";
 
 export function AssignedEventDetails({
@@ -137,7 +136,7 @@ function AssignedEvent({
             }
           />
         ) : (
-          <StatusMessage>Loading event…</StatusMessage>
+          <Alert tone="loading" message={"Loading event..."} />
         )}
       </>
     );
@@ -249,7 +248,7 @@ function AssignedEvent({
       <section aria-labelledby="assigned-event-scores">
         <h2 id="assigned-event-scores">Score Entry</h2>
 
-        {scores.isPending && <StatusMessage>Loading scores…</StatusMessage>}
+        {scores.isPending && <Alert tone="loading" message="Loading scores..." />}
 
         {scores.isError && (
           <Alert title="Unable to load scores." message="Please try again." />
@@ -313,7 +312,7 @@ function AssignedEvent({
         <h2 id="assigned-event-competitors">Competitors</h2>
 
         {entries.isPending && (
-          <StatusMessage>Loading competitors…</StatusMessage>
+          <Alert tone="loading" message={"Loading competitors…"} />
         )}
 
         {entries.isError && (
@@ -324,7 +323,7 @@ function AssignedEvent({
         )}
 
         {entries.data?.length === 0 && (
-          <StatusMessage>No competitors in this event yet.</StatusMessage>
+          <Alert tone="info" message={"No competitors in this event yet."} />
         )}
 
         {!!entries.data?.length && (
