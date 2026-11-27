@@ -28,10 +28,29 @@ async function signIn(page: Page, email: string) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-test("scorekeepers can open tournament details from My Events and old links", async ({
+test("scorekeepers can open assigned events from My Events and old tournament links", async ({
   page,
 }) => {
   await mockTournament(page);
+  const assignedEvent = {
+    eventId: 7,
+    tournamentId: tournament.tournamentId,
+    name: "Traditional Forms",
+    judgeCount: 3,
+    ring: null,
+    entryCount: 0,
+    status: "SETUP",
+    scorekeeperId: 2,
+  };
+  await page.route("**/api/tournaments/42/events", (route) =>
+    route.fulfill({ json: [assignedEvent] }),
+  );
+  await page.route("**/api/tournaments/42/events/7", (route) =>
+    route.fulfill({ json: assignedEvent }),
+  );
+  await page.route("**/api/tournaments/42/events/7/entries", (route) =>
+    route.fulfill({ json: [] }),
+  );
   await signIn(page, "scorekeeper@example.com");
 
   await page.goto("/scorekeeper/tournaments/42?created=1");
@@ -41,15 +60,27 @@ test("scorekeepers can open tournament details from My Events and old links", as
       url.searchParams.get("tournamentId") === "42" &&
       url.searchParams.get("created") === "1",
   );
-  await expect(page.getByText("Tournament created.")).toBeVisible();
-  await page.getByRole("link", { name: "← All tournaments" }).click();
+  const openEvent = page.getByRole("link", {
+    name: `Open ${assignedEvent.name}`,
+  });
+  await expect(openEvent).toBeVisible();
+
+  await page.goto("/overview");
+  await page.getByRole("link", { name: "View tournaments" }).click();
   await expect(page).toHaveURL("/myevents");
   await page.getByRole("link", { name: `Open ${tournament.name}` }).click();
   await expect(page).toHaveURL("/myevents?tournamentId=42");
+  await openEvent.click();
+  await expect(page).toHaveURL("/myevents/7?tournamentId=42");
   await expect(
-    page.getByRole("heading", { level: 1, name: tournament.name }),
+    page.getByRole("heading", { level: 1, name: assignedEvent.name }),
   ).toBeVisible();
-  await expect(page.getByText("Tournament created.")).toHaveCount(0);
+  await expect(
+    page.getByText("No competitors in this event yet."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to my events" }).click();
+  await expect(page).toHaveURL("/myevents?tournamentId=42");
+  await expect(openEvent).toBeVisible();
 });
 
 test("tournament pages and Competitors share responsive header typography", async ({
@@ -69,7 +100,7 @@ test("tournament pages and Competitors share responsive header typography", asyn
         [page, "/overview?tournamentId=42", tournament.name],
         [page, "/competitors?tournamentId=42", "Competitors"],
         [scorekeeper, "/myevents", "Tournaments"],
-        [scorekeeper, "/myevents?tournamentId=42", tournament.name],
+        [scorekeeper, "/myevents?tournamentId=42", "My Events"],
       ] as const) {
         await routePage.setViewportSize({ width, height: 800 });
         await routePage.goto(path);
