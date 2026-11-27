@@ -10,6 +10,7 @@ import {
   POST as addEntry,
 } from "@/app/api/tournaments/[id]/events/[eventId]/entries/route";
 import { PATCH as assignRing } from "@/app/api/tournaments/[id]/events/assignToRing/route";
+import { PATCH as assignScorekeeper } from "@/app/api/tournaments/[id]/events/assignScorekeeper/route";
 import {
   GET as getRings,
   POST as createRing,
@@ -373,6 +374,18 @@ test.each([
     suffix: "/assignToRing",
     body: '{"eventId":41,"ringId":8}',
     handler: assignRing,
+  },
+  {
+    method: "PATCH",
+    suffix: "/assignScorekeeper",
+    body: '{"eventId":41,"scorekeeperId":2}',
+    handler: assignScorekeeper,
+  },
+  {
+    method: "PATCH",
+    suffix: "/assignScorekeeper",
+    body: '{"eventId":41,"scorekeeperId":null}',
+    handler: assignScorekeeper,
   },
 ])(
   "forwards $method on the event $suffix endpoint",

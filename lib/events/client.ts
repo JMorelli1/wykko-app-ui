@@ -11,6 +11,7 @@ const eventSchema = z
     entryCount: z.number().int().nonnegative().optional(),
     ring: ringSchema.nullable(),
     status: z.enum(["SETUP", "IN_PROGRESS", "FINISHED"]),
+    scorekeeperId: z.number().int().nullable(),
   })
   .refine(
     (event) =>
@@ -18,6 +19,7 @@ const eventSchema = z
   );
 
 const eventListSchema = z.array(eventSchema);
+
 const entrySchema = z.object({
   eventEntryId: z.number().int().positive(),
   eventId: z.number().int().positive(),
@@ -31,13 +33,18 @@ export type EventEntry = z.infer<typeof entrySchema>;
 
 export function createEventClient(tournamentId: number) {
   const api = createApiClient();
+
   const base =
     `/api/tournaments/${encodeURIComponent(tournamentId)}/events` as const;
+
   const item = (eventId: number) => `${base}/${eventId}` as const;
+
   const entries = (eventId: number) => `${item(eventId)}/entries` as const;
+
   const scopedEvent = eventSchema.refine(
     (event) => event.tournamentId === tournamentId,
   );
+
   const selectedEvent = (eventId: number) =>
     scopedEvent.refine((event) => event.eventId === eventId);
 
@@ -49,19 +56,27 @@ export function createEventClient(tournamentId: number) {
           events.every((event) => event.tournamentId === tournamentId),
         ),
       ),
+
     get: (eventId: number) =>
       api.request(item(eventId), selectedEvent(eventId)),
+
     create: (name: string, judgeCount: number) =>
       api.request(base, scopedEvent, {
         method: "POST",
         json: { name, judgeCount },
       }),
+
     update: (eventId: number, name: string, judgeCount: number) =>
       api.request(item(eventId), selectedEvent(eventId), {
         method: "PATCH",
         json: { name, judgeCount },
       }),
-    remove: (eventId: number) => api.empty(item(eventId), { method: "DELETE" }),
+
+    remove: (eventId: number) =>
+      api.empty(item(eventId), {
+        method: "DELETE",
+      }),
+
     listEntries: (eventId: number) =>
       api.request(
         entries(eventId),
@@ -69,6 +84,7 @@ export function createEventClient(tournamentId: number) {
           .array(entrySchema)
           .refine((rows) => rows.every((entry) => entry.eventId === eventId)),
       ),
+
     addEntry: (eventId: number, registrationId: number) =>
       api.request(
         entries(eventId),
@@ -77,13 +93,31 @@ export function createEventClient(tournamentId: number) {
             entry.eventId === eventId &&
             entry.registrationId === registrationId,
         ),
-        { method: "POST", json: { registrationId } },
+        {
+          method: "POST",
+          json: { registrationId },
+        },
       ),
+
     assignRing: (eventId: number, ringId: number) =>
       api.request(
         `${base}/assignToRing`,
         selectedEvent(eventId).refine((event) => event.ring?.ringId === ringId),
-        { method: "PATCH", json: { eventId, ringId } },
+        {
+          method: "PATCH",
+          json: { eventId, ringId },
+        },
+      ),
+    assignScorekeeper: (eventId: number, scorekeeperId: number | null) =>
+      api.request(
+        `${base}/assignScorekeeper`,
+        selectedEvent(eventId).refine(
+          (event) => event.scorekeeperId === scorekeeperId,
+        ),
+        {
+          method: "PATCH",
+          json: { eventId, scorekeeperId },
+        },
       ),
   };
 }

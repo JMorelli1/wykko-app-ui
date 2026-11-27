@@ -43,6 +43,7 @@ test("opens events for the selected tournament and returns to its Overview", asy
             name: `${tournament.name} event`,
             judgeCount: 3,
             ring: null,
+            scorekeeperId: null,
             entryCount: 0,
             status: "SETUP",
           },
@@ -102,6 +103,7 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
     name: "Sparring",
     judgeCount: 5,
     ring: null,
+    scorekeeperId: null,
     entryCount: 0,
     status: "SETUP",
   };
@@ -288,6 +290,7 @@ test("manages one event's competitors, ring, and judge count", async ({
     judgeCount: 3,
     entryCount: 1,
     ring: null as (typeof rings)[number] | null,
+    scorekeeperId: null,
   };
   const otherEvent = {
     ...event,

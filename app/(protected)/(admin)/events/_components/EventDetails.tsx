@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CommonList, CommonListItem } from "@/components/CommonList";
@@ -18,10 +18,11 @@ import {
 } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useTournament } from "@/lib/tournaments/queries";
+import { createUserClient } from "@/lib/users/client";
 import styles from "../page.module.css";
-import { EditEventDialog } from "./EventDialogs";
 import { AddEventCompetitorDialog } from "./AddEventCompetitorDialog";
 import { AssignEventRingDialog } from "./AssignEventRingDialog";
+import { EditEventDialog } from "./EventDialogs";
 import { eventNotice } from "./eventNotice";
 
 type Action = "edit" | "add" | "ring";
@@ -36,11 +37,17 @@ export function EventDetails({
   const parsedId = Number(routeId);
   const valid = /^[1-9]\d*$/.test(routeId) && Number.isSafeInteger(parsedId);
   const eventId = valid ? parsedId : 0;
+
   const queryClient = useQueryClient();
+
   const [client] = useState(() => createEventClient(tournamentId));
+  const [userClient] = useState(() => createUserClient());
+
   const { data: tournament } = useTournament(tournamentId);
+
   const [action, setAction] = useState<Action>();
   const [notice, setNotice] = useState("");
+
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -48,21 +55,47 @@ export function EventDetails({
     ...eventOptions(tournamentId, eventId),
     enabled: valid,
   });
+
+  const scorekeepers = useQuery({
+    queryKey: ["users", "scorekeepers"],
+    queryFn: () => userClient.scorekeepers(),
+  });
+
+  const assignment = useMutation({
+    mutationFn: (scorekeeperId: number | null) =>
+      client.assignScorekeeper(eventId, scorekeeperId),
+    onMutate: () => setNotice(""),
+    onSuccess: async (updated) => {
+      await cacheEvent(queryClient, updated);
+      setNotice("Scorekeeper assignment updated.");
+    },
+    onError: (error) => {
+      redirectIfSignedOut(error);
+    },
+  });
+
   const missing = event.error instanceof ApiError && event.error.status === 404;
+
   const saved = missing ? undefined : event.data;
+
   const entriesOptions = eventEntriesOptions(tournamentId, eventId);
+
   const entries = useQuery({
     ...entriesOptions,
     enabled: Boolean(saved),
   });
+
   const hasEvent = Boolean(saved);
+
   useEffect(() => {
-    if (hasEvent) heading.current?.focus();
+    if (hasEvent) {
+      heading.current?.focus();
+    }
   }, [hasEvent]);
 
   useEffect(() => {
-    [event.error, entries.error].some(redirectIfSignedOut);
-  }, [event.error, entries.error]);
+    [event.error, entries.error, scorekeepers.error].some(redirectIfSignedOut);
+  }, [event.error, entries.error, scorekeepers.error]);
 
   const finalFocus = useCallback(
     () =>
@@ -93,6 +126,7 @@ export function EventDetails({
       <ArrowLeft aria-hidden="true" />
     </LinkButton>
   );
+
   const header = {
     eyebrow: "Event Setup",
     inlineActions: true,
@@ -103,6 +137,7 @@ export function EventDetails({
     return (
       <>
         <PageContentHeader {...header} title="Event details" />
+
         {!valid ? (
           <Alert
             title="Invalid event link."
@@ -132,7 +167,11 @@ export function EventDetails({
   }
 
   const ringAction = saved.ring == null ? "Assign ring" : "Change ring";
-  const dialogControls = { onClose: () => setAction(undefined), finalFocus };
+
+  const dialogControls = {
+    onClose: () => setAction(undefined),
+    finalFocus,
+  };
 
   return (
     <section className={styles.details} aria-labelledby="event-heading">
@@ -152,6 +191,7 @@ export function EventDetails({
           </Button>
         }
       />
+
       {event.isError && (
         <Alert
           title="Unable to refresh event details."
@@ -162,12 +202,26 @@ export function EventDetails({
           }
         />
       )}
+
       {notice && <StatusMessage>{notice}</StatusMessage>}
+      {assignment.isError && (
+        <Alert
+          title="Unable to update scorekeeper assignment."
+          message={
+            assignment.error instanceof ApiError
+              ? assignment.error.message
+              : "Please try again."
+          }
+        />
+      )}
+
       <dl className={styles.summary}>
         <div>
           <dt>Assigned Ring</dt>
+
           <dd>
             <span>{saved.ring?.name ?? "Unassigned"}</span>
+
             <Button
               className={styles.ringControl}
               variant="outline"
@@ -178,17 +232,54 @@ export function EventDetails({
             </Button>
           </dd>
         </div>
+
         <div>
           <dt>Total Judge Positions</dt>
           <dd>{saved.judgeCount}</dd>
         </div>
+
+        <div>
+          <dt>Assigned Scorekeeper</dt>
+
+          <dd>
+            {scorekeepers.isPending ? (
+              <StatusMessage>Loading scorekeepers…</StatusMessage>
+            ) : scorekeepers.isError ? (
+              <StatusMessage>Unable to load scorekeepers.</StatusMessage>
+            ) : scorekeepers.data.length === 0 ? (
+              <StatusMessage>No scorekeepers available.</StatusMessage>
+            ) : (
+              <select
+                aria-label="Assigned scorekeeper"
+                disabled={assignment.isPending}
+                value={saved.scorekeeperId ?? ""}
+                onChange={(change) => {
+                  const value = change.currentTarget.value;
+                  assignment.mutate(value === "" ? null : Number(value));
+                }}
+              >
+                <option value="">Unassigned</option>
+
+                {scorekeepers.data.map((scorekeeper) => (
+                  <option key={scorekeeper.id} value={scorekeeper.id}>
+                    {scorekeeper.firstName && scorekeeper.lastName
+                      ? `${scorekeeper.firstName} ${scorekeeper.lastName}`
+                      : scorekeeper.email}
+                  </option>
+                ))}
+              </select>
+            )}
+          </dd>
+        </div>
       </dl>
+
       <section
         className={styles.competitors}
         aria-labelledby="event-competitors-heading"
       >
         <div className={styles.competitorHeader}>
           <h2 id="event-competitors-heading">Competitors</h2>
+
           <Button
             type="button"
             disabled={
@@ -199,14 +290,17 @@ export function EventDetails({
             Add competitor
           </Button>
         </div>
+
         {saved.status !== "SETUP" && (
           <p className={styles.hint}>
             Competitors can be added while the event is in setup.
           </p>
         )}
+
         {entries.isPending && (
           <StatusMessage>Loading competitors…</StatusMessage>
         )}
+
         {entries.isError && (
           <Alert
             title="Unable to load event competitors."
@@ -217,14 +311,17 @@ export function EventDetails({
             }
           />
         )}
+
         {entries.data && (
           <p>
             <b>Total competitors: {entries.data.length}</b>
           </p>
         )}
+
         {entries.data?.length === 0 && (
           <StatusMessage>No competitors in this event yet.</StatusMessage>
         )}
+
         {!!entries.data?.length && (
           <div className={styles.roster}>
             <CommonList aria-label="Event competitors">
@@ -239,6 +336,7 @@ export function EventDetails({
           </div>
         )}
       </section>
+
       {action === "edit" && (
         <EditEventDialog
           {...dialogControls}
@@ -248,10 +346,12 @@ export function EventDetails({
               queryClient,
               await client.update(id, name, judgeCount),
             );
+
             finish("Event updated.");
           }}
         />
       )}
+
       {action === "add" && entries.data && (
         <AddEventCompetitorDialog
           {...dialogControls}
@@ -260,6 +360,7 @@ export function EventDetails({
           onSuccess={() => finish("Competitor added.")}
         />
       )}
+
       {action === "ring" && (
         <AssignEventRingDialog
           {...dialogControls}

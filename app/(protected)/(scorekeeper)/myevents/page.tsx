@@ -1,36 +1,33 @@
 import { Suspense } from "react";
-import TournamentDetails from "@/components/TournamentDetails";
+import { AssignedEventsList } from "./_components/AssignedEventsList";
 import TournamentList from "@/components/TournamentList";
-
 export const metadata = { title: "My Events | RingReady" };
 
 type MyEventsPageProps = {
   searchParams: Promise<{
     tournamentId?: string | string[];
-    created?: string | string[];
   }>;
 };
 
 export default function MyEventsPage({ searchParams }: MyEventsPageProps) {
   return (
-    <Suspense fallback={<div>Loading tournaments...</div>}>
+    <Suspense fallback={<div>Loading assigned events...</div>}>
       <MyEventsContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function MyEventsContent({ searchParams }: MyEventsPageProps) {
-  const { tournamentId, created } = await searchParams;
+  const { tournamentId } = await searchParams;
 
   if (typeof tournamentId !== "string" || !tournamentId) {
     return <TournamentList />;
   }
+  const parsedTournamentId = Number(tournamentId);
 
-  return (
-    <TournamentDetails
-      key={tournamentId}
-      id={tournamentId}
-      justCreated={created === "1"}
-    />
-  );
+  if (!Number.isSafeInteger(parsedTournamentId) || parsedTournamentId <= 0) {
+    return <div>Invalid tournament.</div>;
+  }
+
+  return <AssignedEventsList tournamentId={parsedTournamentId} />;
 }

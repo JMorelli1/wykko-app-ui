@@ -33,6 +33,7 @@ const sparring = {
   ring: null,
   entryCount: 0,
   status: "SETUP",
+  scorekeeperId: null,
 };
 const forms = {
   eventId: 42,
@@ -42,6 +43,16 @@ const forms = {
   ring: null,
   entryCount: 8,
   status: "IN_PROGRESS",
+  scorekeeperId: null,
+};
+const scorekeeperUser = {
+  id: 2,
+  firstName: "Sam",
+  lastName: "Keeper",
+  email: "sam@example.com",
+  accountRole: "scorekeeper",
+  permissions: [],
+  createdAt: "2026-11-23T12:00:00Z",
 };
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const click = (name: string) =>
@@ -61,6 +72,7 @@ beforeEach(() => {
     if (url === eventsUrl) return json([sparring, forms]);
     if (url === `${eventsUrl}/41`) return json(sparring);
     if (url === `${eventsUrl}/41/entries`) return json([]);
+    if (url === "/api/users") return json([scorekeeperUser]);
     if (url === "/api/auth/csrf")
       return json({ headerName: "X-CSRF-TOKEN", token: "token" });
     throw new Error(`Unexpected request: ${url}`);
@@ -819,6 +831,66 @@ test("assigns a ring with matching identities and updates both event caches", as
     { ...assigned, entryCount: sparring.entryCount },
     forms,
   ]);
+});
+test("assigns a scorekeeper and updates the event cache", async () => {
+  const assigned = {
+    ...sparring,
+    entryCount: undefined,
+    scorekeeperId: 2,
+  };
+
+  const original = fetchApi.getMockImplementation()!;
+
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/assignScorekeeper`) {
+      return json(assigned);
+    }
+
+    return original(url, init);
+  });
+
+  const cache = await open();
+
+  const selector = await screen.findByRole("combobox", {
+    name: "Assigned scorekeeper",
+  });
+
+  await userEvent.selectOptions(selector, "2");
+
+  expect(
+    await screen.findByText("Scorekeeper assignment updated."),
+  ).toBeVisible();
+
+  expect(mutations()[0]?.[1]?.body).toBe(
+    JSON.stringify({
+      eventId: 41,
+      scorekeeperId: 2,
+    }),
+  );
+
+  expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(assigned);
+});
+
+test("shows a failed scorekeeper assignment and keeps the saved selection", async () => {
+  const message = "The tournament or event identifier is invalid.";
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/assignScorekeeper`) {
+      return json({ code: "INVALID_ID", message }, 400);
+    }
+    return original(url, init);
+  });
+
+  const cache = await open();
+  const selector = await screen.findByRole("combobox", {
+    name: "Assigned scorekeeper",
+  });
+  await userEvent.selectOptions(selector, "2");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  expect(selector).toHaveValue("");
+  expect(selector).toBeEnabled();
+  expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(sparring);
 });
 
 test.each([
