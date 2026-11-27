@@ -108,19 +108,16 @@ export function createEventClient(tournamentId: number) {
           json: { eventId, ringId },
         },
       ),
-      assignScorekeeper: (
-  eventId: number,
-  scorekeeperId: number | null,
-) =>
-  api.request(
-    `${base}/assignScorekeeper`,
-    selectedEvent(eventId).refine(
-      (event) => event.scorekeeperId === scorekeeperId,
-    ),
-    {
-      method: "PATCH",
-      json: { eventId, scorekeeperId },
-    },
-  ),
-  }; 
+    assignScorekeeper: (eventId: number, scorekeeperId: number | null) =>
+      api.request(
+        `${base}/assignScorekeeper`,
+        selectedEvent(eventId).refine(
+          (event) => event.scorekeeperId === scorekeeperId,
+        ),
+        {
+          method: "PATCH",
+          json: { eventId, scorekeeperId },
+        },
+      ),
+  };
 }

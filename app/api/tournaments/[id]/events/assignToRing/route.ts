@@ -5,5 +5,5 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  return proxyEvents(request, id, { assignToRing: true });
+  return proxyEvents(request, id, { action: "assignToRing" });
 }

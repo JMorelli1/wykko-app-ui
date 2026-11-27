@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CommonList, CommonListItem } from "@/components/CommonList";
@@ -61,8 +61,20 @@ export function EventDetails({
     queryFn: () => userClient.scorekeepers(),
   });
 
-  const missing =
-    event.error instanceof ApiError && event.error.status === 404;
+  const assignment = useMutation({
+    mutationFn: (scorekeeperId: number | null) =>
+      client.assignScorekeeper(eventId, scorekeeperId),
+    onMutate: () => setNotice(""),
+    onSuccess: async (updated) => {
+      await cacheEvent(queryClient, updated);
+      setNotice("Scorekeeper assignment updated.");
+    },
+    onError: (error) => {
+      redirectIfSignedOut(error);
+    },
+  });
+
+  const missing = event.error instanceof ApiError && event.error.status === 404;
 
   const saved = missing ? undefined : event.data;
 
@@ -140,10 +152,7 @@ export function EventDetails({
               ) : (
                 <>
                   {event.error.message}{" "}
-                  <Button
-                    variant="link"
-                    onClick={() => void event.refetch()}
-                  >
+                  <Button variant="link" onClick={() => void event.refetch()}>
                     Try again
                   </Button>
                 </>
@@ -157,8 +166,7 @@ export function EventDetails({
     );
   }
 
-  const ringAction =
-    saved.ring == null ? "Assign ring" : "Change ring";
+  const ringAction = saved.ring == null ? "Assign ring" : "Change ring";
 
   const dialogControls = {
     onClose: () => setAction(undefined),
@@ -166,10 +174,7 @@ export function EventDetails({
   };
 
   return (
-    <section
-      className={styles.details}
-      aria-labelledby="event-heading"
-    >
+    <section className={styles.details} aria-labelledby="event-heading">
       <PageContentHeader
         {...header}
         title={saved.name}
@@ -180,9 +185,7 @@ export function EventDetails({
           <Button
             className={styles.primaryOutline}
             variant="outline"
-            onClick={(click) =>
-              open("edit", click.currentTarget)
-            }
+            onClick={(click) => open("edit", click.currentTarget)}
           >
             Edit event
           </Button>
@@ -193,10 +196,7 @@ export function EventDetails({
         <Alert
           title="Unable to refresh event details."
           message={
-            <Button
-              variant="link"
-              onClick={() => void event.refetch()}
-            >
+            <Button variant="link" onClick={() => void event.refetch()}>
               Try again
             </Button>
           }
@@ -204,6 +204,16 @@ export function EventDetails({
       )}
 
       {notice && <StatusMessage>{notice}</StatusMessage>}
+      {assignment.isError && (
+        <Alert
+          title="Unable to update scorekeeper assignment."
+          message={
+            assignment.error instanceof ApiError
+              ? assignment.error.message
+              : "Please try again."
+          }
+        />
+      )}
 
       <dl className={styles.summary}>
         <div>
@@ -216,9 +226,7 @@ export function EventDetails({
               className={styles.ringControl}
               variant="outline"
               size="sm"
-              onClick={(click) =>
-                open("ring", click.currentTarget)
-              }
+              onClick={(click) => open("ring", click.currentTarget)}
             >
               {ringAction}
             </Button>
@@ -235,46 +243,26 @@ export function EventDetails({
 
           <dd>
             {scorekeepers.isPending ? (
-              <StatusMessage>
-                Loading scorekeepers…
-              </StatusMessage>
+              <StatusMessage>Loading scorekeepers…</StatusMessage>
             ) : scorekeepers.isError ? (
-              <StatusMessage>
-                Unable to load scorekeepers.
-              </StatusMessage>
+              <StatusMessage>Unable to load scorekeepers.</StatusMessage>
             ) : scorekeepers.data.length === 0 ? (
-              <StatusMessage>
-                No scorekeepers available.
-              </StatusMessage>
+              <StatusMessage>No scorekeepers available.</StatusMessage>
             ) : (
               <select
-  aria-label="Assigned scorekeeper"
-  value={saved.scorekeeperId ?? ""}
-  onChange={async (change) => {
-    const value = change.target.value;
-    const scorekeeperId =
-      value === "" ? null : Number(value);
-
-    await cacheEvent(
-      queryClient,
-      await client.assignScorekeeper(
-        saved.eventId,
-        scorekeeperId,
-      ),
-    );
-
-    setNotice("Scorekeeper assignment updated.");
-  }}
+                aria-label="Assigned scorekeeper"
+                disabled={assignment.isPending}
+                value={saved.scorekeeperId ?? ""}
+                onChange={(change) => {
+                  const value = change.currentTarget.value;
+                  assignment.mutate(value === "" ? null : Number(value));
+                }}
               >
                 <option value="">Unassigned</option>
 
                 {scorekeepers.data.map((scorekeeper) => (
-                  <option
-                    key={scorekeeper.id}
-                    value={scorekeeper.id}
-                  >
-                    {scorekeeper.firstName &&
-                    scorekeeper.lastName
+                  <option key={scorekeeper.id} value={scorekeeper.id}>
+                    {scorekeeper.firstName && scorekeeper.lastName
                       ? `${scorekeeper.firstName} ${scorekeeper.lastName}`
                       : scorekeeper.email}
                   </option>
@@ -290,20 +278,14 @@ export function EventDetails({
         aria-labelledby="event-competitors-heading"
       >
         <div className={styles.competitorHeader}>
-          <h2 id="event-competitors-heading">
-            Competitors
-          </h2>
+          <h2 id="event-competitors-heading">Competitors</h2>
 
           <Button
             type="button"
             disabled={
-              saved.status !== "SETUP" ||
-              !entries.data ||
-              entries.isError
+              saved.status !== "SETUP" || !entries.data || entries.isError
             }
-            onClick={(click) =>
-              open("add", click.currentTarget)
-            }
+            onClick={(click) => open("add", click.currentTarget)}
           >
             Add competitor
           </Button>
@@ -311,25 +293,19 @@ export function EventDetails({
 
         {saved.status !== "SETUP" && (
           <p className={styles.hint}>
-            Competitors can be added while the event is in
-            setup.
+            Competitors can be added while the event is in setup.
           </p>
         )}
 
         {entries.isPending && (
-          <StatusMessage>
-            Loading competitors…
-          </StatusMessage>
+          <StatusMessage>Loading competitors…</StatusMessage>
         )}
 
         {entries.isError && (
           <Alert
             title="Unable to load event competitors."
             message={
-              <Button
-                variant="link"
-                onClick={() => void entries.refetch()}
-              >
+              <Button variant="link" onClick={() => void entries.refetch()}>
                 Try again
               </Button>
             }
@@ -338,16 +314,12 @@ export function EventDetails({
 
         {entries.data && (
           <p>
-            <b>
-              Total competitors: {entries.data.length}
-            </b>
+            <b>Total competitors: {entries.data.length}</b>
           </p>
         )}
 
         {entries.data?.length === 0 && (
-          <StatusMessage>
-            No competitors in this event yet.
-          </StatusMessage>
+          <StatusMessage>No competitors in this event yet.</StatusMessage>
         )}
 
         {!!entries.data?.length && (
@@ -369,18 +341,10 @@ export function EventDetails({
         <EditEventDialog
           {...dialogControls}
           event={saved}
-          onUpdate={async (
-            id,
-            name,
-            judgeCount,
-          ) => {
+          onUpdate={async (id, name, judgeCount) => {
             await cacheEvent(
               queryClient,
-              await client.update(
-                id,
-                name,
-                judgeCount,
-              ),
+              await client.update(id, name, judgeCount),
             );
 
             finish("Event updated.");
@@ -393,9 +357,7 @@ export function EventDetails({
           {...dialogControls}
           event={saved}
           entries={entries.data}
-          onSuccess={() =>
-            finish("Competitor added.")
-          }
+          onSuccess={() => finish("Competitor added.")}
         />
       )}
 
@@ -403,9 +365,7 @@ export function EventDetails({
         <AssignEventRingDialog
           {...dialogControls}
           event={saved}
-          onSuccess={() =>
-            finish("Event ring updated.")
-          }
+          onSuccess={() => finish("Event ring updated.")}
         />
       )}
     </section>

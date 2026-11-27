@@ -18,10 +18,7 @@ export default function AssignedEventPage({
 }: AssignedEventPageProps) {
   return (
     <Suspense fallback={<div>Loading event...</div>}>
-      <AssignedEventContent
-        params={params}
-        searchParams={searchParams}
-      />
+      <AssignedEventContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -39,17 +36,11 @@ async function AssignedEventContent({
 
   const parsedTournamentId = Number(tournamentId);
 
-  if (
-    !Number.isSafeInteger(parsedTournamentId) ||
-    parsedTournamentId <= 0
-  ) {
+  if (!Number.isSafeInteger(parsedTournamentId) || parsedTournamentId <= 0) {
     return <div>Invalid tournament.</div>;
   }
 
   return (
-    <AssignedEventDetails
-      tournamentId={parsedTournamentId}
-      routeId={eventId}
-    />
+    <AssignedEventDetails tournamentId={parsedTournamentId} routeId={eventId} />
   );
 }

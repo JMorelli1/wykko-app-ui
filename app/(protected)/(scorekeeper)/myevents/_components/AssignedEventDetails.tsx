@@ -9,10 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { ApiError } from "@/lib/api/errors";
-import {
-  eventEntriesOptions,
-  eventOptions,
-} from "@/lib/events/queries";
+import { eventEntriesOptions, eventOptions } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 
 export function AssignedEventDetails({
@@ -23,9 +20,7 @@ export function AssignedEventDetails({
   routeId: string;
 }) {
   const parsedId = Number(routeId);
-  const valid =
-    /^[1-9]\d*$/.test(routeId) &&
-    Number.isSafeInteger(parsedId);
+  const valid = /^[1-9]\d*$/.test(routeId) && Number.isSafeInteger(parsedId);
 
   const eventId = valid ? parsedId : 0;
 
@@ -34,9 +29,7 @@ export function AssignedEventDetails({
     enabled: valid,
   });
 
-  const missing =
-    event.error instanceof ApiError &&
-    event.error.status === 404;
+  const missing = event.error instanceof ApiError && event.error.status === 404;
 
   const saved = missing ? undefined : event.data;
 
@@ -52,10 +45,7 @@ export function AssignedEventDetails({
   if (!valid) {
     return (
       <>
-        <PageContentHeader
-          title="Event details"
-          eyebrow="Scorekeeper"
-        />
+        <PageContentHeader title="Event details" eyebrow="Scorekeeper" />
 
         <Alert
           title="Invalid event link."
@@ -68,18 +58,11 @@ export function AssignedEventDetails({
   if (!saved) {
     return (
       <>
-        <PageContentHeader
-          title="Event details"
-          eyebrow="Scorekeeper"
-        />
+        <PageContentHeader title="Event details" eyebrow="Scorekeeper" />
 
         {event.isError ? (
           <Alert
-            title={
-              missing
-                ? "Event not available."
-                : "Unable to open event."
-            }
+            title={missing ? "Event not available." : "Unable to open event."}
             message={
               missing
                 ? "This event is not assigned to you or is no longer available."
@@ -129,14 +112,10 @@ export function AssignedEventDetails({
       </dl>
 
       <section aria-labelledby="assigned-event-competitors">
-        <h2 id="assigned-event-competitors">
-          Competitors
-        </h2>
+        <h2 id="assigned-event-competitors">Competitors</h2>
 
         {entries.isPending && (
-          <StatusMessage>
-            Loading competitors…
-          </StatusMessage>
+          <StatusMessage>Loading competitors…</StatusMessage>
         )}
 
         {entries.isError && (
@@ -147,9 +126,7 @@ export function AssignedEventDetails({
         )}
 
         {entries.data?.length === 0 && (
-          <StatusMessage>
-            No competitors in this event yet.
-          </StatusMessage>
+          <StatusMessage>No competitors in this event yet.</StatusMessage>
         )}
 
         {!!entries.data?.length && (

@@ -868,9 +868,29 @@ test("assigns a scorekeeper and updates the event cache", async () => {
     }),
   );
 
-  expect(
-    cache.getQueryData(eventKeys.detail(7, 41)),
-  ).toEqual(assigned);
+  expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(assigned);
+});
+
+test("shows a failed scorekeeper assignment and keeps the saved selection", async () => {
+  const message = "The tournament or event identifier is invalid.";
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/assignScorekeeper`) {
+      return json({ code: "INVALID_ID", message }, 400);
+    }
+    return original(url, init);
+  });
+
+  const cache = await open();
+  const selector = await screen.findByRole("combobox", {
+    name: "Assigned scorekeeper",
+  });
+  await userEvent.selectOptions(selector, "2");
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  expect(selector).toHaveValue("");
+  expect(selector).toBeEnabled();
+  expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(sparring);
 });
 
 test.each([

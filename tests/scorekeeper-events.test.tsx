@@ -19,8 +19,7 @@ const assignedEvent = {
   scorekeeperId: 2,
 };
 
-const json = (body: unknown, status = 200) =>
-  Response.json(body, { status });
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 beforeEach(() => {
   fetchApi.mockReset();
@@ -66,9 +65,7 @@ function renderWithQuery(component: React.ReactNode) {
   });
 
   render(
-    <QueryClientProvider client={queryClient}>
-      {component}
-    </QueryClientProvider>,
+    <QueryClientProvider client={queryClient}>{component}</QueryClientProvider>,
   );
 
   return queryClient;
@@ -83,18 +80,13 @@ test("shows the scorekeeper assigned events", async () => {
     }),
   ).toBeVisible();
 
-  expect(
-    await screen.findByText("Sparring"),
-  ).toBeVisible();
+  expect(await screen.findByText("Sparring")).toBeVisible();
 
   expect(
     screen.getByRole("link", {
       name: "Open Sparring",
     }),
-  ).toHaveAttribute(
-    "href",
-    "/myevents/41?tournamentId=7",
-  );
+  ).toHaveAttribute("href", "/myevents/41?tournamentId=7");
 });
 
 test("shows an empty state when no events are assigned", async () => {
@@ -122,19 +114,12 @@ test("shows an error state when assigned events cannot load", async () => {
   renderWithQuery(<AssignedEventsList tournamentId={7} />);
 
   expect(
-    await screen.findByText(
-      "Unable to load assigned events.",
-    ),
+    await screen.findByText("Unable to load assigned events."),
   ).toBeVisible();
 });
 
 test("opens an assigned event and shows its competitors", async () => {
-  renderWithQuery(
-    <AssignedEventDetails
-      tournamentId={7}
-      routeId="41"
-    />,
-  );
+  renderWithQuery(<AssignedEventDetails tournamentId={7} routeId="41" />);
 
   expect(
     await screen.findByRole("heading", {
@@ -142,16 +127,11 @@ test("opens an assigned event and shows its competitors", async () => {
     }),
   ).toBeVisible();
 
-  expect(
-    await screen.findByText("Alex Smith"),
-  ).toBeVisible();
+  expect(await screen.findByText("Alex Smith")).toBeVisible();
 
   expect(
     screen.getByRole("link", {
       name: "Back to my events",
     }),
-  ).toHaveAttribute(
-    "href",
-    "/myevents?tournamentId=7",
-  );
+  ).toHaveAttribute("href", "/myevents?tournamentId=7");
 });

@@ -184,6 +184,7 @@ test("counts use the selected tournament and the empty message disappears when e
             judgeCount: 3,
             ring: null,
             status: "SETUP",
+            scorekeeperId: null,
           },
         ]);
       case "/api/tournaments/8/rings":

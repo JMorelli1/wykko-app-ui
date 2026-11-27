@@ -18,11 +18,7 @@ const statusBadges = {
   FINISHED: { label: "Finished", variant: "success" },
 } as const;
 
-export function AssignedEventsList({
-  tournamentId,
-}: {
-  tournamentId: number;
-}) {
+export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
   const events = useQuery(tournamentEventsOptions(tournamentId));
 
   useEffect(() => {

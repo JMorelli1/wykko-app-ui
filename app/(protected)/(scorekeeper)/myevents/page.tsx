@@ -21,14 +21,11 @@ async function MyEventsContent({ searchParams }: MyEventsPageProps) {
   const { tournamentId } = await searchParams;
 
   if (typeof tournamentId !== "string" || !tournamentId) {
-  return <TournamentList />;
-}
+    return <TournamentList />;
+  }
   const parsedTournamentId = Number(tournamentId);
 
-  if (
-    !Number.isSafeInteger(parsedTournamentId) ||
-    parsedTournamentId <= 0
-  ) {
+  if (!Number.isSafeInteger(parsedTournamentId) || parsedTournamentId <= 0) {
     return <div>Invalid tournament.</div>;
   }
 
