@@ -2,10 +2,15 @@ import "server-only";
 
 export type AuthPath =
   "/auth/csrf" | "/auth/login" | "/auth/me" | "/auth/logout";
+
 /** The tournament routes the UI may call. A tournament id is checked before it reaches this type. */
 export type TournamentPath = "/tournaments" | `/tournaments/${string}`;
-export type UserPath = "/users";
+
+export type UserPath =
+  "/users" | "/users?role=scorekeeper" | `/users/${string}`;
+
 export type ApiPath = AuthPath | TournamentPath | UserPath;
+
 interface ApiRequest {
   headers: Pick<Headers, "get">;
   method?: string;
@@ -30,6 +35,7 @@ export function fetchApi(
 /** Build an endpoint URL, rejecting base URLs that contain more than an HTTP(S) origin. */
 function apiUrl(path: ApiPath): URL {
   const base = new URL(process.env.API_BASE_URL || "http://localhost:8080");
+
   if (
     !["http:", "https:"].includes(base.protocol) ||
     base.username ||
@@ -42,12 +48,14 @@ function apiUrl(path: ApiPath): URL {
       "API_BASE_URL must be an HTTP(S) origin without credentials or a path.",
     );
   }
+
   return new URL(path, base);
 }
 
 /** Extract the configured session cookie as a name=value pair, or return an empty string. */
 export function getSessionCookie(rawCookie: string | null): string {
   const name = process.env.SESSION_COOKIE_NAME || "SESSION";
+
   return (
     rawCookie
       ?.split(";")
@@ -58,14 +66,23 @@ export function getSessionCookie(rawCookie: string | null): string {
 
 /** Forward the session cookie and allowed request headers to the backend API. */
 function upstreamHeaders(incoming: Pick<Headers, "get">): Headers {
-  const headers = new Headers({ Accept: "application/json" });
-  const cookie = getSessionCookie(incoming.get("cookie"));
-  if (cookie) headers.set("cookie", cookie);
+  const headers = new Headers({
+    Accept: "application/json",
+  });
 
-  // Forward only these headers; never copy Host, Authorization, or forwarding headers.
+  const cookie = getSessionCookie(incoming.get("cookie"));
+
+  if (cookie) {
+    headers.set("cookie", cookie);
+  }
+
   for (const name of ["content-type", "x-csrf-token"]) {
     const value = incoming.get(name);
-    if (value) headers.set(name, value);
+
+    if (value) {
+      headers.set(name, value);
+    }
   }
+
   return headers;
 }

@@ -293,6 +293,7 @@ test("manages one event's competitors, ring, and judge count", async ({
     ...event,
     eventId: 13,
     name: "Sparring",
+    status: "IN_PROGRESS",
     entryCount: 0,
     ring: rings[1],
   };
@@ -460,6 +461,25 @@ test("manages one event's competitors, ring, and judge count", async ({
   await page.reload();
   await expect(heading).toBeVisible();
   await expect(ring).toContainText("Ring 3");
+
+  await page.getByRole("link", { name: "Rings", exact: true }).click();
+  await expect(page).toHaveURL("/rings?tournamentId=7");
+  const ringCard = (name: string) => page.getByRole("article", { name });
+  await expect(
+    ringCard("Ring 1").getByText("Unassigned", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    ringCard("Ring 2").getByText("In Use", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    ringCard("Ring 3").getByText("Assigned", { exact: true }),
+  ).toBeVisible();
+  otherEvent.status = "FINISHED";
+  await page.reload();
+  await expect(
+    ringCard("Ring 2").getByText("Assigned", { exact: true }),
+  ).toBeVisible();
+
   await page.goto("/events/12?tournamentId=42");
   const eventAlert = page.getByRole("main").getByRole("alert");
   await expect(eventAlert).toContainText("Event not found.");
