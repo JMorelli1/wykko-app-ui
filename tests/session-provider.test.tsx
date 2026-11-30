@@ -126,6 +126,7 @@ test("an in-flight session check cannot replace logout state", async () => {
   client.me.mockReturnValueOnce(check.promise);
   client.logout.mockReturnValueOnce(logout.promise);
   fireEvent.focus(window);
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   fireEvent.focus(window);
   expect(client.me).toHaveBeenCalledTimes(2);
@@ -181,6 +182,7 @@ test.each(["signed-out", "expired"] as const)(
     }
     client.me.mockRejectedValue(new ApiError("UNAUTHENTICATED"));
 
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(`/login?reason=${reason}`),
@@ -271,6 +273,7 @@ test("successful logout clears query data while a rejected logout retains it", a
   await waitFor(() => expect(client.me).toHaveBeenCalled());
   cache.setQueryData(["private-record"], "Current account data");
   client.logout.mockRejectedValueOnce(new ApiError("FORBIDDEN"));
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled(),

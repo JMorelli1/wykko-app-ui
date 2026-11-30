@@ -773,6 +773,7 @@ test("refreshes the ring choices if another event takes the selected ring", asyn
   });
 
   await open();
+  await screen.findByText("No competitors in this event yet.");
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
   await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
@@ -853,6 +854,7 @@ test("assigns a ring with matching identities and updates both event caches", as
     return original(url, init);
   });
   const cache = await open();
+  await screen.findByText("No competitors in this event yet.");
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
   await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
@@ -959,6 +961,7 @@ test("refreshes cached ring choices on reopening", async () => {
   });
 
   await open();
+  await screen.findByText("No competitors in this event yet.");
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
   expect(

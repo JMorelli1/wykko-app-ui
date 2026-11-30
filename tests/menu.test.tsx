@@ -120,6 +120,7 @@ test("opens the menu to sign out and prevents another click while busy", () => {
   expect(mocks.session.logout).toHaveBeenCalledTimes(1);
   mocks.session.busy = true;
   view.rerender(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
   const button = screen.getByRole("button", { name: "Signing out…" });
   expect(button).toBeDisabled();
   fireEvent.click(button);
