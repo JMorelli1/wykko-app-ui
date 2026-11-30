@@ -9,6 +9,7 @@ import {
   GET as getEntries,
   POST as addEntry,
 } from "@/app/api/tournaments/[id]/events/[eventId]/entries/route";
+import { DELETE as deleteEntry } from "@/app/api/tournaments/[id]/events/[eventId]/entries/[entryId]/route";
 import { PATCH as assignRing } from "@/app/api/tournaments/[id]/events/assignToRing/route";
 import { PATCH as assignScorekeeper } from "@/app/api/tournaments/[id]/events/assignScorekeeper/route";
 import {
@@ -450,5 +451,59 @@ test.each([200, 204, 409])(
       expect(result.status).toBe(204);
       expect(await result.text()).toBe("");
     }
+  },
+);
+
+test("forwards DELETE for one event entry and relays 204", async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetch);
+  const result = await deleteEntry(
+    new Request(
+      "http://localhost:3000/api/tournaments/7/events/41/entries/100",
+      {
+        method: "DELETE",
+        headers: forwardedHeaders,
+      },
+    ),
+    { params: Promise.resolve({ id: "7", eventId: "41", entryId: "100" }) },
+  );
+  expect(result.status).toBe(204);
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe(
+    "http://localhost:8000/tournaments/7/events/41/entries/100",
+  );
+  expect(options.method).toBe("DELETE");
+  expect(options.headers.get("x-csrf-token")).toBe("masked");
+  expect(options.headers.get("cookie")).toBe("SESSION=abc");
+});
+
+test("relays a posted-event conflict when removing an entry", async () => {
+  const body = { code: "EVENT_POSTED", message: "Posted." };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(Response.json(body, { status: 409 })),
+  );
+  const result = await deleteEntry(
+    new Request("http://localhost:3000", {
+      method: "DELETE",
+      headers: forwardedHeaders,
+    }),
+    { params: Promise.resolve({ id: "7", eventId: "41", entryId: "100" }) },
+  );
+  expect(result.status).toBe(409);
+  expect(await result.json()).toEqual(body);
+});
+
+test.each(["0", "abc", "1/2"])(
+  "rejects invalid entry id %s",
+  async (entryId) => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const result = await deleteEntry(
+      new Request("http://localhost:3000", { method: "DELETE" }),
+      { params: Promise.resolve({ id: "7", eventId: "41", entryId }) },
+    );
+    expect(result.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
   },
 );
