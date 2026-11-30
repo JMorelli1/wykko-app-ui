@@ -1,13 +1,5 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import {
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventDetails";
 import { ScoreEntryGrid } from "@/app/(protected)/(scorekeeper)/myevents/_components/ScoreEntryGrid";
@@ -38,8 +30,7 @@ const savedScores = [
   },
 ];
 
-const json = (body: unknown, status = 200) =>
-  Response.json(body, { status });
+const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 beforeEach(() => {
   fetchApi.mockReset();
@@ -50,9 +41,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderDetails(
-  eventOverrides: Record<string, unknown> = {},
-) {
+function renderDetails(eventOverrides: Record<string, unknown> = {}) {
   const event = {
     eventId: 41,
     tournamentId: 7,
@@ -113,9 +102,7 @@ test("saved scores reappear in the correct judge field", async () => {
     />,
   );
 
-  expect(
-    await screen.findByLabelText("Alex Smith, Judge 1"),
-  ).toHaveValue(9.25);
+  expect(await screen.findByLabelText("Alex Smith, Judge 1")).toHaveValue(9.25);
 });
 
 test("corrected scores are sent to the API", async () => {
@@ -150,9 +137,7 @@ test("corrected scores are sent to the API", async () => {
     />,
   );
 
-  const input = await screen.findByLabelText(
-    "Alex Smith, Judge 1",
-  );
+  const input = await screen.findByLabelText("Alex Smith, Judge 1");
 
   fireEvent.change(input, {
     target: { value: "9.5" },
@@ -170,8 +155,7 @@ test("corrected scores are sent to the API", async () => {
   });
 
   const putCall = fetchApi.mock.calls.find(
-    ([url, options]) =>
-      url === scoreUrl && options?.method === "PUT",
+    ([url, options]) => url === scoreUrl && options?.method === "PUT",
   );
 
   expect(JSON.parse(String(putCall?.[1]?.body))).toEqual({
@@ -200,9 +184,7 @@ test("invalid scores show an error beside the field without saving", async () =>
 
   fireEvent.blur(input);
 
-  expect(
-    await screen.findByRole("alert"),
-  ).toHaveTextContent(
+  expect(await screen.findByRole("alert")).toHaveTextContent(
     "Enter a score from 0 to 10 with up to 3 decimal places.",
   );
 
@@ -241,9 +223,7 @@ test("a failed save keeps the entered value visible", async () => {
     />,
   );
 
-  const input = await screen.findByLabelText(
-    "Alex Smith, Judge 1",
-  );
+  const input = await screen.findByLabelText("Alex Smith, Judge 1");
 
   fireEvent.change(input, {
     target: { value: "9.5" },
@@ -262,16 +242,12 @@ test("score entry is disabled before a ring is assigned", async () => {
     status: "SETUP",
   });
 
-  const input = await screen.findByLabelText(
-    "Alex Smith, Judge 1",
-  );
+  const input = await screen.findByLabelText("Alex Smith, Judge 1");
 
   expect(input).toBeDisabled();
 
   expect(
-    screen.getByText(
-      "A ring must be assigned before scores can be entered.",
-    ),
+    screen.getByText("A ring must be assigned before scores can be entered."),
   ).toBeVisible();
 });
 
@@ -281,15 +257,11 @@ test("score entry is disabled while results are published", async () => {
     resultState: "PUBLISHED",
   });
 
-  const input = await screen.findByLabelText(
-    "Alex Smith, Judge 1",
-  );
+  const input = await screen.findByLabelText("Alex Smith, Judge 1");
 
   expect(input).toBeDisabled();
 
   expect(
-    screen.getByText(
-      "Unpost the event before correcting scores.",
-    ),
+    screen.getByText("Unpost the event before correcting scores."),
   ).toBeVisible();
 });

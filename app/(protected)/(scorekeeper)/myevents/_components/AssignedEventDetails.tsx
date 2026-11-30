@@ -39,13 +39,13 @@ export function AssignedEventDetails({
     enabled: Boolean(saved),
   });
   const scores = useQuery({
-  ...scoreOptions(tournamentId, eventId),
-  enabled: Boolean(saved),
-});
+    ...scoreOptions(tournamentId, eventId),
+    enabled: Boolean(saved),
+  });
 
   useEffect(() => {
-  [event.error, entries.error, scores.error].some(redirectIfSignedOut);
-}, [event.error, entries.error, scores.error]);
+    [event.error, entries.error, scores.error].some(redirectIfSignedOut);
+  }, [event.error, entries.error, scores.error]);
 
   if (!valid) {
     return (
@@ -118,49 +118,42 @@ export function AssignedEventDetails({
 
       <section aria-labelledby="assigned-event-competitors">
         <h2 id="assigned-event-competitors">Competitors</h2>
-              <section aria-labelledby="assigned-event-competitors">
-        ...
-      </section>
+        <section aria-labelledby="assigned-event-competitors">...</section>
 
-      <section aria-labelledby="assigned-event-scores">
-        <h2 id="assigned-event-scores">Score Entry</h2>
+        <section aria-labelledby="assigned-event-scores">
+          <h2 id="assigned-event-scores">Score Entry</h2>
 
-        {scores.isPending && (
-          <StatusMessage>Loading scores…</StatusMessage>
-        )}
+          {scores.isPending && <StatusMessage>Loading scores…</StatusMessage>}
 
-        {scores.isError && (
-          <Alert
-            title="Unable to load scores."
-            message="Please try again."
-          />
-        )}
+          {scores.isError && (
+            <Alert title="Unable to load scores." message="Please try again." />
+          )}
 
-        {scores.data && entries.data && (
-          <ScoreEntryGrid
-            tournamentId={tournamentId}
-            eventId={saved.eventId}
-            judgeCount={saved.judgeCount}
-            entries={entries.data}
-            scores={scores.data}
-            disabled={!saved.ring || saved.resultState === "PUBLISHED"}
-          />
-        )}
+          {scores.data && entries.data && (
+            <ScoreEntryGrid
+              tournamentId={tournamentId}
+              eventId={saved.eventId}
+              judgeCount={saved.judgeCount}
+              entries={entries.data}
+              scores={scores.data}
+              disabled={!saved.ring || saved.resultState === "PUBLISHED"}
+            />
+          )}
 
-        {!saved.ring && (
-          <Alert
-            title="Score entry unavailable."
-            message="A ring must be assigned before scores can be entered."
-          />
-        )}
+          {!saved.ring && (
+            <Alert
+              title="Score entry unavailable."
+              message="A ring must be assigned before scores can be entered."
+            />
+          )}
 
-        {saved.resultState === "PUBLISHED" && (
-          <Alert
-            title="Scores are locked."
-            message="Unpost the event before correcting scores."
-          />
-        )}
-      </section>
+          {saved.resultState === "PUBLISHED" && (
+            <Alert
+              title="Scores are locked."
+              message="Unpost the event before correcting scores."
+            />
+          )}
+        </section>
 
         {entries.isPending && (
           <StatusMessage>Loading competitors…</StatusMessage>

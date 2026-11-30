@@ -102,9 +102,7 @@ export function ScoreEntryGrid({
       setErrors((current) => ({
         ...current,
         [key]:
-          error instanceof Error
-            ? error.message
-            : "Unable to save this score.",
+          error instanceof Error ? error.message : "Unable to save this score.",
       }));
     } finally {
       setSaving((current) => ({
@@ -141,10 +139,7 @@ export function ScoreEntryGrid({
 
                 {Array.from({ length: judgeCount }, (_, index) => {
                   const judgeChairNumber = index + 1;
-                  const key = fieldKey(
-                    entry.eventEntryId,
-                    judgeChairNumber,
-                  );
+                  const key = fieldKey(entry.eventEntryId, judgeChairNumber);
 
                   return (
                     <td key={judgeChairNumber}>
@@ -176,9 +171,7 @@ export function ScoreEntryGrid({
 
                       {saving[key] && <div>Saving…</div>}
 
-                      {errors[key] && (
-                        <div role="alert">{errors[key]}</div>
-                      )}
+                      {errors[key] && <div role="alert">{errors[key]}</div>}
                     </td>
                   );
                 })}

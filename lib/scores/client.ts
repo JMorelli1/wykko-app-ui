@@ -13,10 +13,7 @@ const scoreListSchema = z.array(scoreSchema);
 
 export type SavedScore = z.infer<typeof scoreSchema>;
 
-export function createScoreClient(
-  tournamentId: number,
-  eventId: number,
-) {
+export function createScoreClient(tournamentId: number, eventId: number) {
   const api = createApiClient();
 
   const base =
@@ -31,11 +28,7 @@ export function createScoreClient(
         ),
       ),
 
-    save: (
-      entryId: number,
-      judgeChairNumber: number,
-      score: number,
-    ) =>
+    save: (entryId: number, judgeChairNumber: number, score: number) =>
       api.request(
         base,
         scoreSchema.refine(
