@@ -9,7 +9,7 @@ const csrfTokenSchema = z.object({
 type ApiPath = `/api/${string}`;
 type RequestOptions =
   | { method?: "GET" }
-  | { method: "POST" | "PATCH"; json: object }
+  | { method: "POST" | "PATCH" | "PUT"; json: object }
   | { method: "POST"; form: URLSearchParams }
   | { method: "POST" | "DELETE" };
 
