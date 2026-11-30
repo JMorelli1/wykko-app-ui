@@ -101,16 +101,20 @@ test.each([
   mocks.session.status = status;
   render(<Menu />);
   expect(screen.getByRole("img", { name: "RingReady" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Open menu" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   expect(
     screen.queryByText("Tournament administration"),
   ).not.toBeInTheDocument();
 });
 
-test("signs out and prevents another click while busy", () => {
+test("opens the menu to sign out and prevents another click while busy", () => {
   const view = render(<Menu />);
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  const signOut = screen.getByRole("button", { name: "Sign out" });
+  expect(signOut).toBeEnabled();
+  fireEvent.click(signOut);
   expect(mocks.session.logout).toHaveBeenCalledTimes(1);
   mocks.session.busy = true;
   view.rerender(<Menu />);

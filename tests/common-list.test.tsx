@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
 import { expect, test, vi } from "vitest";
@@ -98,4 +98,22 @@ test("activates the matching row action without submitting a surrounding form", 
   expect(removeFirst).not.toHaveBeenCalled();
   expect(editSecond).not.toHaveBeenCalled();
   expect(submit).not.toHaveBeenCalled();
+});
+
+test("uses a custom accessible remove label and can disable the remove button", () => {
+  const onRemove = vi.fn();
+  render(
+    <CommonList aria-label="People">
+      <CommonListItem
+        title="Ava Jones"
+        removeLabel="Remove"
+        removeDisabled
+        onRemove={onRemove}
+      />
+    </CommonList>,
+  );
+  const button = screen.getByRole("button", { name: "Remove Ava Jones" });
+  expect(button).toBeDisabled();
+  fireEvent.click(button);
+  expect(onRemove).not.toHaveBeenCalled();
 });

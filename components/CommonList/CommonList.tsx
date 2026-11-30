@@ -18,6 +18,8 @@ export function CommonListItem({
   title,
   subtitle,
   onRemove,
+  removeLabel = "Delete",
+  removeDisabled,
   onEdit,
   ...props
 }: CommonListItemProps) {
@@ -49,11 +51,12 @@ export function CommonListItem({
             className={styles.button}
             type="button"
             variant="destructive"
+            disabled={removeDisabled}
             aria-labelledby={`${id}-delete ${id}-title`}
             onClick={onRemove}
           >
             <span id={`${id}-delete`} className="sr-only">
-              Delete
+              {removeLabel}
             </span>
             <XIcon aria-hidden="true" />
           </Button>

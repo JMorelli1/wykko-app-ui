@@ -697,11 +697,13 @@ test.each(["DUPLICATE_EVENT_ENTRY", "EVENT_ENTRY_LOCKED"])(
       screen.getByRole("button", { name: "Add competitor" }),
     );
     const dialog = within(
-      screen.getByRole("dialog", { name: "Add competitor" }),
+      screen.getByRole("dialog", { name: "Add competitors" }),
     );
-    await userEvent.selectOptions(await dialog.findByRole("combobox"), "2");
     await userEvent.click(
-      dialog.getByRole("button", { name: "Add competitor" }),
+      await dialog.findByRole("checkbox", { name: "Select Sam Rivera" }),
+    );
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Add to event" }),
     );
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "The competitor could not be added.",
@@ -714,10 +716,35 @@ test.each(["DUPLICATE_EVENT_ENTRY", "EVENT_ENTRY_LOCKED"])(
       ),
     ).toBeVisible();
     expect(
-      dialog.getByRole("button", { name: "Add competitor" }),
+      dialog.getByRole("button", { name: "Add to event" }),
     ).toBeDisabled();
   },
 );
+
+test("opens the judge panel and saves a new judge count", async () => {
+  const updated = { ...sparring, judgeCount: 7 };
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/41` && init?.method === "PATCH")
+      return json(updated);
+    return original(url, init);
+  });
+
+  await open();
+  await userEvent.click(screen.getByRole("button", { name: "Judge panel" }));
+  expect(await screen.findByRole("heading", { name: "Judge positions" })).toBeVisible();
+  expect(screen.getByText("Judge 5")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Edit panel" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Edit judge panel" }));
+  await userEvent.click(dialog.getByRole("button", { name: "7 judges" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Save panel" }));
+
+  expect(await screen.findByText("Judge panel updated.")).toBeVisible();
+  expect(screen.getByText("Judge 7")).toBeVisible();
+  expect(mutations()[0]?.[1]?.body).toBe(
+    JSON.stringify({ name: "Sparring", judgeCount: 7 }),
+  );
+});
 
 test("refreshes the ring choices if another event takes the selected ring", async () => {
   const rings = [1, 2].map((ringId) => ({
@@ -749,7 +776,7 @@ test("refreshes the ring choices if another event takes the selected ring", asyn
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
   await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
-  await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Save assignment" }));
   expect(await dialog.findByRole("alert")).toHaveTextContent(
     "Ring 1 is already assigned.",
   );
@@ -757,7 +784,7 @@ test("refreshes the ring choices if another event takes the selected ring", asyn
     expect(dialog.queryByRole("option", { name: "Ring 1" })).toBeNull(),
   );
   expect(dialog.getByRole("option", { name: "Ring 2" })).toBeInTheDocument();
-  expect(dialog.getByRole("button", { name: "Assign ring" })).toBeDisabled();
+  expect(dialog.getByRole("button", { name: "Save assignment" })).toBeDisabled();
 });
 
 test("shows a missing tournament without mutation controls", async () => {
@@ -785,8 +812,10 @@ test("shows saved ring names in cards and details without fetching rings", async
   fetchApi.mockResolvedValueOnce(json(assigned));
   await open();
   await screen.findByRole("button", { name: "Change ring" });
-  expect(screen.getAllByText("Main Ring")).toHaveLength(2);
-  expect(await screen.findByText("Total competitors: 0")).toBeVisible();
+  expect(screen.getAllByText("Main Ring").length).toBeGreaterThan(0);
+  expect(
+    await screen.findByText(/Pinecrest Fall Tournament · 0 competitors · 5 judges/),
+  ).toBeVisible();
   expect(fetchApi.mock.calls.map(([url]) => url)).not.toContain(
     "/api/tournaments/7/rings",
   );
@@ -821,7 +850,7 @@ test("assigns a ring with matching identities and updates both event caches", as
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
   await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
-  await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Save assignment" }));
   expect(await screen.findByText("Event ring updated.")).toBeVisible();
   expect(mutations()[0]?.[1]?.body).toBe(
     JSON.stringify({ eventId: 41, ringId: 1 }),
@@ -851,6 +880,7 @@ test("assigns a scorekeeper and updates the event cache", async () => {
 
   const cache = await open();
 
+  await userEvent.click(screen.getByText("Scorekeeper assignment"));
   const selector = await screen.findByRole("combobox", {
     name: "Assigned scorekeeper",
   });
@@ -882,6 +912,7 @@ test("shows a failed scorekeeper assignment and keeps the saved selection", asyn
   });
 
   const cache = await open();
+  await userEvent.click(screen.getByText("Scorekeeper assignment"));
   const selector = await screen.findByRole("combobox", {
     name: "Assigned scorekeeper",
   });

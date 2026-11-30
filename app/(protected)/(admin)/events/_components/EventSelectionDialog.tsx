@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   ConfiguredDialog,
   type DialogControls,
@@ -16,6 +17,8 @@ type Option = { id: number; label: string };
 export function EventSelectionDialog({
   title,
   eventName,
+  description,
+  summary,
   label,
   options,
   empty,
@@ -23,11 +26,15 @@ export function EventSelectionDialog({
   loadError,
   onRetry,
   onSave,
+  saveLabel,
+  note,
   onClose,
   finalFocus,
 }: DialogControls & {
   title: string;
   eventName: string;
+  description?: string;
+  summary?: ReactNode;
   label: string;
   options: Option[];
   empty: string;
@@ -35,6 +42,8 @@ export function EventSelectionDialog({
   loadError: Error | null;
   onRetry: () => void;
   onSave: (id: number) => Promise<void>;
+  saveLabel?: string;
+  note?: ReactNode;
 }) {
   const available = !loading && !loadError && options.length > 0;
   const form = useForm({
@@ -60,7 +69,8 @@ export function EventSelectionDialog({
     <ConfiguredDialog
       config={{
         title,
-        description: eventName,
+        description: description ?? eventName,
+        summary,
         body: (
           <>
             {loading && <StatusMessage>Loading options…</StatusMessage>}
@@ -69,7 +79,7 @@ export function EventSelectionDialog({
                 title={`Unable to load ${label.toLowerCase()} options.`}
                 message={
                   <>
-                    {loadError.message}{" "}
+                    {loadError.message} {" "}
                     <Button variant="link" onClick={onRetry}>
                       Try again
                     </Button>
@@ -113,13 +123,14 @@ export function EventSelectionDialog({
                 </FormGroup>
               </FormLayout>
             )}
+            {note && <div className={styles.dialogNote}>{note}</div>}
           </>
         ),
         feedback: form.error && <Alert {...form.error} />,
         actions: [
           {
             id: "save",
-            label: title,
+            label: saveLabel ?? title,
             kind: "submit",
             formId: form.id,
             variant: "default",

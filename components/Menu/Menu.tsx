@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Menu as MenuIcon, X as CloseIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
@@ -90,6 +91,7 @@ function TournamentNavigation() {
 
 export default function Menu() {
   const { account, status, busy, logout } = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
   const admin = status === "ready" && account.accountRole === "admin";
   return (
     <div className={styles.menu}>
@@ -98,14 +100,33 @@ export default function Menu() {
           <Image
             src="/images/auth/ring-ready.svg"
             alt="RingReady"
-            width={125}
-            height={55}
+            width={140}
+            height={60}
             priority
           />
         </div>
-        <Button disabled={busy} onClick={() => void logout()}>
-          {busy ? "Signing out…" : "Sign out"}
-        </Button>
+        <div className={styles.menuActions}>
+          {menuOpen && (
+            <Button
+              className={styles.signOutButton}
+              variant="outline"
+              disabled={busy}
+              onClick={() => void logout()}
+            >
+              {busy ? "Signing out…" : "Sign out"}
+            </Button>
+          )}
+          <Button
+            className={styles.menuToggle}
+            variant="ghost"
+            size="icon"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <CloseIcon size={22} /> : <MenuIcon size={22} />}
+          </Button>
+        </div>
       </div>
       {admin && (
         <Suspense fallback={null}>

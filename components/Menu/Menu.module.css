@@ -7,35 +7,41 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 8px 24px 5px;
-}
-
-.topRow > button {
-  flex-shrink: 0;
+  padding: 8px 20px 5px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 24px;
   min-width: 0;
 }
 
 .brand img {
   display: block;
+  width: 140px;
+  height: 60px;
   object-fit: contain;
   background: var(--wykko-logo-background);
   border-radius: 4px;
-  padding: 4px;
+  padding: 2px;
   flex-shrink: 0;
 }
 
-.brand small {
-  color: var(--wykko-nav-foreground);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+.menuActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menuToggle {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  color: var(--wykko-text-primary);
+}
+
+.signOutButton {
+  min-height: 36px;
 }
 
 .tabs {
@@ -43,22 +49,27 @@
   overflow-x: auto;
   white-space: nowrap;
   padding: 0;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tabs a {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
   color: var(--wykko-nav-foreground);
-  padding: 8px 30px;
-  border-bottom: 3px solid transparent;
+  padding: 8px 18px;
+  border-bottom: 2px solid transparent;
   border-radius: 5px 5px 0 0;
 }
 
 .tabs a[aria-current="page"] {
   border-color: var(--wykko-nav-indicator) !important;
   color: var(--wykko-nav-active-foreground) !important;
-  background: var(--wykko-nav-active) !important;
+  background: var(--wykko-nav-active-background) !important;
 }
 
 .tabs a:focus-visible {
@@ -74,17 +85,11 @@
 
 @media (max-width: 768px) {
   .topRow {
-    padding-right: 16px;
-    padding-left: 16px;
+    padding-right: 14px;
+    padding-left: 14px;
   }
 
-  .tabs {
-    padding: 0px;
-  }
-}
-
-@media (max-width: 610px) {
-  .brand small {
-    display: none;
+  .tabs a {
+    padding-inline: 16px;
   }
 }

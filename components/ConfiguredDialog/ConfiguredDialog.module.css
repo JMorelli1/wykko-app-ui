@@ -9,24 +9,22 @@
 .summary {
   display: grid;
   gap: 0.25rem;
-  padding: 0.875rem 1rem;
-  background: var(--wykko-brand-subtle);
-  color: var(--wykko-brand-subtle-foreground);
+  padding: 0;
+  background: transparent;
+  color: var(--wykko-text-primary);
   border-radius: 0.625rem;
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 0.5rem;
   border-top: 1px solid var(--wykko-border-default);
   padding-block-start: 1rem;
   margin-block-start: 1.25rem;
 }
 
-@media (max-width: 480px) {
-  .actions {
-    flex-direction: column;
-  }
+.actions > button {
+  width: 100%;
+  min-height: 44px;
 }

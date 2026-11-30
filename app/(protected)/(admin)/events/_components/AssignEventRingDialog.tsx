@@ -2,20 +2,34 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { type DialogControls } from "@/components/ConfiguredDialog";
 import { ApiError } from "@/lib/api/errors";
-import { createEventClient, type SavedEvent } from "@/lib/events/client";
+import {
+  createEventClient,
+  type EventEntry,
+  type SavedEvent,
+} from "@/lib/events/client";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { cacheEvent } from "@/lib/events/queries";
 import {
   tournamentEventsOptions,
   tournamentRingsOptions,
 } from "@/lib/tournaments/queries";
+import styles from "../page.module.css";
 import { EventSelectionDialog } from "./EventSelectionDialog";
+
+function entryCode(id: number) {
+  return `EN-${String(id).padStart(3, "0")}`;
+}
 
 export function AssignEventRingDialog({
   event: saved,
+  entry,
   onSuccess,
   ...dialogControls
-}: DialogControls & { event: SavedEvent; onSuccess: () => void }) {
+}: DialogControls & {
+  event: SavedEvent;
+  entry?: EventEntry;
+  onSuccess: () => void;
+}) {
   const { tournamentId, eventId } = saved;
   const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
@@ -34,7 +48,6 @@ export function AssignEventRingDialog({
       ?.filter((row) => row.eventId !== eventId)
       .map(({ ring }) => ring?.ringId),
   );
-  const ringAction = saved.ring ? "Change ring" : "Assign ring";
   useEffect(() => {
     [rings.error, events.error].some(redirectIfSignedOut);
   }, [rings.error, events.error]);
@@ -57,12 +70,27 @@ export function AssignEventRingDialog({
     onSuccess();
   }
 
+  const competitorName = entry
+    ? `${entry.firstName} ${entry.lastName}`
+    : undefined;
+
   return (
     <EventSelectionDialog
       {...dialogControls}
-      title={ringAction}
+      title="Assign ring"
       eventName={saved.name}
-      label="Ring"
+      description="Choose a ring for this event."
+      summary={
+        <div className={styles.dialogEventCard}>
+          <strong>{competitorName ?? saved.name}</strong>
+          <span>
+            {entry
+              ? `${saved.name} · ${entryCode(entry.eventEntryId)}`
+              : "Tournament event"}
+          </span>
+        </div>
+      }
+      label="Tournament ring"
       options={(rings.data ?? [])
         .filter(
           ({ ringId }) =>
@@ -79,6 +107,13 @@ export function AssignEventRingDialog({
       loadError={rings.error ?? events.error}
       onRetry={() => void refreshRingChoices()}
       onSave={assignRing}
+      saveLabel="Save assignment"
+      note={
+        <>
+          Ring assignments are currently stored at the event level. Changing
+          this ring affects every competitor in {saved.name}.
+        </>
+      }
     />
   );
 }

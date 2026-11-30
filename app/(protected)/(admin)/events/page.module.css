@@ -5,6 +5,439 @@
   overflow-wrap: anywhere;
 }
 
+.details {
+  width: 100%;
+  max-width: 58rem;
+  align-self: center;
+}
+
+.back {
+  min-width: 60px;
+  min-height: 44px;
+  padding-inline: 12px;
+  background: var(--wykko-surface-card);
+  box-shadow: var(--wykko-shadow-control);
+}
+
+.eventAction[data-variant="outline"] {
+  width: 100%;
+  min-height: 44px;
+  color: var(--wykko-text-link);
+  border-color: var(--wykko-text-link);
+  background: var(--wykko-surface-card);
+}
+
+.eventTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  border-bottom: 1px solid var(--wykko-border-default);
+  margin-block: 2px 18px;
+}
+
+.eventTab {
+  min-height: 44px;
+  padding: 10px 6px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--wykko-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eventTab[aria-current="page"] {
+  border-bottom-color: var(--wykko-nav-indicator);
+  color: var(--wykko-text-link);
+}
+
+.eventTab:focus-visible {
+  outline: 2px solid var(--wykko-control-focus-ring);
+  outline-offset: -2px;
+}
+
+.competitors {
+  display: grid;
+  gap: 16px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--wykko-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.addCompetitorButton {
+  width: 100%;
+  min-height: 44px;
+}
+
+.entryCards {
+  display: grid;
+  gap: 16px;
+}
+
+.entryCard {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: 16px;
+  background: var(--wykko-surface-card);
+}
+
+.entryCardHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.entryCardHeading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.entryCardHeading span {
+  color: var(--wykko-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.entryMeta {
+  display: grid;
+  gap: 3px;
+  margin-block: 8px 12px;
+  color: var(--wykko-text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.entryActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.entryAction,
+.removeAction {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+}
+
+.entryAction[data-variant="outline"] {
+  color: var(--wykko-text-link);
+  border-color: var(--wykko-text-link);
+}
+
+.removeAction[data-variant="destructive"] {
+  background: var(--wykko-surface-card);
+  border-color: var(--wykko-action-danger-background);
+  color: var(--wykko-action-danger-background);
+}
+
+.ringScopeNote {
+  margin: 0;
+  color: var(--wykko-text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.notice {
+  margin-block-end: 14px;
+}
+
+.scorekeeperDetails {
+  border-top: 1px solid var(--wykko-border-default);
+  padding-block-start: 12px;
+  color: var(--wykko-text-primary);
+  font-size: 13px;
+}
+
+.scorekeeperDetails summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.scorekeeperDetails label {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--wykko-control-focus-ring);
+  outline-offset: 2px;
+}
+
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--wykko-control-border);
+  border-radius: 5px;
+  background: var(--wykko-control-background);
+  color: var(--wykko-text-primary);
+}
+
+.dialogEventCard {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding: 19px 16px;
+  border-radius: 16px;
+  background: var(--wykko-brand-subtle);
+  color: var(--wykko-brand-subtle-foreground);
+  text-align: center;
+}
+
+.dialogEventCard strong {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.dialogEventCard span {
+  color: var(--wykko-text-link);
+  font-size: 13px;
+}
+
+.scoreNotice {
+  display: grid;
+  gap: 8px;
+  padding: 18px 14px;
+  border: 1px solid var(--wykko-status-success-border);
+  border-radius: 16px;
+  background: var(--wykko-status-success-background);
+  color: var(--wykko-status-success-foreground);
+  text-align: center;
+}
+
+.scoreNotice strong {
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.scoreNotice p,
+.removeExplanation {
+  margin: 0;
+  color: var(--wykko-text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.dialogNote {
+  padding-top: 2px;
+  color: var(--wykko-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.competitorChoices {
+  display: grid;
+  gap: 9px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.competitorChoice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 70px;
+  padding: 12px 14px;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: 11px;
+  background: var(--wykko-surface-canvas);
+  cursor: pointer;
+}
+
+.competitorChoice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--wykko-action-primary-background);
+  flex: 0 0 auto;
+}
+
+.competitorChoiceText {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.competitorChoiceText strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.competitorChoiceText small {
+  color: var(--wykko-text-muted);
+  font-size: 11px;
+}
+
+.registerPrompt {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--wykko-border-default);
+  color: var(--wykko-text-link);
+  font-size: 12px;
+}
+
+.registerPrompt a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.registerPrompt a:hover {
+  text-decoration: underline;
+}
+
+.inlineRetry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wykko-text-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.judgePanel {
+  overflow: hidden;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: 17px;
+  background: var(--wykko-surface-card);
+}
+
+.judgePanelTop {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: linear-gradient(
+    115deg,
+    var(--wykko-surface-card),
+    var(--wykko-brand-subtle)
+  );
+}
+
+.judgePanelMetric {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.judgePanelMetric > strong {
+  color: var(--wykko-text-link);
+  font-size: 32px;
+  font-weight: 650;
+}
+
+.judgePanelMetric h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.judgePanelMetric p {
+  margin: 2px 0 0;
+  color: var(--wykko-text-muted);
+  font-size: 11px;
+}
+
+.judgeEditButton[data-variant="outline"] {
+  width: 100%;
+  color: var(--wykko-text-link);
+  border-color: var(--wykko-text-link);
+  background: var(--wykko-surface-card);
+}
+
+.judgeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 18px;
+}
+
+.judgeTile {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-height: 116px;
+  padding: 14px;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: 11px;
+  background: var(--wykko-surface-card);
+}
+
+.judgeTileNumber {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  background: var(--wykko-surface-subtle);
+  color: var(--wykko-text-link);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.judgeTile strong {
+  font-size: 12px;
+}
+
+.judgeTile small {
+  color: var(--wykko-text-muted);
+  font-size: 11px;
+}
+
+.judgePanelHint {
+  margin: 16px 0 0;
+  color: var(--wykko-text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.judgeCountChoices {
+  display: grid;
+  gap: 8px;
+}
+
+.judgeCountChoice {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--wykko-text-link);
+  border-radius: 4px;
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-link);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.judgeCountChoice[data-selected="true"] {
+  border-color: var(--wykko-action-primary-background);
+  background: var(--wykko-action-primary-background);
+  color: var(--wykko-action-primary-foreground);
+}
+
+.judgeCountChoice:focus-visible {
+  outline: 3px solid var(--wykko-control-focus-ring);
+  outline-offset: 2px;
+}
+
+.judgeCountChoice:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Existing event form controls still use these classes. */
 .splitButtons {
   width: 100%;
   display: grid;
@@ -16,93 +449,33 @@
   width: 100% !important;
 }
 
-.back {
-  padding-inline: 12px;
+@media (min-width: 700px) {
+  .entryCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.primaryOutline[data-variant="outline"]:not(:disabled) {
-  color: var(--wykko-text-link);
-  border-color: var(--wykko-text-link);
+@media (max-width: 480px) {
+  .judgeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.summary {
+.eventRingSummary {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  margin-block-end: 23px;
-}
-
-.summary div {
-  position: relative;
-  min-height: 100px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+  padding: 14px;
   border: 1px solid var(--wykko-border-default);
+  border-radius: 12px;
   background: var(--wykko-surface-card);
-  border-radius: var(--radius);
-}
-
-.summary dt,
-.summary dd {
-  width: fit-content;
-}
-
-.summary dt {
-  color: var(--wykko-text-secondary);
-}
-
-.summary dd {
-  font-weight: 600;
-}
-
-.ringControl {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  height: 20px;
-}
-
-.competitorHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  justify-content: space-between;
-}
-
-.competitors {
-  display: grid;
-  gap: 16px;
-}
-
-.select:focus-visible {
-  outline: 2px solid var(--wykko-control-focus-ring);
-  outline-offset: 2px;
-}
-
-.hint {
   color: var(--wykko-text-muted);
+  font-size: 13px;
 }
 
-.roster li {
-  max-height: none;
-}
-
-.select {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px;
-  border: 1px solid var(--wykko-control-border);
-  border-radius: 4px;
-  background: var(--wykko-control-background);
-  color: var(--wykko-text-primary);
-}
-
-@media (max-width: 610px) {
-  .summary {
-    flex-direction: column;
-  }
+.eventRingSummary button[data-variant="outline"] {
+  color: var(--wykko-text-link);
+  border-color: var(--wykko-text-link);
 }
