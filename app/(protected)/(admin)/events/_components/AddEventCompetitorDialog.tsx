@@ -135,9 +135,7 @@ export function AddEventCompetitorDialog({
           ),
         );
         if (added.length > 0) {
-          setSelected((current) =>
-            current.filter((id) => !added.includes(id)),
-          );
+          setSelected((current) => current.filter((id) => !added.includes(id)));
           void queryClient.invalidateQueries({
             queryKey: entriesOptions.queryKey,
             exact: true,
@@ -168,13 +166,15 @@ export function AddEventCompetitorDialog({
         ),
         body: (
           <>
-            {roster.isPending && <StatusMessage>Loading competitors…</StatusMessage>}
+            {roster.isPending && (
+              <StatusMessage>Loading competitors…</StatusMessage>
+            )}
             {roster.isError && (
               <Alert
                 title="Unable to load registered competitors."
                 message={
                   <>
-                    {roster.error.message} {" "}
+                    {roster.error.message}{" "}
                     <button
                       type="button"
                       className={styles.inlineRetry}
@@ -200,7 +200,9 @@ export function AddEventCompetitorDialog({
                       type="checkbox"
                       aria-label={`Select ${registration.firstName} ${registration.lastName}`}
                       checked={selected.includes(registration.registrationId)}
-                      disabled={saving || savedIds.includes(registration.registrationId)}
+                      disabled={
+                        saving || savedIds.includes(registration.registrationId)
+                      }
                       onChange={(change) =>
                         toggle(
                           registration.registrationId,
@@ -213,7 +215,8 @@ export function AddEventCompetitorDialog({
                         {registration.firstName} {registration.lastName}
                       </strong>
                       <small>
-                        Registered · {registrationCode(registration.registrationId)}
+                        Registered ·{" "}
+                        {registrationCode(registration.registrationId)}
                       </small>
                     </span>
                   </label>
@@ -222,13 +225,18 @@ export function AddEventCompetitorDialog({
             )}
             <p className={styles.registerPrompt}>
               Not registered yet?{" "}
-              <Link href={`/competitors?tournamentId=${tournamentId}`} onClick={onClose}>
+              <Link
+                href={`/competitors?tournamentId=${tournamentId}`}
+                onClick={onClose}
+              >
                 Register competitor
               </Link>
             </p>
           </>
         ),
-        feedback: error && <Alert title={error.title} message={error.message} />,
+        feedback: error && (
+          <Alert title={error.title} message={error.message} />
+        ),
         actions: [
           {
             id: "add",

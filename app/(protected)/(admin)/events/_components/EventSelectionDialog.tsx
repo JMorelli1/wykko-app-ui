@@ -79,7 +79,7 @@ export function EventSelectionDialog({
                 title={`Unable to load ${label.toLowerCase()} options.`}
                 message={
                   <>
-                    {loadError.message} {" "}
+                    {loadError.message}{" "}
                     <Button variant="link" onClick={onRetry}>
                       Try again
                     </Button>

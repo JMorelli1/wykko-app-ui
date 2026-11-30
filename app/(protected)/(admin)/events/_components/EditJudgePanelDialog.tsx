@@ -51,16 +51,21 @@ export function EditJudgePanelDialog({
     <ConfiguredDialog
       config={{
         title: "Edit judge panel",
-        description:
-          "Each position identifies a judge by their chair order.",
+        description: "Each position identifies a judge by their chair order.",
         summary: (
           <div className={styles.dialogEventCard}>
             <strong>{event.name}</strong>
-            <span>{eventCode(event.eventId)} · Positions belong to this event</span>
+            <span>
+              {eventCode(event.eventId)} · Positions belong to this event
+            </span>
           </div>
         ),
         body: (
-          <div className={styles.judgeCountChoices} role="group" aria-label="Judge count">
+          <div
+            className={styles.judgeCountChoices}
+            role="group"
+            aria-label="Judge count"
+          >
             {counts.map((count) => (
               <button
                 key={count}
@@ -76,7 +81,9 @@ export function EditJudgePanelDialog({
             ))}
           </div>
         ),
-        feedback: error && <Alert title={error.title} message={error.message} />,
+        feedback: error && (
+          <Alert title={error.title} message={error.message} />
+        ),
         actions: [
           {
             id: "save",

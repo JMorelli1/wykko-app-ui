@@ -102,7 +102,9 @@ test.each([
   render(<Menu />);
   expect(screen.getByRole("img", { name: "RingReady" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Open menu" })).toBeEnabled();
-  expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Sign out" }),
+  ).not.toBeInTheDocument();
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   expect(
     screen.queryByText("Tournament administration"),

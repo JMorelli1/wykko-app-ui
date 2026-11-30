@@ -212,7 +212,7 @@ export function EventDetails({
                 "Return to Events and choose an available event."
               ) : (
                 <>
-                  {event.error.message} {" "}
+                  {event.error.message}{" "}
                   <Button variant="link" onClick={() => void event.refetch()}>
                     Try again
                   </Button>
@@ -365,7 +365,9 @@ export function EventDetails({
                   aria-label={`${entry.firstName} ${entry.lastName}`}
                 >
                   <div className={styles.entryCardHeading}>
-                    <h2>{entry.firstName} {entry.lastName}</h2>
+                    <h2>
+                      {entry.firstName} {entry.lastName}
+                    </h2>
                     <span>{entryCode(entry.eventEntryId)}</span>
                   </div>
                   <div className={styles.entryMeta}>
@@ -387,7 +389,9 @@ export function EventDetails({
                       variant="destructive"
                       disabled={saved.status === "FINISHED"}
                       aria-label={`Remove ${entry.firstName} ${entry.lastName}`}
-                      onClick={(click) => openRemove(entry, click.currentTarget)}
+                      onClick={(click) =>
+                        openRemove(entry, click.currentTarget)
+                      }
                     >
                       Remove
                     </Button>
@@ -397,8 +401,8 @@ export function EventDetails({
             </div>
           )}
           <p className={styles.ringScopeNote}>
-            Note: the current API assigns one ring to the whole event. A separate
-            ring for each competitor needs a per-entry API update.
+            Note: the current API assigns one ring to the whole event. A
+            separate ring for each competitor needs a per-entry API update.
           </p>
           <details className={styles.scorekeeperDetails}>
             <summary>Scorekeeper assignment</summary>
@@ -487,7 +491,9 @@ export function EventDetails({
           {...dialogControls}
           event={saved}
           entry={ringTarget}
-          onSuccess={() => finish("Event ring updated.", "Ring assignment saved")}
+          onSuccess={() =>
+            finish("Event ring updated.", "Ring assignment saved")
+          }
         />
       )}
     </section>

@@ -18,7 +18,10 @@ export function JudgePanel({
 
   return (
     <>
-      <section className={styles.judgePanel} aria-labelledby="judge-panel-heading">
+      <section
+        className={styles.judgePanel}
+        aria-labelledby="judge-panel-heading"
+      >
         <div className={styles.judgePanelTop}>
           <div className={styles.judgePanelMetric}>
             <strong>{event.judgeCount}</strong>
@@ -37,15 +40,16 @@ export function JudgePanel({
           </Button>
         </div>
         <div className={styles.judgeGrid}>
-          {Array.from({ length: event.judgeCount }, (_, index) => index + 1).map(
-            (position) => (
-              <article className={styles.judgeTile} key={position}>
-                <span className={styles.judgeTileNumber}>{position}</span>
-                <strong>Judge {position}</strong>
-                <small>{event.name}</small>
-              </article>
-            ),
-          )}
+          {Array.from(
+            { length: event.judgeCount },
+            (_, index) => index + 1,
+          ).map((position) => (
+            <article className={styles.judgeTile} key={position}>
+              <span className={styles.judgeTileNumber}>{position}</span>
+              <strong>Judge {position}</strong>
+              <small>{event.name}</small>
+            </article>
+          ))}
         </div>
       </section>
       <p className={styles.judgePanelHint}>

@@ -121,7 +121,9 @@ test("confirming removal calls the API, refreshes the list and explains recalcul
     expect(screen.queryByText("Ava Jones")).not.toBeInTheDocument(),
   );
   expect(screen.getByText("Noah Smith")).toBeInTheDocument();
-  expect(screen.getByText(/Pinecrest Fall Tournament · 1 competitor · 3 judges/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Pinecrest Fall Tournament · 1 competitor · 3 judges/),
+  ).toBeInTheDocument();
   expect(
     screen.getByText(
       /Ava Jones left Sparring\. Their tournament registration remains, and event results need to be recalculated\./,
@@ -169,7 +171,9 @@ test("a failed removal shows the API error, keeps the row and allows retrying", 
   ).toBeVisible();
   expect(within(dialog).getByText("Could not delete the entry.")).toBeVisible();
   expect(screen.getAllByText("Ava Jones").length).toBeGreaterThan(0);
-  expect(screen.getByText(/Pinecrest Fall Tournament · 2 competitors · 3 judges/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Pinecrest Fall Tournament · 2 competitors · 3 judges/),
+  ).toBeInTheDocument();
   expect(
     screen.queryByText(/was removed from this event/),
   ).not.toBeInTheDocument();
@@ -198,7 +202,9 @@ test("a connection failure keeps the competitor visible", async () => {
   expect(
     await within(dialog).findByText("Could not remove competitor."),
   ).toBeVisible();
-  expect(screen.getByText(/Pinecrest Fall Tournament · 2 competitors · 3 judges/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Pinecrest Fall Tournament · 2 competitors · 3 judges/),
+  ).toBeInTheDocument();
 });
 
 test("a pending removal cannot be submitted twice", async () => {
@@ -269,7 +275,9 @@ test("an event posted elsewhere is rejected by the API, refreshed, and the row s
     ).toBeDisabled(),
   );
   expect(screen.getAllByText("Ava Jones").length).toBeGreaterThan(0);
-  expect(screen.getByText(/Pinecrest Fall Tournament · 2 competitors · 3 judges/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Pinecrest Fall Tournament · 2 competitors · 3 judges/),
+  ).toBeInTheDocument();
 });
 
 test("an already-removed entry reports not found and refreshes the list", async () => {
@@ -294,6 +302,8 @@ test("an already-removed entry reports not found and refreshes the list", async 
     await within(dialog).findByText("Competitor not found."),
   ).toBeVisible();
   await waitFor(() =>
-    expect(screen.getByText(/Pinecrest Fall Tournament · 1 competitor · 3 judges/)).toBeInTheDocument(),
+    expect(
+      screen.getByText(/Pinecrest Fall Tournament · 1 competitor · 3 judges/),
+    ).toBeInTheDocument(),
   );
 });

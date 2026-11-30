@@ -70,12 +70,15 @@ export function RemoveEventCompetitorDialog({
               </p>
             </div>
             <p className={styles.removeExplanation}>
-              {competitorName} will leave this event&apos;s competitor list. Their
-              tournament registration and other event associations will remain.
+              {competitorName} will leave this event&apos;s competitor list.
+              Their tournament registration and other event associations will
+              remain.
             </p>
           </>
         ),
-        feedback: error && <Alert title={error.title} message={error.message} />,
+        feedback: error && (
+          <Alert title={error.title} message={error.message} />
+        ),
         actions: [
           {
             id: "remove",
