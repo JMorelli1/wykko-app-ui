@@ -10,22 +10,23 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
 import { ApiError } from "@/lib/api/errors";
-import { createEventClient } from "@/lib/events/client";
+import { createEventClient, type EventEntry } from "@/lib/events/client";
 import {
   cacheEvent,
   eventEntriesOptions,
   eventOptions,
 } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import { useTournament } from "@/lib/tournaments/queries";
+import { tournamentKeys, useTournament } from "@/lib/tournaments/queries";
 import { createUserClient } from "@/lib/users/client";
 import styles from "../page.module.css";
 import { AddEventCompetitorDialog } from "./AddEventCompetitorDialog";
 import { AssignEventRingDialog } from "./AssignEventRingDialog";
+import { RemoveEventCompetitorDialog } from "./RemoveEventCompetitorDialog";
 import { EditEventDialog } from "./EventDialogs";
 import { eventNotice } from "./eventNotice";
 
-type Action = "edit" | "add" | "ring";
+type Action = "edit" | "add" | "ring" | "remove";
 
 export function EventDetails({
   tournamentId,
@@ -47,6 +48,7 @@ export function EventDetails({
 
   const [action, setAction] = useState<Action>();
   const [notice, setNotice] = useState("");
+  const [removing, setRemoving] = useState<EventEntry>();
 
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -109,6 +111,51 @@ export function EventDetails({
     trigger.current = button;
     setNotice("");
     setAction(next);
+  }
+
+  function openRemove(entry: EventEntry, button: HTMLButtonElement) {
+    setRemoving(entry);
+    open("remove", button);
+  }
+
+  async function removeEntry(entry: EventEntry) {
+    try {
+      await client.removeEntry(eventId, entry.eventEntryId);
+    } catch (failure) {
+      // Keep the row visible; resync whatever the server says has changed.
+      if (failure instanceof ApiError) {
+        if (failure.code === "EVENT_POSTED")
+          void queryClient.refetchQueries({
+            queryKey: eventOptions(tournamentId, eventId).queryKey,
+            exact: true,
+          });
+        if (failure.code === "EVENT_ENTRY_NOT_FOUND")
+          void queryClient.refetchQueries({
+            queryKey: entriesOptions.queryKey,
+            exact: true,
+          });
+      }
+      throw failure;
+    }
+    // The entry is gone server-side; drop it locally, then refetch for the authoritative list.
+    await queryClient.cancelQueries({
+      queryKey: entriesOptions.queryKey,
+      exact: true,
+    });
+    queryClient.setQueryData<EventEntry[]>(entriesOptions.queryKey, (current) =>
+      current?.filter(
+        ({ eventEntryId }) => eventEntryId !== entry.eventEntryId,
+      ),
+    );
+    for (const queryKey of [
+      entriesOptions.queryKey,
+      tournamentKeys.events(tournamentId),
+      eventOptions(tournamentId, eventId).queryKey,
+    ])
+      void queryClient.invalidateQueries({ queryKey, exact: true });
+    finish(
+      `${entry.firstName} ${entry.lastName} was removed from this event. Event results need to be recalculated.`,
+    );
   }
 
   function finish(message: string) {
@@ -297,6 +344,12 @@ export function EventDetails({
           </p>
         )}
 
+        {saved.status === "FINISHED" && (
+          <p className={styles.hint}>
+            Results have been posted, so competitors cannot be removed.
+          </p>
+        )}
+
         {entries.isPending && (
           <StatusMessage>Loading competitors…</StatusMessage>
         )}
@@ -330,6 +383,9 @@ export function EventDetails({
                   key={entry.eventEntryId}
                   title={`${entry.firstName} ${entry.lastName}`}
                   subtitle={`Entry #${entry.eventEntryId}`}
+                  removeLabel="Remove"
+                  removeDisabled={saved.status === "FINISHED"}
+                  onRemove={(click) => openRemove(entry, click.currentTarget)}
                 />
               ))}
             </CommonList>
@@ -358,6 +414,15 @@ export function EventDetails({
           event={saved}
           entries={entries.data}
           onSuccess={() => finish("Competitor added.")}
+        />
+      )}
+
+      {action === "remove" && removing && (
+        <RemoveEventCompetitorDialog
+          {...dialogControls}
+          competitorName={`${removing.firstName} ${removing.lastName}`}
+          eventName={saved.name}
+          onRemove={() => removeEntry(removing)}
         />
       )}
 

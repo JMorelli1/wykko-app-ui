@@ -4,7 +4,7 @@ import { proxyApi } from "./api-proxy";
 const validId = /^[1-9][0-9]{0,18}$/;
 
 type EventResource =
-  | { eventId: string; entries?: boolean }
+  | { eventId: string; entries?: boolean; entryId?: string }
   | { action: "assignToRing" | "assignScorekeeper" };
 
 export async function proxyEvents(
@@ -14,14 +14,17 @@ export async function proxyEvents(
 ) {
   const eventId =
     resource && "eventId" in resource ? resource.eventId : undefined;
+  const entryId =
+    resource && "entryId" in resource ? resource.entryId : undefined;
   if (
     !validId.test(tournamentId) ||
-    (eventId !== undefined && !validId.test(eventId))
+    (eventId !== undefined && !validId.test(eventId)) ||
+    (entryId !== undefined && !validId.test(entryId))
   ) {
     return Response.json(
       {
         code: "INVALID_ID",
-        message: "The tournament or event identifier is invalid.",
+        message: "The tournament, event or entry identifier is invalid.",
       },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
@@ -31,7 +34,7 @@ export async function proxyEvents(
     suffix =
       "action" in resource
         ? `/${resource.action}`
-        : `/${resource.eventId}${resource.entries ? "/entries" : ""}`;
+        : `/${resource.eventId}${resource.entries ? "/entries" : ""}${entryId ? `/${entryId}` : ""}`;
   }
   const response = await proxyApi(
     request,

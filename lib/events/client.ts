@@ -99,6 +99,11 @@ export function createEventClient(tournamentId: number) {
         },
       ),
 
+    removeEntry: (eventId: number, eventEntryId: number) =>
+      api.empty(`${entries(eventId)}/${eventEntryId}`, {
+        method: "DELETE",
+      }),
+
     assignRing: (eventId: number, ringId: number) =>
       api.request(
         `${base}/assignToRing`,
