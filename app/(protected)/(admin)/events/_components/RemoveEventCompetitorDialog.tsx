@@ -8,12 +8,14 @@ import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { eventNotice } from "./eventNotice";
 
 export function RemoveEventCompetitorDialog({
+  locked,
   competitorName,
   eventName,
   onRemove,
   onClose,
   finalFocus,
 }: DialogControls & {
+  locked: boolean;
   competitorName: string;
   eventName: string;
   onRemove: () => Promise<void>;
@@ -23,7 +25,7 @@ export function RemoveEventCompetitorDialog({
   const inFlight = useRef(false);
 
   async function remove() {
-    if (inFlight.current) return;
+    if (locked || inFlight.current) return;
     inFlight.current = true;
     setRemoving(true);
     setError(undefined);
@@ -67,6 +69,7 @@ export function RemoveEventCompetitorDialog({
             kind: "button",
             label: "Confirm removal",
             variant: "destructive",
+            disabled: locked,
             pending: removing,
             pendingLabel: "Removing…",
             onClick: () => void remove(),

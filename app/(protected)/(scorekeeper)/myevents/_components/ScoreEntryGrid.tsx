@@ -11,6 +11,7 @@ type ScoreEntryGridProps = {
   entries: EventEntry[];
   scores: SavedScore[];
   disabled?: boolean;
+  onSavePendingChange?: (change: 1 | -1) => void;
 };
 
 function fieldKey(entryId: number, judgeChairNumber: number) {
@@ -24,6 +25,7 @@ export function ScoreEntryGrid({
   entries,
   scores,
   disabled = false,
+  onSavePendingChange,
 }: ScoreEntryGridProps) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -51,6 +53,7 @@ export function ScoreEntryGrid({
     rawValue: string,
   ) {
     const key = fieldKey(entryId, judgeChairNumber);
+    if (disabled || saving[key]) return;
 
     if (rawValue.trim() === "") {
       setErrors((current) => {
@@ -87,6 +90,7 @@ export function ScoreEntryGrid({
       [key]: true,
     }));
 
+    onSavePendingChange?.(1);
     try {
       const saved = await createScoreClient(tournamentId, eventId).save(
         entryId,
@@ -105,6 +109,7 @@ export function ScoreEntryGrid({
           error instanceof Error ? error.message : "Unable to save this score.",
       }));
     } finally {
+      onSavePendingChange?.(-1);
       setSaving((current) => ({
         ...current,
         [key]: false,

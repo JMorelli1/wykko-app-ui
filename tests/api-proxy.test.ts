@@ -1,6 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+import { POST as calculateScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/calculate/route";
+import { POST as postScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/post/route";
+import { GET as publishedScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/published/route";
+import { PUT as saveScore } from "@/app/api/tournaments/[id]/events/[eventId]/scores/route";
 import { proxyAuth } from "@/lib/server/api-proxy";
 import { getSessionCookie } from "@/lib/server/api";
 
@@ -198,5 +202,46 @@ test.each([
       code: "API_UNAVAILABLE",
       message: "The sign-in service is temporarily unavailable.",
     });
+  },
+);
+
+test.each([
+  { method: "POST", suffix: "/calculate", route: calculateScores, status: 200 },
+  { method: "POST", suffix: "/post", route: postScores, status: 204 },
+  { method: "GET", suffix: "/published", route: publishedScores, status: 200 },
+  { method: "PUT", suffix: "", route: saveScore, status: 200 },
+])(
+  "relays $method scores$suffix to the event API",
+  async ({ method, suffix, route, status }) => {
+    const body =
+      method === "PUT"
+        ? '{"entryId":1,"judgeChairNumber":1,"score":9}'
+        : undefined;
+    const upstream =
+      status === 204
+        ? new Response(null, { status })
+        : Response.json({ eventId: 41 });
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(upstream);
+    vi.stubGlobal("fetch", fetch);
+
+    const path = `/tournaments/7/events/41/scores${suffix}`;
+    const response = await route(
+      new Request(`http://localhost:3000/api${path}`, {
+        method,
+        headers: { Cookie: "SESSION=test", "X-CSRF-TOKEN": "token" },
+        body,
+      }),
+      { params: Promise.resolve({ id: "7", eventId: "41" }) },
+    );
+
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(fetch).toHaveBeenCalledWith(
+      new URL(path, "http://localhost:8000"),
+      expect.objectContaining({ method }),
+    );
+    const options = fetch.mock.calls[0][1];
+    expect(new Headers(options?.headers).get("X-CSRF-TOKEN")).toBe("token");
+    if (body) expect(options?.body).toBe(body);
   },
 );

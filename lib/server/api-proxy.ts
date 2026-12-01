@@ -18,7 +18,7 @@ export async function proxyApi(
     const upstream = await fetchApi(path, {
       method: request.method,
       headers: request.headers,
-      body: ["POST", "PATCH"].includes(request.method)
+      body: ["POST", "PATCH", "PUT"].includes(request.method)
         ? await request.text()
         : undefined,
     });

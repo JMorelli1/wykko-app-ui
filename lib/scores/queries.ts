@@ -12,3 +12,12 @@ export const scoreOptions = (tournamentId: number, eventId: number) =>
     queryKey: scoreKeys.list(tournamentId, eventId),
     queryFn: () => createScoreClient(tournamentId, eventId).list(),
   });
+
+export const publishedResultsOptions = (
+  tournamentId: number,
+  eventId: number,
+) =>
+  queryOptions({
+    queryKey: [...scoreKeys.list(tournamentId, eventId), "published"] as const,
+    queryFn: () => createScoreClient(tournamentId, eventId).published(),
+  });

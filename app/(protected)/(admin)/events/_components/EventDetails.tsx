@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CommonList, CommonListItem } from "@/components/CommonList";
+import { PublishedResults } from "@/components/EventResults/EventResults";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -213,6 +214,8 @@ export function EventDetails({
     );
   }
 
+  const published = saved.resultState === "PUBLISHED";
+  const entriesLocked = published || saved.status === "FINISHED";
   const ringAction = saved.ring == null ? "Assign ring" : "Change ring";
 
   const dialogControls = {
@@ -232,6 +235,7 @@ export function EventDetails({
           <Button
             className={styles.primaryOutline}
             variant="outline"
+            disabled={published}
             onClick={(click) => open("edit", click.currentTarget)}
           >
             Edit event
@@ -273,6 +277,7 @@ export function EventDetails({
               className={styles.ringControl}
               variant="outline"
               size="sm"
+              disabled={published}
               onClick={(click) => open("ring", click.currentTarget)}
             >
               {ringAction}
@@ -298,7 +303,7 @@ export function EventDetails({
             ) : (
               <select
                 aria-label="Assigned scorekeeper"
-                disabled={assignment.isPending}
+                disabled={published || assignment.isPending}
                 value={saved.scorekeeperId ?? ""}
                 onChange={(change) => {
                   const value = change.currentTarget.value;
@@ -330,7 +335,10 @@ export function EventDetails({
           <Button
             type="button"
             disabled={
-              saved.status !== "SETUP" || !entries.data || entries.isError
+              published ||
+              saved.status !== "SETUP" ||
+              !entries.data ||
+              entries.isError
             }
             onClick={(click) => open("add", click.currentTarget)}
           >
@@ -344,7 +352,7 @@ export function EventDetails({
           </p>
         )}
 
-        {saved.status === "FINISHED" && (
+        {published && (
           <p className={styles.hint}>
             Results have been posted, so competitors cannot be removed.
           </p>
@@ -384,7 +392,7 @@ export function EventDetails({
                   title={`${entry.firstName} ${entry.lastName}`}
                   subtitle={`Entry #${entry.eventEntryId}`}
                   removeLabel="Remove"
-                  removeDisabled={saved.status === "FINISHED"}
+                  removeDisabled={entriesLocked}
                   onRemove={(click) => openRemove(entry, click.currentTarget)}
                 />
               ))}
@@ -393,7 +401,11 @@ export function EventDetails({
         )}
       </section>
 
-      {action === "edit" && (
+      {published && (
+        <PublishedResults tournamentId={tournamentId} eventId={eventId} />
+      )}
+
+      {!published && action === "edit" && (
         <EditEventDialog
           {...dialogControls}
           event={saved}
@@ -408,7 +420,7 @@ export function EventDetails({
         />
       )}
 
-      {action === "add" && entries.data && (
+      {!published && action === "add" && entries.data && (
         <AddEventCompetitorDialog
           {...dialogControls}
           event={saved}
@@ -420,13 +432,14 @@ export function EventDetails({
       {action === "remove" && removing && (
         <RemoveEventCompetitorDialog
           {...dialogControls}
+          locked={entriesLocked}
           competitorName={`${removing.firstName} ${removing.lastName}`}
           eventName={saved.name}
           onRemove={() => removeEntry(removing)}
         />
       )}
 
-      {action === "ring" && (
+      {!published && action === "ring" && (
         <AssignEventRingDialog
           {...dialogControls}
           event={saved}
