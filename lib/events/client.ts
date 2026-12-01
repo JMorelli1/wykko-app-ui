@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { refine, z } from "zod";
 import { createApiClient } from "@/lib/api/client";
 import { ringSchema } from "../tournaments/types";
 
@@ -11,6 +11,7 @@ const eventSchema = z
     entryCount: z.number().int().nonnegative().optional(),
     ring: ringSchema.nullable(),
     status: z.enum(["SETUP", "IN_PROGRESS", "FINISHED"]),
+    resultState: z.enum(["DRAFT", "PUBLISHED", "STALE"]).nullable().optional(),
     scorekeeperId: z.number().int().nullable(),
   })
   .refine(

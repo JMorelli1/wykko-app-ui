@@ -4,7 +4,7 @@ import { proxyApi } from "./api-proxy";
 const validId = /^[1-9][0-9]{0,18}$/;
 
 type EventResource =
-  | { eventId: string; entries?: boolean; entryId?: string }
+  | { eventId: string; entries?: boolean; entryId?: string; scores?: boolean }
   | { action: "assignToRing" | "assignScorekeeper" };
 
 export async function proxyEvents(
@@ -34,7 +34,9 @@ export async function proxyEvents(
     suffix =
       "action" in resource
         ? `/${resource.action}`
-        : `/${resource.eventId}${resource.entries ? "/entries" : ""}${entryId ? `/${entryId}` : ""}`;
+        : `/${resource.eventId}${
+            resource.entries ? "/entries" : resource.scores ? "/scores" : ""
+          }${entryId ? `/${entryId}` : ""}`;
   }
   const response = await proxyApi(
     request,
