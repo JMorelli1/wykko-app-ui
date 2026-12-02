@@ -42,4 +42,28 @@
 
 .field input {
   font-variant-numeric: tabular-nums;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.card header {
+  border-bottom: 1px solid var(--wykko-border-default);
+  padding-bottom: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.card header small {
+  color: var(--wykko-text-secondary);
+  border-radius: 999px;
+  background: var(--wykko-surface-card);
+  padding: 0.2rem 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 610px) {
+  .card {
+    padding: 1rem 1.25rem;
+  }
 }

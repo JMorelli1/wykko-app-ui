@@ -96,7 +96,7 @@ test("shows the scorekeeper assigned events", async () => {
   expect(
     card.getByRole("button", { name: "Assign ring for Sparring" }),
   ).toBeEnabled();
-  expect(card.queryByRole("link", { name: "Open Sparring" })).toBeNull();
+  expect(card.getByRole("link", { name: "Open Sparring" })).toBeVisible();
 });
 
 test("refreshes available rings after a conflict and opens the event after assignment", async () => {

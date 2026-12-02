@@ -29,7 +29,10 @@ export function AssignAvailableRingDialog({
   return (
     <EventSelectionDialog
       {...controls}
-      title="Assign ring"
+      title={event.ring ? "Move ring" : "Assign ring"}
+      extraFeedback={
+        event.ring ? "Current ring: " + event.ring.name : undefined
+      }
       eventName={event.name}
       label="Ring"
       mode="single"

@@ -1,6 +1,7 @@
 "use client";
 
-import { CommonList, CommonListItem } from "@/components/CommonList";
+import { AssignedWorkspace } from "@/components/Workspace/AssignedWorkspace";
+import { RingsideSetup } from "./RingsideSetup";
 import {
   PublishedResults,
   StandingsTable,
@@ -28,29 +29,21 @@ import { useEffect, useRef, useState } from "react";
 import { ScoreEntryGrid } from "./ScoreEntryGrid";
 import styles from "./AssignedEventDetails.module.css";
 
-export function AssignedEventDetails({
-  tournamentId,
-  routeId,
-}: {
-  tournamentId: number;
-  routeId: string;
-}) {
+type EventProps = { tournamentId: number; routeId: string; closed?: boolean };
+export function AssignedEventWorkspace(props: EventProps) {
   return (
-    <AssignedEvent
-      key={`${tournamentId}/${routeId}`}
-      tournamentId={tournamentId}
-      routeId={routeId}
-    />
+    <AssignedWorkspace id={props.tournamentId}>
+      {(closed) => <AssignedEventDetails {...props} closed={closed} />}
+    </AssignedWorkspace>
   );
 }
-
-function AssignedEvent({
-  tournamentId,
-  routeId,
-}: {
-  tournamentId: number;
-  routeId: string;
-}) {
+export function AssignedEventDetails(props: EventProps) {
+  return (
+    <AssignedEvent key={props.tournamentId + "/" + props.routeId} {...props} />
+  );
+}
+function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
+  const [complete, setComplete] = useState(false);
   const parsedId = Number(routeId);
   const valid = /^[1-9]\d*$/.test(routeId) && Number.isSafeInteger(parsedId);
 
@@ -231,6 +224,22 @@ function AssignedEvent({
         </div>
       </dl>
 
+      {!closed && phase === "entry" && entries.data && (
+        <fieldset
+          className={styles.controls}
+          disabled={saving || calculation.isPending}
+        >
+          <RingsideSetup event={saved} entries={entries.data} />
+        </fieldset>
+      )}
+      {entries.isError && (
+        <Alert
+          title="Unable to load roster."
+          action={
+            <Button onClick={() => void entries.refetch()}>Retry roster</Button>
+          }
+        />
+      )}
       {published && (
         <div
           className={styles.panel}
@@ -243,7 +252,7 @@ function AssignedEvent({
         </div>
       )}
 
-      {!published && calculation.data && (
+      {!closed && !published && calculation.data && (
         <section aria-label="Results review" className={styles.panel}>
           <h2 ref={reviewHeading} tabIndex={-1}>
             Review results
@@ -266,7 +275,7 @@ function AssignedEvent({
         </section>
       )}
 
-      {confirming && !published && (
+      {confirming && !closed && !published && (
         <Dialog
           title="Post scores?"
           description="Posting these results locks scores, entries, and scoring setup for this event."
@@ -313,7 +322,7 @@ function AssignedEvent({
           {published ? "Judge scores" : "Score entry"}
         </h2>
 
-        {phase === "entry" && saved.ring && (
+        {!closed && phase === "entry" && saved.ring && (
           <p className={styles.hint} id="assigned-event-score-hint">
             Enter scores from 0 to 10 with up to 3 decimal places. Scores save
             when you leave a field.
@@ -345,6 +354,7 @@ function AssignedEvent({
             entries={entries.data}
             scores={scores.data}
             disabled={
+              closed ||
               !saved.ring ||
               published ||
               calculation.isPending ||
@@ -355,6 +365,23 @@ function AssignedEvent({
                 ? "assigned-event-score-hint"
                 : undefined
             }
+            onCompleteChange={setComplete}
+            onSaved={(score) => {
+              const key = scoreOptions(tournamentId, eventId).queryKey;
+              queryClient.setQueryData<typeof scores.data>(key, (previous) => [
+                ...(previous ?? []).filter(
+                  (s) =>
+                    s.eventEntryId !== score.eventEntryId ||
+                    s.judgeChairNumber !== score.judgeChairNumber,
+                ),
+                score,
+              ]);
+              if (saved.status === "SETUP")
+                void cacheEvent(queryClient, {
+                  ...saved,
+                  status: "IN_PROGRESS",
+                });
+            }}
             onSavePendingChange={(change) => {
               pendingSaves.current += change;
               setSaving(pendingSaves.current > 0);
@@ -370,7 +397,7 @@ function AssignedEvent({
           />
         )}
 
-        {!published && !calculation.data && (
+        {!closed && !published && !calculation.data && (
           <>
             {saving && (
               <Alert
@@ -394,6 +421,7 @@ function AssignedEvent({
             <div className={styles.actions}>
               <Button
                 disabled={
+                  !complete ||
                   !saved.ring ||
                   !entries.data?.length ||
                   !scores.data ||

@@ -1,7 +1,7 @@
 import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AssignedEventDetails } from "../_components/AssignedEventDetails";
+import { AssignedEventWorkspace } from "../_components/AssignedEventDetails";
 
 export const metadata = { title: "Event | RingReady" };
 
@@ -53,6 +53,9 @@ async function AssignedEventContent({
   }
 
   return (
-    <AssignedEventDetails tournamentId={parsedTournamentId} routeId={eventId} />
+    <AssignedEventWorkspace
+      tournamentId={parsedTournamentId}
+      routeId={eventId}
+    />
   );
 }

@@ -88,3 +88,135 @@
     display: none;
   }
 }
+
+.tournament {
+  flex: 1;
+  min-width: 0;
+  color: var(--wykko-text-primary);
+  overflow-wrap: anywhere;
+}
+.tournament small,
+.person small {
+  display: block;
+  color: var(--wykko-text-secondary);
+  font-size: 0.875rem;
+}
+.account {
+  position: relative;
+  margin-inline-start: auto;
+  min-width: 0;
+  max-width: 24rem;
+}
+.accountTrigger,
+.logout {
+  border: 0;
+  background: transparent;
+  color: var(--wykko-text-primary);
+  cursor: pointer;
+  font: inherit;
+}
+.accountTrigger {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.5rem;
+  max-width: 100%;
+  text-align: start;
+}
+.accountTrigger:hover,
+.accountTrigger[aria-expanded="true"],
+.logout:hover {
+  background: var(--wykko-nav-hover-background);
+}
+.accountTrigger svg,
+.avatar {
+  flex: none;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  background: var(--wykko-neutral-700);
+  color: var(--wykko-neutral-50);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  font-weight: 650;
+}
+.person {
+  min-width: 0;
+}
+.person strong,
+.person small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel {
+  position: absolute;
+  z-index: 20;
+  inset-inline-end: 0;
+  top: 100%;
+  width: min(17rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  background: var(--wykko-surface-card);
+  border: 1px solid var(--wykko-border-default);
+  border-radius: 0.65rem;
+  box-shadow: var(--wykko-shadow-card);
+  color: var(--wykko-text-primary);
+}
+.role {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--wykko-text-secondary);
+}
+.theme,
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+.theme {
+  justify-content: space-between;
+}
+.theme select {
+  font: inherit;
+  color: inherit;
+  background: var(--wykko-surface-card);
+  border: 1px solid var(--wykko-border-default);
+  border-radius: 0.35rem;
+  padding: 0.35rem;
+}
+.logout {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--wykko-border-default);
+}
+@media (max-width: 610px) {
+  .topRow {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .tournament {
+    order: 1;
+    flex: 0 0 100%;
+    padding-block: 0.25rem;
+  }
+  .brand img {
+    width: 5rem;
+    height: auto;
+  }
+  .account {
+    max-width: calc(100% - 5.5rem);
+  }
+  .accountTrigger {
+    gap: 0.35rem;
+    padding: 0.25rem;
+  }
+  .avatar {
+    width: 2rem;
+    height: 2rem;
+  }
+}

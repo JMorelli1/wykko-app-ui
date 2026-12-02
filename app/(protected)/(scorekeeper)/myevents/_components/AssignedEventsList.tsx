@@ -14,8 +14,28 @@ import { tournamentEventsOptions } from "@/lib/tournaments/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { AssignAvailableRingDialog } from "./AssignAvailableRingDialog";
+import { AssignedWorkspace } from "@/components/Workspace/AssignedWorkspace";
 
-export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
+export function AssignedEventsWorkspace({
+  tournamentId,
+}: {
+  tournamentId: number;
+}) {
+  return (
+    <AssignedWorkspace id={tournamentId}>
+      {(closed) => (
+        <AssignedEventsList tournamentId={tournamentId} closed={closed} />
+      )}
+    </AssignedWorkspace>
+  );
+}
+export function AssignedEventsList({
+  tournamentId,
+  closed = false,
+}: {
+  tournamentId: number;
+  closed?: boolean;
+}) {
   const events = useQuery(tournamentEventsOptions(tournamentId));
   const [assigning, setAssigning] = useState<SavedEvent>();
   const [notice, setNotice] = useState("");
@@ -89,21 +109,23 @@ export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
                 },
               ]}
               actions={
-                event.status === "SETUP" &&
-                !event.ring &&
-                event.resultState !== "PUBLISHED" ? (
-                  <Button
-                    variant="outline"
-                    aria-label={`Assign ring for ${event.name}`}
-                    onClick={(click) => {
-                      trigger.current = click.currentTarget;
-                      setNotice("");
-                      setAssigning(event);
-                    }}
-                  >
-                    Assign Ring
-                  </Button>
-                ) : (
+                <>
+                  {!closed &&
+                  event.status === "SETUP" &&
+                  !event.ring &&
+                  event.resultState !== "PUBLISHED" ? (
+                    <Button
+                      variant="outline"
+                      aria-label={`Assign ring for ${event.name}`}
+                      onClick={(click) => {
+                        trigger.current = click.currentTarget;
+                        setNotice("");
+                        setAssigning(event);
+                      }}
+                    >
+                      Assign Ring
+                    </Button>
+                  ) : null}
                   <LinkButton
                     variant="outline"
                     href={`/myevents/${event.eventId}?tournamentId=${tournamentId}`}
@@ -111,7 +133,7 @@ export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
                   >
                     Open
                   </LinkButton>
-                )
+                </>
               }
             />
           ))}

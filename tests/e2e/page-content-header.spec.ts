@@ -8,6 +8,9 @@ const tournament = {
 };
 
 async function mockTournament(page: Page) {
+  await page.route("**/api/me/assigned-tournaments", (route) =>
+    route.fulfill({ json: [{ ...tournament, status: "ACTIVE" }] }),
+  );
   await page.route("**/api/tournaments", (route) =>
     route.fulfill({ json: [tournament] }),
   );
@@ -90,9 +93,6 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   await expect(openEvent).toBeVisible();
 
   await page.goto("/overview");
-  await page.getByRole("link", { name: "View tournaments" }).click();
-  await expect(page).toHaveURL("/myevents");
-  await page.getByRole("link", { name: `Open ${tournament.name}` }).click();
   await expect(page).toHaveURL("/myevents?tournamentId=42");
   await openEvent.click();
   await expect(page).toHaveURL("/myevents/7?tournamentId=42");
@@ -107,14 +107,10 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   await expect(openEvent).toBeVisible();
   await openEvent.click();
   const nav = page.getByRole("navigation", { name: "Scorekeeper navigation" });
-  const overview = nav.getByRole("link", { name: "Overview" });
-  const myEvents = nav.getByRole("link", { name: "My Events" });
-  await expect(myEvents).toHaveAttribute("aria-current", "page");
-  await overview.click();
-  await expect(page).toHaveURL("/overview?tournamentId=42");
-  await expect(overview).toHaveAttribute("aria-current", "page");
-  await myEvents.click();
-  await expect(page).toHaveURL("/myevents?tournamentId=42");
+  await expect(nav.getByRole("link", { name: "My Events" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(openEvent).toBeVisible();
 });
 
@@ -134,7 +130,7 @@ test("tournament pages and Competitors share responsive header typography", asyn
       for (const [routePage, path, title] of [
         [page, "/overview?tournamentId=42", tournament.name],
         [page, "/competitors?tournamentId=42", "Competitors"],
-        [scorekeeper, "/myevents", "Tournaments"],
+        [scorekeeper, "/myevents", "My Events"],
         [scorekeeper, "/myevents?tournamentId=42", "My Events"],
       ] as const) {
         await routePage.setViewportSize({ width, height: 800 });
@@ -155,6 +151,7 @@ test("tournament pages and Competitors share responsive header typography", asyn
             await routePage.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth,
             ),
+            path,
           ).toBe(true);
         }
         if (path.startsWith("/competitors")) {

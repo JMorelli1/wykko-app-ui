@@ -37,3 +37,33 @@ test("mobile tournament navigation centers the selected tab where it can", async
     )
     .toBeLessThan(2);
 });
+
+test("account menu applies and remembers the selected theme", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("scorekeeper@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/myevents");
+  const trigger = page.getByRole("button", {
+    name: /Account menu for Alex Morgan/,
+  });
+  await trigger.click();
+  await page
+    .getByRole("combobox", { name: "Theme", exact: true })
+    .selectOption("dark");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await trigger.click();
+  await page
+    .getByRole("combobox", { name: "Theme", exact: true })
+    .selectOption("system");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveClass(/light/);
+});

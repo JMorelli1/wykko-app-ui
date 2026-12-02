@@ -7,20 +7,24 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { AccountRole } from "@/lib/auth/types";
 import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
 import { useSession } from "../Session";
-import { Button } from "../ui/button";
+import { AccountMenu } from "./AccountMenu";
+import { useQuery } from "@tanstack/react-query";
+import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
+import { tournamentOptions } from "@/lib/tournaments/queries";
+import { formatStart } from "@/lib/tournaments/datetime";
+import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 
 import styles from "./Menu.module.css";
 
-const overview = { label: "Overview", href: "/overview" };
 const tabs = {
   admin: [
-    overview,
+    { label: "Overview", href: "/overview" },
     { label: "Scorekeepers", href: "/scorekeepers" },
     { label: "Competitors", href: "/competitors" },
     { label: "Events", href: "/events" },
     { label: "Rings", href: "/rings" },
   ],
-  scorekeeper: [overview, { label: "My Events", href: "/myevents" }],
+  scorekeeper: [{ label: "My Events", href: "/myevents" }],
 };
 
 function centerActiveTab(nav: HTMLElement | null) {
@@ -95,8 +99,46 @@ function TournamentNavigation({ role }: { role: AccountRole }) {
   );
 }
 
+function TournamentLabel({
+  tournament,
+}: {
+  tournament?: { name: string; startTimestamp: string; status?: string };
+}) {
+  const zone = useBrowserTimeZone();
+  return tournament ? (
+    <div className={styles.tournament}>
+      <strong>{tournament.name}</strong>
+      <small>
+        <time dateTime={tournament.startTimestamp}>
+          {formatStart(tournament.startTimestamp, zone)}
+        </time>
+        {tournament.status === "CLOSED" && " · Closed"}
+      </small>
+    </div>
+  ) : null;
+}
+function AdminTournament({ id }: { id: number }) {
+  const { data } = useQuery(tournamentOptions(id));
+  return <TournamentLabel tournament={data} />;
+}
+function AssignedTournament({ id }: { id: number }) {
+  const { account } = useSession();
+  const { data } = useQuery(assignedTournamentsOptions(account.id));
+  return (
+    <TournamentLabel tournament={data?.find((t) => t.tournamentId === id)} />
+  );
+}
+function HeaderTournament({ role }: { role: AccountRole }) {
+  const identity = parseTournamentId(useSearchParams());
+  if (identity.status !== "valid") return null;
+  return role === "admin" ? (
+    <AdminTournament id={identity.id} />
+  ) : (
+    <AssignedTournament id={identity.id} />
+  );
+}
 export default function Menu() {
-  const { account, status, busy, logout } = useSession();
+  const { account, status } = useSession();
   return (
     <div className={styles.menu}>
       <div className={styles.topRow}>
@@ -109,9 +151,12 @@ export default function Menu() {
             priority
           />
         </div>
-        <Button disabled={busy} onClick={() => void logout()}>
-          {busy ? "Signing out…" : "Sign out"}
-        </Button>
+        {status === "ready" && (
+          <Suspense fallback={null}>
+            <HeaderTournament role={account.accountRole} />
+          </Suspense>
+        )}
+        <AccountMenu />
       </div>
       {status === "ready" && (
         <Suspense fallback={null}>

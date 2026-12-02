@@ -9,7 +9,8 @@ export type TournamentPath = "/tournaments" | `/tournaments/${string}`;
 export type UserPath =
   "/users" | "/users?role=scorekeeper" | `/users/${string}`;
 
-export type ApiPath = AuthPath | TournamentPath | UserPath;
+export type ApiPath =
+  AuthPath | TournamentPath | UserPath | "/me/assigned-tournaments";
 
 interface ApiRequest {
   headers: Pick<Headers, "get">;

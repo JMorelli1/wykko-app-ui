@@ -30,7 +30,9 @@ async function signIn(page: Page, email = "admin@example.com") {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/overview(?:\?|$)/);
+  await expect(page).toHaveURL(
+    email.startsWith("scorekeeper") ? "/myevents" : /\/overview(?:\?|$)/,
+  );
 }
 
 for (const { width, initialLocation } of [
@@ -140,7 +142,9 @@ for (const { width, initialLocation } of [
     await page.evaluate(() =>
       window.history.pushState(null, "", "/rings?tournamentId=1"),
     );
-    await expect(page.getByText(/Earlier tournament ·/)).toBeVisible();
+    await expect(
+      page.getByRole("banner").getByText("Earlier tournament", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.getByText("No rings yet.", { exact: false }),

@@ -100,7 +100,14 @@ function renderDetails(
     }
 
     if (url === scoreUrl) {
-      return options?.method === "PUT" ? saveScore() : json(savedScores);
+      return options?.method === "PUT"
+        ? saveScore()
+        : json(
+            [1, 2, 3].map((chair) => ({
+              ...savedScores[0],
+              judgeChairNumber: chair,
+            })),
+          );
     }
 
     if (url === "/api/auth/csrf") {
@@ -153,7 +160,9 @@ test("saved scores reappear in the correct judge field", async () => {
     />,
   );
 
-  expect(await screen.findByLabelText("Alex Smith, Judge 1")).toHaveValue(9.25);
+  expect(await screen.findByLabelText("Alex Smith, Judge 1")).toHaveValue(
+    "9.25",
+  );
 });
 
 test("corrected scores are sent to the API", async () => {
@@ -191,7 +200,7 @@ test("corrected scores are sent to the API", async () => {
   const input = await screen.findByLabelText("Alex Smith, Judge 1");
 
   fireEvent.change(input, {
-    target: { value: "9.5" },
+    target: { value: "9,5" },
   });
 
   fireEvent.blur(input);
@@ -287,7 +296,7 @@ test("a failed save keeps the entered value visible", async () => {
 
   expect(await screen.findByRole("alert")).toBeVisible();
 
-  expect(input).toHaveValue(9.5);
+  expect(input).toHaveValue("9.5");
 });
 
 test("score entry is disabled before a ring is assigned", async () => {
@@ -336,7 +345,7 @@ test("calculation waits for a save started by the action's preceding blur", asyn
   await waitFor(() =>
     expect(screen.getByRole("heading", { name: "Score entry" })).toHaveFocus(),
   );
-  expect(score).toHaveValue(9.5);
+  expect(score).toHaveValue("9.5");
 });
 
 test("score entry is disabled while results are published", async () => {

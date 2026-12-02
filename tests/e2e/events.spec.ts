@@ -432,7 +432,9 @@ test("manages an event and shows when its assignments are ready", async ({
   await expect(
     page.getByRole("link", { name: "Events", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Earlier tournament")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Earlier tournament"),
+  ).toBeVisible();
 
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 850 });

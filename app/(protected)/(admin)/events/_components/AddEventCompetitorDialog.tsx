@@ -10,7 +10,10 @@ import {
   type EventEntry,
 } from "@/lib/events/client";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import { rosterOptions } from "@/lib/competitors/queries";
+import {
+  eligibleCompetitorsOptions,
+  rosterOptions,
+} from "@/lib/competitors/queries";
 import { eventEntriesOptions, eventOptions } from "@/lib/events/queries";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { EventSelectionDialog } from "@/components/EventSelectionDialog/EventSelectionDialog";
@@ -18,9 +21,11 @@ import { EventSelectionDialog } from "@/components/EventSelectionDialog/EventSel
 export function AddEventCompetitorDialog({
   event: saved,
   entries,
+  assigned = false,
   onSuccess,
   ...dialogControls
 }: DialogControls & {
+  assigned?: boolean;
   event: SavedEvent;
   entries: EventEntry[];
   onSuccess: (count: number) => void;
@@ -28,7 +33,15 @@ export function AddEventCompetitorDialog({
   const { tournamentId, eventId } = saved;
   const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
-  const roster = useQuery(rosterOptions(tournamentId));
+  const fullRoster = useQuery({
+    ...rosterOptions(tournamentId),
+    enabled: !assigned,
+  });
+  const eligible = useQuery({
+    ...eligibleCompetitorsOptions(tournamentId, eventId),
+    enabled: assigned,
+  });
+  const roster = assigned ? eligible : fullRoster;
   const entriesOptions = eventEntriesOptions(tournamentId, eventId);
   const entriesKey = entriesOptions.queryKey;
   const detailKey = eventOptions(tournamentId, eventId).queryKey;
