@@ -14,6 +14,7 @@ import { tournamentEventsOptions } from "@/lib/tournaments/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { AssignAvailableRingDialog } from "./AssignAvailableRingDialog";
+import { resultsHref, scoringHref } from "./AssignedEventFrame";
 import { AssignedWorkspace } from "@/components/Workspace/AssignedWorkspace";
 
 export function AssignedEventsWorkspace({
@@ -128,7 +129,12 @@ export function AssignedEventsList({
                   ) : null}
                   <LinkButton
                     variant="outline"
-                    href={`/myevents/${event.eventId}?tournamentId=${tournamentId}`}
+                    // Posted events open on their results; others on scoring.
+                    href={
+                      event.resultState === "PUBLISHED"
+                        ? resultsHref(tournamentId, event.eventId)
+                        : scoringHref(tournamentId, event.eventId)
+                    }
                     aria-label={`Open ${event.name}`}
                   >
                     Open

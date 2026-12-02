@@ -81,6 +81,7 @@ beforeEach(() => {
         ],
       });
     }
+    if (url === `${eventUrl}/scores`) return json([]);
     if (url === `${eventUrl}/entries`) return json(entries);
     if (url === "/api/users") return json([]);
     if (url === "/api/auth/csrf")
@@ -257,9 +258,7 @@ test("a posted event disables entry and scoring setup changes", async () => {
   const presentation = screen.getByRole("region", {
     name: "Published results",
   });
-  expect(
-    await within(presentation).findByRole("rowheader", { name: "Ava Jones" }),
-  ).toBeVisible();
+  expect(await within(presentation).findByText("3 total points")).toBeVisible();
   expect(
     screen.getByText(
       /Results have been posted, so competitors cannot be removed\./,

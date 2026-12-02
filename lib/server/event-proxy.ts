@@ -10,7 +10,7 @@ type EventResource =
       entryId?: string;
       availableRings?: boolean;
       eligibleCompetitors?: boolean;
-      scores?: true | "calculate" | "post" | "published";
+      scores?: true | "calculate" | "post" | "unpost" | "published";
     }
   | { action: "assignToRing" | "assignScorekeeper" };
 

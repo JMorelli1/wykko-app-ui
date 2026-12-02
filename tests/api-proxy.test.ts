@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { POST as calculateScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/calculate/route";
 import { POST as postScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/post/route";
+import { POST as unpostScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/unpost/route";
 import { GET as publishedScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/published/route";
 import { PUT as saveScore } from "@/app/api/tournaments/[id]/events/[eventId]/scores/route";
 import { proxyAuth } from "@/lib/server/api-proxy";
@@ -208,6 +209,7 @@ test.each([
 test.each([
   { method: "POST", suffix: "/calculate", route: calculateScores, status: 200 },
   { method: "POST", suffix: "/post", route: postScores, status: 204 },
+  { method: "POST", suffix: "/unpost", route: unpostScores, status: 204 },
   { method: "GET", suffix: "/published", route: publishedScores, status: 200 },
   { method: "PUT", suffix: "", route: saveScore, status: 200 },
 ])(

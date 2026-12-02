@@ -229,7 +229,7 @@ export function EventDetails({
           <Button
             className={styles.primaryOutline}
             variant="outline"
-            disabled={published}
+            disabled={entriesLocked}
             onClick={(click) => open("edit", click.currentTarget)}
           >
             Edit event
@@ -262,7 +262,7 @@ export function EventDetails({
               aria-label={`${ringAction} ring`}
               variant="outline"
               size="sm"
-              disabled={published}
+              disabled={entriesLocked}
               onClick={(click) => open("ring", click.currentTarget)}
             >
               {ringAction}
@@ -376,11 +376,9 @@ export function EventDetails({
         )}
       </section>
 
-      {published && (
-        <PublishedResults tournamentId={tournamentId} eventId={eventId} />
-      )}
+      {published && <PublishedResults event={saved} canUnpost={false} />}
 
-      {!published && action === "edit" && (
+      {!entriesLocked && action === "edit" && (
         <EditEventDialog
           {...dialogControls}
           event={saved}
@@ -420,7 +418,7 @@ export function EventDetails({
         />
       )}
 
-      {!published && action === "ring" && (
+      {!entriesLocked && action === "ring" && (
         <AssignEventRingDialog
           {...dialogControls}
           event={saved}

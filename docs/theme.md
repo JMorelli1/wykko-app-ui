@@ -25,21 +25,21 @@ Use semantic variables in CSS Modules. Avoid palette names and literal colors in
 feature styles. The `--wykko-` prefix distinguishes application roles from shadcn
 and Tailwind aliases.
 
-| Purpose                                           | Token family                                                                                         |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Page, card, popover, subdued sections             | `--wykko-surface-{canvas,card,popover,subtle}`                                                       |
-| Main, secondary, muted, disabled text and links   | `--wykko-text-{primary,secondary,muted,disabled,link}`                                               |
-| Decorative dividers or stronger outlines          | `--wykko-border-{default,strong}`                                                                    |
-| Primary, secondary, destructive, disabled actions | `--wykko-action-{primary,secondary,danger,disabled}-{background,foreground}`                         |
-| Enabled action hover colors                       | `--wykko-action-{primary,secondary,danger}-hover`                                                    |
-| Inputs and keyboard focus                         | `--wykko-control-{background,border,focus-ring}`                                                     |
-| Navigation                                        | `--wykko-nav-{background,foreground,hover-background,active-background,active-foreground,indicator}` |
-| Avatars and highlighted summaries                 | `--wykko-brand-subtle`, `--wykko-brand-subtle-foreground`                                            |
-| Success, warning, error, information              | `--wykko-status-{success,warning,error,info}-{background,foreground,border}`                         |
-| Tables                                            | `--wykko-table-{header-background,row-alternate,row-hover,divider}`                                  |
-| Score presentation                                | `--wykko-score-{pending,recorded,posted}-{background,foreground,border}`                             |
-| Placement badges                                  | `--wykko-result-{first,second,third,fourth}-{background,foreground}`                                 |
-| Charts                                            | `--wykko-chart-{1,2,3,4,5}`                                                                          |
+| Purpose                                           | Token family                                                                                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Page, card, popover, subdued sections             | `--wykko-surface-{canvas,card,popover,subtle}`                                                                                         |
+| Main, secondary, muted, disabled text and links   | `--wykko-text-{primary,secondary,muted,disabled,link}`                                                                                 |
+| Decorative dividers or stronger outlines          | `--wykko-border-{default,strong}`                                                                                                      |
+| Primary, secondary, destructive, disabled actions | `--wykko-action-{primary,secondary,danger,disabled}-{background,foreground}`                                                           |
+| Enabled action hover colors                       | `--wykko-action-{primary,secondary,danger}-hover`                                                                                      |
+| Inputs and keyboard focus                         | `--wykko-control-{background,border,focus-ring}`                                                                                       |
+| Navigation                                        | `--wykko-nav-{background,foreground,hover-background,active-background,active-foreground,indicator}`                                   |
+| Avatars and highlighted summaries                 | `--wykko-brand-subtle`, `--wykko-brand-subtle-foreground`                                                                              |
+| Success, warning, error, information              | `--wykko-status-{success,warning,error,info}-{background,foreground,border}`                                                           |
+| Tables                                            | `--wykko-table-{header-background,row-alternate,row-hover,divider}`                                                                    |
+| Score presentation                                | `--wykko-score-{pending,recorded,posted}-{background,foreground,border}`                                                               |
+| Placement badges                                  | `--wykko-result-{first,second,third,fourth}-{background,foreground}`, `--wykko-result-first-{emphasis,on-emphasis}` (solid gold badge) |
+| Charts                                            | `--wykko-chart-{1,2,3,4,5}`                                                                                                            |
 
 ```css
 .panel {

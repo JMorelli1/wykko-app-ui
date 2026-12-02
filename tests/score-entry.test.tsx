@@ -9,9 +9,13 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventDetails";
+import { AssignedEventResults } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventResults";
 import { PublishedResults } from "@/components/EventResults/EventResults";
 import { ScoreEntryGrid } from "@/app/(protected)/(scorekeeper)/myevents/_components/ScoreEntryGrid";
 import { publishedResultsOptions } from "@/lib/scores/queries";
+
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const fetchApi = vi.fn<typeof fetch>();
 
@@ -59,6 +63,7 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 beforeEach(() => {
   fetchApi.mockReset();
+  router.push.mockReset();
   vi.stubGlobal("fetch", fetchApi);
 });
 
@@ -66,12 +71,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderDetails(
-  eventOverrides: Record<string, unknown> = {},
-  postResults: () => Promise<Response> = async () =>
-    new Response(null, { status: 204 }),
-  saveScore: () => Promise<Response> = async () => json(savedScores[0]),
-) {
+const noContent = async () => new Response(null, { status: 204 });
+
+function renderDetails({
+  event: eventOverrides = {},
+  page = "scoring",
+  postResults = noContent,
+  unpostResults = noContent,
+  saveScore = async () => json(savedScores[0]),
+}: {
+  event?: Record<string, unknown>;
+  page?: "scoring" | "results";
+  postResults?: () => Promise<Response>;
+  unpostResults?: () => Promise<Response>;
+  saveScore?: () => Promise<Response>;
+} = {}) {
   const event = {
     eventId: 41,
     tournamentId: 7,
@@ -85,7 +99,7 @@ function renderDetails(
       location: null,
     },
     status: "IN_PROGRESS",
-    resultState: null,
+    resultState: null as string | null,
     scorekeeperId: 2,
     ...eventOverrides,
   };
@@ -106,6 +120,7 @@ function renderDetails(
             [1, 2, 3].map((chair) => ({
               ...savedScores[0],
               judgeChairNumber: chair,
+              score: 8 + chair / 2,
             })),
           );
     }
@@ -119,7 +134,15 @@ function renderDetails(
     }
 
     if (url === `${scoreUrl}/post` && options?.method === "POST") {
-      return postResults();
+      const response = await postResults();
+      if (response.ok) Object.assign(event, posted);
+      return response;
+    }
+
+    if (url === `${scoreUrl}/unpost` && options?.method === "POST") {
+      const response = await unpostResults();
+      if (response.ok) event.resultState = "DRAFT";
+      return response;
     }
 
     if (url === `${scoreUrl}/published` && options?.method === "GET") {
@@ -142,12 +165,16 @@ function renderDetails(
     },
   });
 
+  const Page = page === "results" ? AssignedEventResults : AssignedEventDetails;
   render(
     <QueryClientProvider client={queryClient}>
-      <AssignedEventDetails tournamentId={7} routeId="41" />
+      <Page tournamentId={7} routeId="41" />
     </QueryClientProvider>,
   );
 }
+
+const posted = { status: "FINISHED", resultState: "PUBLISHED" };
+const resultsPath = "/myevents/41/results?tournamentId=7";
 
 test("saved scores reappear in the correct judge field", async () => {
   render(
@@ -299,29 +326,43 @@ test("a failed save keeps the entered value visible", async () => {
   expect(input).toHaveValue("9.5");
 });
 
-test("score entry is disabled before a ring is assigned", async () => {
-  renderDetails({
-    ring: null,
-    status: "SETUP",
-  });
+test("score entry and calculation are unavailable before a ring is assigned", async () => {
+  renderDetails({ event: { ring: null, status: "SETUP" } });
 
   const input = await screen.findByLabelText("Alex Smith, Judge 1");
 
   expect(input).toBeDisabled();
-
   expect(
     screen.getByText("A ring must be assigned before scores can be entered."),
   ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Calculate results" }),
+  ).toBeDisabled();
 });
 
-test("calculation waits for a save started by the action's preceding blur", async () => {
+test("calculate results opens the separate results page once scores are complete", async () => {
+  renderDetails();
+
+  const calculate = await screen.findByRole("button", {
+    name: "Calculate results",
+  });
+  await waitFor(() => expect(calculate).toBeEnabled());
+  fireEvent.click(calculate);
+
+  expect(router.push).toHaveBeenCalledWith(resultsPath);
+  expect(
+    fetchApi.mock.calls.some(([url]) => url === `${scoreUrl}/calculate`),
+  ).toBe(false);
+});
+
+test("calculate results waits for a save started by the action's preceding blur", async () => {
   const save = Promise.withResolvers<Response>();
-  renderDetails({}, undefined, () => save.promise);
+  renderDetails({ saveScore: () => save.promise });
 
   const score = await screen.findByLabelText("Alex Smith, Judge 1");
   const calculate = screen.getByRole("button", { name: "Calculate results" });
   await waitFor(() => expect(calculate).toBeEnabled());
-  fireEvent.change(score, { target: { value: "9.5" } });
+  fireEvent.change(score, { target: { value: "9.75" } });
   act(() => {
     fireEvent.blur(score);
     fireEvent.click(calculate);
@@ -331,40 +372,105 @@ test("calculation waits for a save started by the action's preceding blur", asyn
   expect(
     await within(score.parentElement!).findByRole("status"),
   ).toHaveTextContent("Saving…");
-  expect(
-    fetchApi.mock.calls.some(([url]) => url === `${scoreUrl}/calculate`),
-  ).toBe(false);
+  expect(router.push).not.toHaveBeenCalled();
 
-  save.resolve(json({ ...savedScores[0], score: 9.5 }));
+  save.resolve(json({ ...savedScores[0], score: 9.75 }));
   await waitFor(() => expect(calculate).toBeEnabled());
   fireEvent.click(calculate);
-  expect(
-    await screen.findByRole("heading", { name: "Review results" }),
-  ).toHaveFocus();
-  fireEvent.click(screen.getByRole("button", { name: "Back to scores" }));
-  await waitFor(() =>
-    expect(screen.getByRole("heading", { name: "Score entry" })).toHaveFocus(),
-  );
-  expect(score).toHaveValue("9.5");
+  expect(router.push).toHaveBeenCalledWith(resultsPath);
+  expect(score).toHaveValue("9.75");
 });
 
-test("score entry is disabled while results are published", async () => {
+test("a failed save keeps calculation unavailable", async () => {
   renderDetails({
-    status: "FINISHED",
-    resultState: "PUBLISHED",
+    saveScore: async () => json({ message: "Score service unavailable." }, 503),
   });
 
-  const input = await screen.findByLabelText("Alex Smith, Judge 1");
+  const score = await screen.findByLabelText("Alex Smith, Judge 1");
+  const calculate = screen.getByRole("button", { name: "Calculate results" });
+  await waitFor(() => expect(calculate).toBeEnabled());
+  fireEvent.change(score, { target: { value: "9.75" } });
+  fireEvent.blur(score);
 
-  expect(input).toBeDisabled();
+  expect(await screen.findByText("Score service unavailable.")).toBeVisible();
+  expect(calculate).toBeDisabled();
+  fireEvent.click(calculate);
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+test("posted results hide the score grid and link to the results page", async () => {
+  renderDetails({ event: posted });
 
   expect(
-    screen.getByText("Scores posted. Event changes are locked."),
+    await screen.findByText(
+      "Scores posted. Event changes are locked. To correct scores, unpost the results first.",
+    ),
   ).toBeVisible();
+  expect(screen.getByRole("link", { name: "View results" })).toHaveAttribute(
+    "href",
+    resultsPath,
+  );
+  expect(
+    screen.queryByLabelText("Alex Smith, Judge 1"),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Score entry" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Calculate results" }),
+  ).not.toBeInTheDocument();
+  expect(fetchApi.mock.calls.some(([url]) => url === scoreUrl)).toBe(false);
+});
+
+test("unposted results reopen score entry but keep the roster locked", async () => {
+  renderDetails({ event: { status: "FINISHED", resultState: "DRAFT" } });
+
+  const input = await screen.findByLabelText("Alex Smith, Judge 1");
+  await waitFor(() => expect(input).toBeEnabled());
+  expect(screen.getByText("Results unposted.")).toBeVisible();
+  expect(screen.queryByText("Ring setup and roster")).not.toBeInTheDocument();
+});
+
+test("the calculate panel lists unmet readiness checks and stays disabled", async () => {
+  renderDetails({ page: "results", event: { ring: null, status: "SETUP" } });
+
+  const panel = await screen.findByRole("region", {
+    name: "Calculate results",
+  });
+  const checks = within(panel).getByRole("list", { name: "Readiness checks" });
+  expect(within(panel).getByText("Not ready yet")).toBeVisible();
+  expect(
+    within(checks).getByText("Ring assigned").closest("li"),
+  ).toHaveTextContent("Not yet");
+  expect(
+    within(panel).getByRole("button", { name: "Calculate results" }),
+  ).toBeDisabled();
+  expect(screen.getByRole("link", { name: "Back to scoring" })).toHaveAttribute(
+    "href",
+    "/myevents/41?tournamentId=7",
+  );
+});
+
+test("the calculate panel is ready once every score is entered", async () => {
+  renderDetails({ page: "results" });
+
+  const panel = await screen.findByRole("region", {
+    name: "Calculate results",
+  });
+  expect(within(panel).getByText("Ready to calculate")).toBeVisible();
+  const checks = within(panel).getByRole("list", { name: "Readiness checks" });
+  expect(within(checks).queryByText("Not yet")).not.toBeInTheDocument();
+  const stats = within(panel).getByText("Scores").closest("div")!;
+  expect(stats).toHaveTextContent("3 / 3");
+  expect(
+    within(panel).getByRole("button", { name: "Calculate results" }),
+  ).toBeEnabled();
 });
 
 const postingRequests = () =>
   fetchApi.mock.calls.filter(([url]) => url === `${scoreUrl}/post`);
+const unpostingRequests = () =>
+  fetchApi.mock.calls.filter(([url]) => url === `${scoreUrl}/unpost`);
 
 async function reviewResults() {
   const calculate = await screen.findByRole("button", {
@@ -373,14 +479,18 @@ async function reviewResults() {
   await waitFor(() => expect(calculate).toBeEnabled());
   fireEvent.click(calculate);
   const review = await screen.findByRole("region", { name: "Results review" });
-  expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeDisabled();
-  expect(within(review).getByRole("cell", { name: "3" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Review results" })).toHaveFocus();
+  expect(within(review).getByText("3 total points")).toBeVisible();
+  expect(within(review).getByText("Draft – not posted")).toBeVisible();
+  expect(
+    within(review).getByRole("link", { name: "Edit scores" }),
+  ).toHaveAttribute("href", "/myevents/41?tournamentId=7");
   fireEvent.click(within(review).getByRole("button", { name: "Post scores" }));
   return screen.findByRole("dialog", { name: "Post scores?" });
 }
 
 test("cancelling the confirmation sends no posting request", async () => {
-  renderDetails();
+  renderDetails({ page: "results" });
   const dialog = await reviewResults();
   expect(postingRequests()).toHaveLength(0);
   fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -390,8 +500,8 @@ test("cancelling the confirmation sends no posting request", async () => {
   expect(postingRequests()).toHaveLength(0);
 });
 
-test("confirmation posts once, locks score entry, and shows the published API standings", async () => {
-  renderDetails();
+test("confirmation posts once and shows the published API standings with Unpost", async () => {
+  renderDetails({ page: "results" });
   const dialog = await reviewResults();
   expect(postingRequests()).toHaveLength(0);
   const confirm = within(dialog).getByRole("button", {
@@ -400,22 +510,19 @@ test("confirmation posts once, locks score entry, and shows the published API st
   fireEvent.click(confirm);
   fireEvent.click(confirm);
 
-  const presentation = await screen.findByRole("region", {
+  const published = await screen.findByRole("region", {
     name: "Published results",
   });
+  expect(await within(published).findByText("6 total points")).toBeVisible();
   expect(
-    await within(presentation).findByRole("cell", { name: "6" }),
+    within(published).getByText("Scores posted. Event changes are locked."),
   ).toBeVisible();
   expect(
-    within(presentation).getByText("Scores posted. Event changes are locked."),
+    within(published).getByRole("button", { name: "Unpost results" }),
   ).toBeVisible();
-  expect(screen.getByText("Finished")).toBeVisible();
   expect(
-    within(presentation).getByRole("link", { name: "Presentation view" }),
-  ).toHaveAttribute("href", "/results/7/41");
-  const score = screen.getByLabelText("Alex Smith, Judge 1");
-  expect(score).toBeDisabled();
-  fireEvent.blur(score);
+    within(published).queryByRole("link", { name: "Presentation view" }),
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Post scores" }),
   ).not.toBeInTheDocument();
@@ -434,21 +541,20 @@ test("confirmation posts once, locks score entry, and shows the published API st
     `${scoreUrl}/published`,
     expect.objectContaining({ method: "GET" }),
   );
-  expect(
-    fetchApi.mock.calls.some(([, options]) => options?.method === "PUT"),
-  ).toBe(false);
 });
 
-test("a rejected post shows the API error and keeps the event editable", async () => {
-  renderDetails({}, async () =>
-    json(
-      {
-        code: "CALCULATION_REQUIRED",
-        message: "Calculate and review the current results before posting.",
-      },
-      409,
-    ),
-  );
+test("a rejected post shows the API error and keeps the draft under review", async () => {
+  renderDetails({
+    page: "results",
+    postResults: async () =>
+      json(
+        {
+          code: "CALCULATION_REQUIRED",
+          message: "Calculate and review the current results before posting.",
+        },
+        409,
+      ),
+  });
   const dialog = await reviewResults();
   fireEvent.click(
     within(dialog).getByRole("button", { name: "Confirm posting" }),
@@ -465,26 +571,114 @@ test("a rejected post shows the API error and keeps the event editable", async (
   ).toBe(false);
   expect(postingRequests()).toHaveLength(1);
   fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-  fireEvent.click(screen.getByRole("button", { name: "Back to scores" }));
-  await waitFor(() =>
-    expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeEnabled(),
-  );
+  expect(screen.getByRole("region", { name: "Results review" })).toBeVisible();
 });
 
-test("the standalone presentation requests published standings only", async () => {
+test("unposting asks for confirmation, then returns to score entry", async () => {
+  renderDetails({ page: "results", event: posted });
+
+  const unpost = await screen.findByRole("button", { name: "Unpost results" });
+  fireEvent.click(unpost);
+  const dialog = await screen.findByRole("dialog", { name: "Unpost results?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(unpostingRequests()).toHaveLength(0);
+
+  fireEvent.click(unpost);
+  const confirm = within(
+    await screen.findByRole("dialog", { name: "Unpost results?" }),
+  ).getByRole("button", { name: "Confirm unpost" });
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+
+  await waitFor(() =>
+    expect(router.push).toHaveBeenCalledWith("/myevents/41?tournamentId=7"),
+  );
+  expect(
+    screen.queryByRole("region", { name: "Published results" }),
+  ).not.toBeInTheDocument();
+  expect(unpostingRequests()).toEqual([
+    [
+      `${scoreUrl}/unpost`,
+      expect.objectContaining({
+        method: "POST",
+        headers: { "X-CSRF-TOKEN": "test-token" },
+      }),
+    ],
+  ]);
+});
+
+test("a rejected unpost shows the API error and keeps the results posted", async () => {
+  renderDetails({
+    page: "results",
+    event: posted,
+    unpostResults: async () =>
+      json(
+        {
+          code: "TOURNAMENT_CLOSED",
+          message: "The tournament is closed.",
+        },
+        409,
+      ),
+  });
+
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Unpost results" }),
+  );
+  const dialog = await screen.findByRole("dialog", { name: "Unpost results?" });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Confirm unpost" }),
+  );
+
+  const alert = await within(dialog).findByRole("alert");
+  expect(alert).toHaveTextContent("Unable to unpost results.");
+  expect(alert).toHaveTextContent("The tournament is closed.");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(
+    screen.getByRole("region", { name: "Published results" }),
+  ).toBeVisible();
+});
+
+test("published standings offer no Unpost unless the page allows it", async () => {
+  fetchApi.mockImplementation(async (url) => {
+    if (url === `${scoreUrl}/published`) return json(standings);
+    if (url === scoreUrl) return json([]);
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PublishedResults
+        event={{
+          eventId: 41,
+          tournamentId: 7,
+          name: "Sparring",
+          judgeCount: 3,
+          status: "FINISHED",
+          resultState: "PUBLISHED",
+          scorekeeperId: 2,
+          ring: null,
+        }}
+      />
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByText("Alex Smith")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Unpost results" }),
+  ).not.toBeInTheDocument();
+});
+
+test("published standings expand to show judge scores and recover from a refresh error", async () => {
   fetchApi.mockImplementation(async (url, options) => {
-    if (url === eventUrl)
-      return json({
-        eventId: 41,
-        tournamentId: 7,
-        name: "Sparring",
-        judgeCount: 3,
-        status: "FINISHED",
-        scorekeeperId: 2,
-        ring: null,
-      });
     if (url === `${scoreUrl}/published` && options?.method === "GET")
       return json(standings);
+    if (url === scoreUrl && options?.method === "GET")
+      return json(
+        [1, 2, 3].map((chair) => ({
+          ...savedScores[0],
+          judgeChairNumber: chair,
+          score: 8 + chair / 2,
+        })),
+      );
     throw new Error(`Unexpected request: ${url}`);
   });
   const queryClient = new QueryClient({
@@ -492,23 +686,34 @@ test("the standalone presentation requests published standings only", async () =
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <PublishedResults tournamentId={7} eventId={41} presentation />
+      <PublishedResults
+        event={{
+          eventId: 41,
+          tournamentId: 7,
+          name: "Sparring",
+          judgeCount: 3,
+          status: "FINISHED",
+          resultState: "PUBLISHED",
+          scorekeeperId: 2,
+          ring: null,
+        }}
+      />
     </QueryClientProvider>,
   );
 
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Sparring" }),
-  ).toBeVisible();
-  expect(
-    await screen.findByRole("rowheader", { name: "Alex Smith" }),
-  ).toBeVisible();
+  const winner = await screen.findByRole("button", { name: /Alex Smith/ });
+  expect(winner).toHaveTextContent("1st place");
+  expect(winner).toHaveTextContent("avg points");
+  expect(winner).toHaveAttribute("aria-expanded", "true");
+  expect(await screen.findByText("Judge 3")).toBeVisible();
+  expect(screen.getByText("9.5")).toBeVisible();
+  fireEvent.click(winner);
+  expect(winner).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByText("Judge 3")).not.toBeInTheDocument();
   expect(fetchApi.mock.calls.map(([url]) => url).sort()).toEqual([
-    eventUrl,
+    scoreUrl,
     `${scoreUrl}/published`,
   ]);
-  expect(
-    screen.queryByRole("button", { name: "Post scores" }),
-  ).not.toBeInTheDocument();
 
   fetchApi.mockImplementationOnce(async () =>
     json({ message: "Results temporarily unavailable." }, 503),
@@ -520,7 +725,7 @@ test("the standalone presentation requests published standings only", async () =
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Could not refresh published results.",
   );
-  expect(screen.getByRole("rowheader", { name: "Alex Smith" })).toBeVisible();
+  expect(screen.getByText("Alex Smith")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument(),

@@ -17,6 +17,7 @@ test("competitor score cards wrap on phones and keep scoring keyboard accessible
   );
   const base = "**/api/tournaments/7/events/41";
   let posted = false;
+  let unposted = false;
   let publishedRequests = 0;
   const standings = {
     eventId: 41,
@@ -51,8 +52,8 @@ test("competitor score cards wrap on phones and keep scoring keyboard accessible
         judgeCount: 7,
         entryCount: 2,
         ring: { ringId: 1, tournamentId: 7, name: "Main ring", location: null },
-        status: posted ? "FINISHED" : "IN_PROGRESS",
-        resultState: posted ? "PUBLISHED" : null,
+        status: posted || unposted ? "FINISHED" : "IN_PROGRESS",
+        resultState: posted ? "PUBLISHED" : unposted ? "DRAFT" : null,
         scorekeeperId: 2,
       },
     }),
@@ -103,6 +104,11 @@ test("competitor score cards wrap on phones and keep scoring keyboard accessible
   );
   await page.route(base + "/scores/post", (route) => {
     posted = true;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route(base + "/scores/unpost", (route) => {
+    posted = false;
+    unposted = true;
     return route.fulfill({ status: 204 });
   });
   await page.route(base + "/scores/published", (route) => {
@@ -203,6 +209,10 @@ test("competitor score cards wrap on phones and keep scoring keyboard accessible
   await input.fill("9,875");
   await input.press("Enter");
   await page.getByRole("button", { name: "Calculate results" }).click();
+  await expect(page).toHaveURL(/\/myevents\/41\/results\?tournamentId=7$/);
+  const panel = page.getByRole("region", { name: "Calculate results" });
+  await expect(panel.getByText("Ready to calculate")).toBeVisible();
+  await panel.getByRole("button", { name: "Calculate results" }).click();
   await expect(
     page.getByRole("heading", { name: "Review results" }),
   ).toBeFocused();
@@ -229,13 +239,51 @@ test("competitor score cards wrap on phones and keep scoring keyboard accessible
     "Unable to load published results.",
   );
   await published.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("table", { name: "Standings" })).toBeVisible();
-  await expect(lastJudge).toBeDisabled();
-  await page.reload();
+  await expect(page.getByRole("list", { name: "Standings" })).toBeVisible();
   await expect(
-    page.getByText("Scores posted. Event changes are locked."),
+    published.getByRole("link", { name: "Presentation view" }),
+  ).toHaveCount(0);
+
+  await page.goto("/myevents/41?tournamentId=7");
+  await expect(
+    page.getByText(/Scores posted\. Event changes are locked\./),
   ).toBeVisible();
-  await expect(lastJudge).toBeDisabled();
+  await expect(lastJudge).toHaveCount(0);
+  await page.getByRole("link", { name: "View results" }).click();
+
+  const unpost = page.getByRole("button", { name: "Unpost results" });
+  await unpost.click();
+  const unpostDialog = page.getByRole("dialog", { name: "Unpost results?" });
+  await unpostDialog.getByRole("button", { name: "Confirm unpost" }).click();
+
+  // Unposting returns to score entry to correct, recalculate, and repost.
+  await expect(page).toHaveURL(/\/myevents\/41\?tournamentId=7$/);
+  await expect(page.getByText("Results unposted.")).toBeVisible();
+  await expect(lastJudge).toBeEnabled();
+  await lastJudge.fill("8.25");
+  await lastJudge.press("Enter");
+  await page.getByRole("button", { name: "Calculate results" }).click();
+  await expect(page).toHaveURL(/\/myevents\/41\/results\?tournamentId=7$/);
+  await panel.getByRole("button", { name: "Calculate results" }).click();
+  const review = page.getByRole("region", { name: "Results review" });
+  await expect(review).toBeVisible();
+
+  // Editing scores from the review discards the draft rather than restoring it.
+  await review.getByRole("link", { name: "Edit scores" }).click();
+  await expect(lastJudge).toBeEnabled();
+  await page.getByRole("button", { name: "Calculate results" }).click();
+  await expect(panel.getByText("Ready to calculate")).toBeVisible();
+  await expect(review).toHaveCount(0);
+  await panel.getByRole("button", { name: "Calculate results" }).click();
+  await review.getByRole("button", { name: "Post scores" }).click();
+  await page
+    .getByRole("dialog", { name: "Post scores?" })
+    .getByRole("button", { name: "Confirm posting" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Unpost results" }),
+  ).toBeVisible();
+  await expect(page.getByRole("list", { name: "Standings" })).toBeVisible();
 });
 
 test("runs an assigned event from ringside setup through publication", async ({
@@ -353,10 +401,16 @@ test("runs an assigned event from ringside setup through publication", async ({
     .click();
   await dialog.getByRole("button", { name: "Confirm removal" }).click();
   await page.getByRole("button", { name: "Calculate results" }).click();
+  await page
+    .getByRole("region", { name: "Calculate results" })
+    .getByRole("button", { name: "Calculate results" })
+    .click();
   await page.getByRole("button", { name: "Post scores", exact: true }).click();
   await dialog.getByRole("button", { name: "Confirm posting" }).click();
   await expect(
     page.getByRole("group", { name: "Published standings" }),
   ).toBeVisible();
-  await expect(input).toBeDisabled();
+  await page.getByRole("link", { name: "Back to scoring" }).click();
+  await expect(page.getByRole("link", { name: "View results" })).toBeVisible();
+  await expect(input).toHaveCount(0);
 });

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AssignedEventsList } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventsList";
 import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventDetails";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const fetchApi = vi.fn<typeof fetch>();
 
 const eventsUrl = "/api/tournaments/7/events";
@@ -154,14 +156,14 @@ test("refreshes available rings after a conflict and opens the event after assig
   ).toHaveAttribute("href", "/myevents/41?tournamentId=7");
 });
 
-test("keeps a published event openable when it has no ring", async () => {
+test("opens a published event on its results page, even with no ring", async () => {
   fetchApi.mockResolvedValueOnce(
     json([{ ...assignedEvent, status: "FINISHED", resultState: "PUBLISHED" }]),
   );
   renderWithQuery(<AssignedEventsList tournamentId={7} />);
-  expect(
-    await screen.findByRole("link", { name: "Open Sparring" }),
-  ).toBeVisible();
+  const open = await screen.findByRole("link", { name: "Open Sparring" });
+  expect(open).toBeVisible();
+  expect(open).toHaveAttribute("href", "/myevents/41/results?tournamentId=7");
   expect(screen.getByText("Finished")).toBeVisible();
   expect(
     screen.queryByRole("button", { name: "Assign ring for Sparring" }),
