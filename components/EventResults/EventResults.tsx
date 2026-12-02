@@ -45,10 +45,12 @@ export function PublishedResults({
   tournamentId,
   eventId,
   presentation = false,
+  locked = true,
 }: {
   tournamentId: number;
   eventId: number;
   presentation?: boolean;
+  locked?: boolean;
 }) {
   const results = useQuery(publishedResultsOptions(tournamentId, eventId));
   const event = useQuery({
@@ -78,15 +80,17 @@ export function PublishedResults({
               Presentation view
             </LinkButton>
           </div>
-          <StatusMessage>
-            Scores posted. Event changes are locked.
-          </StatusMessage>
+          {locked && (
+            <StatusMessage>
+              Scores posted. Event changes are locked.
+            </StatusMessage>
+          )}
         </>
       )}
       {results.isPending && (
         <StatusMessage>Loading published results…</StatusMessage>
       )}
-      {results.isError ? (
+      {results.isError && (
         <Alert
           title="Unable to load published results."
           message={
@@ -98,9 +102,8 @@ export function PublishedResults({
             </>
           }
         />
-      ) : (
-        results.data && <StandingsTable results={results.data} />
       )}
+      {results.data && <StandingsTable results={results.data} />}
     </section>
   );
 }

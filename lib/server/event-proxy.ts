@@ -8,7 +8,7 @@ type EventResource =
       eventId: string;
       entries?: boolean;
       entryId?: string;
-      scores?: true | "calculate" | "post" | "published";
+      scores?: true | "calculate" | "post" | "published" | "unpost";
     }
   | { action: "assignToRing" | "assignScorekeeper" };
 

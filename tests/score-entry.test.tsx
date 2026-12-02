@@ -11,6 +11,10 @@ import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/_
 import { PublishedResults } from "@/components/EventResults/EventResults";
 import { ScoreEntryGrid } from "@/app/(protected)/(scorekeeper)/myevents/_components/ScoreEntryGrid";
 
+vi.mock("@/components/Session", () => ({
+  useSession: () => ({ account: { accountRole: "scorekeeper", id: "2" } }),
+}));
+
 const fetchApi = vi.fn<typeof fetch>();
 
 const scoreUrl = "/api/tournaments/7/events/41/scores";
@@ -68,6 +72,8 @@ function renderDetails(
   eventOverrides: Record<string, unknown> = {},
   postResults: () => Promise<Response> = async () =>
     new Response(null, { status: 204 }),
+  unpostResults: () => Response = () => new Response(null, { status: 204 }),
+  tournamentStatus = "ACTIVE",
 ) {
   const event = {
     eventId: 41,
@@ -87,7 +93,18 @@ function renderDetails(
     ...eventOverrides,
   };
 
+  let reposted = false;
   fetchApi.mockImplementation(async (url, options) => {
+    if (url === "/api/tournaments/7") {
+      return json({
+        tournamentId: 7,
+        name: "Fall Tournament",
+        venue: "Community Center",
+        startTimestamp: "2026-10-24T15:00:00Z",
+        status: tournamentStatus,
+      });
+    }
+
     if (url === eventUrl) {
       return json(event);
     }
@@ -109,14 +126,24 @@ function renderDetails(
     }
 
     if (url === `${scoreUrl}/post` && options?.method === "POST") {
-      return postResults();
+      const response = await postResults();
+      reposted = response.ok;
+      return response;
+    }
+
+    if (url === `${scoreUrl}/unpost` && options?.method === "POST") {
+      return unpostResults();
     }
 
     if (url === `${scoreUrl}/published` && options?.method === "GET") {
       return json({
         ...standings,
         standings: [
-          { ...standings.standings[0], placementTotal: 6, average: 2 },
+          {
+            ...standings.standings[0],
+            placementTotal: reposted ? 6 : 9,
+            average: reposted ? 2 : 3,
+          },
         ],
       });
     }
@@ -456,6 +483,129 @@ test("the standalone presentation requests published standings only", async () =
     eventUrl,
     `${scoreUrl}/published`,
   ]);
+  expect(
+    screen.queryByRole("button", { name: "Post Scores" }),
+  ).not.toBeInTheDocument();
+});
+
+const publishedEvent = { status: "FINISHED", resultState: "PUBLISHED" };
+
+test.each([publishedEvent, { status: "IN_PROGRESS", resultState: "STALE" }])(
+  "a closed tournament keeps the scorekeeper's $resultState results read-only",
+  async (event) => {
+    renderDetails(event, undefined, undefined, "CLOSED");
+    expect(
+      await screen.findByText(/assigned event · tournament closed/i),
+    ).toBeVisible();
+    expect(await screen.findByLabelText("Alex Smith, Judge 1")).toBeDisabled();
+    expect(
+      screen.getByRole("region", { name: "Published results" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Un-post" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Calculate results" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Post Scores" }),
+    ).not.toBeInTheDocument();
+  },
+);
+
+test("the assigned scorekeeper can reopen an event and replace its results only after a successful repost", async () => {
+  const post = vi
+    .fn<() => Promise<Response>>()
+    .mockResolvedValueOnce(
+      json({ code: "POST_FAILED", message: "Please retry posting." }, 409),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  renderDetails(publishedEvent, post);
+
+  const unpost = await screen.findByRole("button", { name: "Un-post" });
+  const published = screen.getByRole("region", { name: "Published results" });
+  expect(
+    await within(published).findByRole("cell", { name: "9" }),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeDisabled();
+
+  fireEvent.click(unpost);
+  await waitFor(() =>
+    expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeEnabled(),
+  );
+  expect(screen.getByText("IN_PROGRESS")).toBeVisible();
+  expect(screen.queryByText(/under revision/i)).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Post Scores" }),
+  ).not.toBeInTheDocument();
+  expect(within(published).getByRole("cell", { name: "9" })).toBeVisible();
+
+  const dialog = await reviewResults();
+  const confirm = within(dialog).getByRole("button", {
+    name: "Confirm posting",
+  });
+  fireEvent.click(confirm);
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "Please retry posting.",
+  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.getByText("IN_PROGRESS")).toBeVisible();
+  expect(within(published).getByRole("cell", { name: "9" })).toBeVisible();
+
+  fireEvent.click(screen.getByRole("button", { name: "Post Scores" }));
+  const retry = await screen.findByRole("dialog", { name: "Post scores?" });
+  fireEvent.click(
+    within(retry).getByRole("button", { name: "Confirm posting" }),
+  );
+  expect(
+    await within(published).findByRole("cell", { name: "6" }),
+  ).toBeVisible();
+  expect(
+    within(published).queryByRole("cell", { name: "9" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText("FINISHED")).toBeVisible();
+  expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeDisabled();
+});
+
+test("a rejected un-post leaves the published event unchanged", async () => {
+  renderDetails(publishedEvent, undefined, () =>
+    json(
+      { code: "TOURNAMENT_CLOSED", message: "The tournament is closed." },
+      409,
+    ),
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Un-post" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The tournament is closed.",
+  );
+  expect(screen.getByText("FINISHED")).toBeVisible();
+  expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeDisabled();
+  expect(
+    await within(
+      screen.getByRole("region", { name: "Published results" }),
+    ).findByRole("cell", { name: "9" }),
+  ).toBeVisible();
+});
+
+test("an unassigned scorekeeper has no un-post action", async () => {
+  renderDetails({ ...publishedEvent, scorekeeperId: 3 });
+  expect(
+    await screen.findByRole("region", { name: "Published results" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Un-post" }),
+  ).not.toBeInTheDocument();
+});
+
+test("reopening the page during corrections shows the last published standings", async () => {
+  renderDetails({ status: "IN_PROGRESS", resultState: "STALE" });
+  const published = await screen.findByRole("region", {
+    name: "Published results",
+  });
+  expect(
+    await within(published).findByRole("cell", { name: "9" }),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeEnabled();
   expect(
     screen.queryByRole("button", { name: "Post Scores" }),
   ).not.toBeInTheDocument();

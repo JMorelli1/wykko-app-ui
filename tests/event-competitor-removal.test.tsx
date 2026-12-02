@@ -81,6 +81,10 @@ beforeEach(() => {
         ],
       });
     }
+    if (url === `${eventUrl}/scores/unpost` && init?.method === "POST") {
+      status = "IN_PROGRESS";
+      return new Response(null, { status: 204 });
+    }
     if (url === `${eventUrl}/entries`) return json(entries);
     if (url === "/api/users") return json([]);
     if (url === "/api/auth/csrf")
@@ -96,13 +100,14 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function open() {
+async function open(tournamentStatus = "ACTIVE") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   });
   queryClient.setQueryData(tournamentKeys.detail(7), {
     tournamentId: 7,
     name: "Pinecrest Fall Tournament",
+    status: tournamentStatus,
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -113,6 +118,53 @@ async function open() {
     await screen.findByRole("list", { name: "Event competitors" }),
   ).findByText("Ava Jones");
 }
+
+test("an administrator can un-post and edit an event while its published standings remain visible", async () => {
+  status = "FINISHED";
+  await open();
+
+  const published = screen.getByRole("region", { name: "Published results" });
+  expect(
+    await within(published).findByRole("rowheader", { name: "Ava Jones" }),
+  ).toBeVisible();
+  const edit = screen.getByRole("button", { name: "Edit event" });
+  expect(edit).toBeDisabled();
+
+  const unpost = screen.getByRole("button", { name: "Un-post" });
+  fireEvent.click(unpost);
+  fireEvent.click(unpost);
+
+  await waitFor(() => expect(edit).toBeEnabled());
+  expect(
+    within(published).getByRole("rowheader", { name: "Ava Jones" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Un-post" }),
+  ).not.toBeInTheDocument();
+  expect(
+    fetchApi.mock.calls.filter(([url]) => url === `${eventUrl}/scores/unpost`),
+  ).toEqual([
+    [`${eventUrl}/scores/unpost`, expect.objectContaining({ method: "POST" })],
+  ]);
+});
+
+test("a closed tournament keeps the administrator's published event read-only", async () => {
+  status = "FINISHED";
+  await open("CLOSED");
+
+  expect(
+    screen.getByRole("region", { name: "Published results" }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Un-post" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Edit event" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Remove Ava Jones" }),
+  ).not.toBeInTheDocument();
+});
 
 const removeButton = (name: string) =>
   screen.getByRole("button", { name: `Remove ${name}` });

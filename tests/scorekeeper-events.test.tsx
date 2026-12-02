@@ -4,6 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AssignedEventsList } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventsList";
 import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventDetails";
 
+vi.mock("@/components/Session", () => ({
+  useSession: () => ({ account: { accountRole: "scorekeeper", id: "2" } }),
+}));
+
 const fetchApi = vi.fn<typeof fetch>();
 
 const eventsUrl = "/api/tournaments/7/events";

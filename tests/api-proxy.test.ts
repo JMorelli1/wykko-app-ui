@@ -5,6 +5,7 @@ import { POST as calculateScores } from "@/app/api/tournaments/[id]/events/[even
 import { POST as postScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/post/route";
 import { GET as publishedScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/published/route";
 import { PUT as saveScore } from "@/app/api/tournaments/[id]/events/[eventId]/scores/route";
+import { POST as unpostScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/unpost/route";
 import { proxyAuth } from "@/lib/server/api-proxy";
 import { getSessionCookie } from "@/lib/server/api";
 
@@ -208,6 +209,7 @@ test.each([
 test.each([
   { method: "POST", suffix: "/calculate", route: calculateScores, status: 200 },
   { method: "POST", suffix: "/post", route: postScores, status: 204 },
+  { method: "POST", suffix: "/unpost", route: unpostScores, status: 204 },
   { method: "GET", suffix: "/published", route: publishedScores, status: 200 },
   { method: "PUT", suffix: "", route: saveScore, status: 200 },
 ])(
