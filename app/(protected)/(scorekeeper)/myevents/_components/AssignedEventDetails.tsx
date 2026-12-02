@@ -5,7 +5,6 @@ import {
   PublishedResults,
   StandingsTable,
 } from "@/components/EventResults/EventResults";
-import styles from "@/components/EventResults/EventResults.module.css";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +26,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ScoreEntryGrid } from "./ScoreEntryGrid";
+import styles from "./AssignedEventDetails.module.css";
 
 export function AssignedEventDetails({
   tournamentId,
@@ -67,10 +67,13 @@ function AssignedEvent({
   const published = saved?.resultState === "PUBLISHED";
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
-  const [pendingSaves, setPendingSaves] = useState(0);
+  const pendingSaves = useRef(0);
+  const [saving, setSaving] = useState(false);
   const postButton = useRef<HTMLButtonElement>(null);
   const posting = useRef(false);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const scoresHeading = useRef<HTMLHeadingElement>(null);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const publishedSection = useRef<HTMLDivElement>(null);
   const calculation = useMutation({
     mutationFn: () => createScoreClient(tournamentId, eventId).calculate(),
     onError: redirectIfSignedOut,
@@ -105,30 +108,55 @@ function AssignedEvent({
     ...scoreOptions(tournamentId, eventId),
     enabled: Boolean(saved),
   });
+  const phase = published ? "published" : calculation.data ? "review" : "entry";
+  const previousPhase = useRef(phase);
+
+  useEffect(() => {
+    const previous = previousPhase.current;
+    previousPhase.current = phase;
+
+    if (previous === phase) return;
+    if (phase === "review") reviewHeading.current?.focus();
+    if (phase === "entry" && previous === "review") {
+      scoresHeading.current?.focus();
+    }
+    if (phase === "published" && previous === "review") {
+      // The dialog restores focus on close before the published view takes it.
+      const frame = requestAnimationFrame(() =>
+        publishedSection.current?.focus(),
+      );
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [phase]);
 
   useEffect(() => {
     [event.error, entries.error, scores.error].some(redirectIfSignedOut);
   }, [event.error, entries.error, scores.error]);
 
-  if (!valid) {
-    return (
-      <>
-        <PageContentHeader title="Event details" eyebrow="Scorekeeper" />
+  const backLink = (
+    <LinkButton
+      variant="outline"
+      href={`/myevents?tournamentId=${tournamentId}`}
+    >
+      <ArrowLeft aria-hidden="true" />
+      Back to My Events
+    </LinkButton>
+  );
 
-        <Alert
-          title="Invalid event link."
-          message="Return to My Events and open an assigned event."
+  if (!valid || !saved) {
+    return (
+      <div className={styles.page}>
+        <PageContentHeader
+          title="Event details"
+          eyebrow="Scorekeeper"
+          extraActions={backLink}
         />
-      </>
-    );
-  }
-
-  if (!saved) {
-    return (
-      <>
-        <PageContentHeader title="Event details" eyebrow="Scorekeeper" />
-
-        {event.isError ? (
+        {!valid ? (
+          <Alert
+            title="Invalid event link."
+            message="Return to My Events and open an assigned event."
+          />
+        ) : event.isError ? (
           <Alert
             title={missing ? "Event not available." : "Unable to open event."}
             message={
@@ -136,31 +164,31 @@ function AssignedEvent({
                 ? "This event is not assigned to you or is no longer available."
                 : event.error.message
             }
+            action={
+              !missing && (
+                <Button variant="link" onClick={() => void event.refetch()}>
+                  Try again
+                </Button>
+              )
+            }
           />
         ) : (
           <Alert tone="loading" message="Loading event…" />
         )}
-      </>
+      </div>
     );
   }
 
   return (
-    <section aria-labelledby="scorekeeper-event-heading">
+    <section
+      className={styles.page}
+      aria-labelledby="scorekeeper-event-heading"
+    >
       <PageContentHeader
         title={saved.name}
         titleId="scorekeeper-event-heading"
-        titleRef={heading}
         eyebrow="Scorekeeper"
-        description="Assigned event"
-        extraActions={
-          <LinkButton
-            variant="outline"
-            href={`/myevents?tournamentId=${tournamentId}`}
-            aria-label="Back to my events"
-          >
-            <ArrowLeft aria-hidden="true" />
-          </LinkButton>
-        }
+        extraActions={backLink}
       />
 
       {event.isError && (
@@ -173,7 +201,7 @@ function AssignedEvent({
           }
         />
       )}
-      <dl>
+      <dl className={styles.summary}>
         <div>
           <dt>Assigned Ring</dt>
           <dd>{saved.ring?.name ?? "Not assigned"}</dd>
@@ -192,15 +220,34 @@ function AssignedEvent({
             </Badge>
           </dd>
         </div>
+
+        <div>
+          <dt>Competitors</dt>
+          <dd>
+            {entries.data?.length ??
+              saved.entryCount ??
+              (entries.isPending ? "Loading…" : "Unavailable")}
+          </dd>
+        </div>
       </dl>
 
       {published && (
-        <PublishedResults tournamentId={tournamentId} eventId={eventId} />
+        <div
+          className={styles.panel}
+          role="group"
+          aria-label="Published standings"
+          ref={publishedSection}
+          tabIndex={-1}
+        >
+          <PublishedResults tournamentId={tournamentId} eventId={eventId} />
+        </div>
       )}
 
       {!published && calculation.data && (
-        <section aria-label="Results review" className={styles.results}>
-          <h2>Review results</h2>
+        <section aria-label="Results review" className={styles.panel}>
+          <h2 ref={reviewHeading} tabIndex={-1}>
+            Review results
+          </h2>
           <StandingsTable results={calculation.data} />
           <div className={styles.actions}>
             <Button variant="outline" onClick={() => calculation.reset()}>
@@ -213,7 +260,7 @@ function AssignedEvent({
                 setConfirming(true);
               }}
             >
-              Post Scores
+              Post scores
             </Button>
           </div>
         </section>
@@ -224,10 +271,10 @@ function AssignedEvent({
           title="Post scores?"
           description="Posting these results locks scores, entries, and scoring setup for this event."
           busy={post.isPending}
-          finalFocus={() => postButton.current ?? heading.current ?? false}
+          finalFocus={() => postButton.current ?? false}
           onClose={() => setConfirming(false)}
         >
-          <div className={styles.results}>
+          <div className={styles.confirmation}>
             {post.isError && (
               <Alert
                 title="Unable to post scores."
@@ -261,8 +308,17 @@ function AssignedEvent({
         </Dialog>
       )}
 
-      <section aria-labelledby="assigned-event-scores">
-        <h2 id="assigned-event-scores">Score Entry</h2>
+      <section className={styles.panel} aria-labelledby="assigned-event-scores">
+        <h2 id="assigned-event-scores" ref={scoresHeading} tabIndex={-1}>
+          {published ? "Judge scores" : "Score entry"}
+        </h2>
+
+        {phase === "entry" && saved.ring && (
+          <p className={styles.hint} id="assigned-event-score-hint">
+            Enter scores from 0 to 10 with up to 3 decimal places. Scores save
+            when you leave a field.
+          </p>
+        )}
 
         {scores.isPending && <Alert tone="loading" message="Loading scores…" />}
 
@@ -281,7 +337,7 @@ function AssignedEvent({
           />
         )}
 
-        {scores.data && entries.data && (
+        {scores.data && !!entries.data?.length && (
           <ScoreEntryGrid
             tournamentId={tournamentId}
             eventId={saved.eventId}
@@ -294,13 +350,19 @@ function AssignedEvent({
               calculation.isPending ||
               Boolean(calculation.data)
             }
-            onSavePendingChange={(change) =>
-              setPendingSaves((count) => count + change)
+            describedBy={
+              phase === "entry" && saved.ring
+                ? "assigned-event-score-hint"
+                : undefined
             }
+            onSavePendingChange={(change) => {
+              pendingSaves.current += change;
+              setSaving(pendingSaves.current > 0);
+            }}
           />
         )}
 
-        {!saved.ring && (
+        {!saved.ring && !published && (
           <Alert
             tone="warning"
             title="Score entry unavailable."
@@ -310,6 +372,15 @@ function AssignedEvent({
 
         {!published && !calculation.data && (
           <>
+            {saving && (
+              <Alert
+                tone="loading"
+                message="Saving scores before calculation…"
+              />
+            )}
+            {calculation.isPending && (
+              <Alert tone="loading" message="Calculating results…" />
+            )}
             {calculation.isError && (
               <Alert
                 title="Unable to calculate results."
@@ -320,58 +391,23 @@ function AssignedEvent({
                 }
               />
             )}
-            <Button
-              disabled={
-                !saved.ring ||
-                !entries.data?.length ||
-                !scores.data ||
-                pendingSaves > 0 ||
-                calculation.isPending
-              }
-              onClick={() => calculation.mutate()}
-            >
-              {calculation.isPending ? "Calculating…" : "Calculate results"}
-            </Button>
-          </>
-        )}
-      </section>
-
-      <section aria-labelledby="assigned-event-competitors">
-        <h2 id="assigned-event-competitors">Competitors</h2>
-
-        {entries.isPending && (
-          <Alert tone="loading" message="Loading competitors…" />
-        )}
-
-        {entries.isError && (
-          <Alert
-            title={
-              entries.data
-                ? "Could not refresh competitors."
-                : "Unable to load competitors."
-            }
-            action={
-              <Button variant="link" onClick={() => void entries.refetch()}>
-                Try again
+            <div className={styles.actions}>
+              <Button
+                disabled={
+                  !saved.ring ||
+                  !entries.data?.length ||
+                  !scores.data ||
+                  saving ||
+                  calculation.isPending
+                }
+                onClick={() => {
+                  if (pendingSaves.current === 0) calculation.mutate();
+                }}
+              >
+                {calculation.isPending ? "Calculating…" : "Calculate results"}
               </Button>
-            }
-          />
-        )}
-
-        {entries.isSuccess && entries.data.length === 0 && (
-          <Alert tone="empty" message="No competitors in this event yet." />
-        )}
-
-        {!!entries.data?.length && (
-          <CommonList aria-label="Event competitors">
-            {entries.data.map((entry) => (
-              <CommonListItem
-                key={entry.eventEntryId}
-                title={`${entry.firstName} ${entry.lastName}`}
-                subtitle={`Entry #${entry.eventEntryId}`}
-              />
-            ))}
-          </CommonList>
+            </div>
+          </>
         )}
       </section>
     </section>

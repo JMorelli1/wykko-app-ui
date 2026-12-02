@@ -86,21 +86,22 @@ export function PublishedResults({
       {results.isPending && (
         <Alert tone="loading" message="Loading published results…" />
       )}
-      {results.isError ? (
+      {results.isError && (
         <Alert
-          title="Unable to load published results."
-          message={
-            <>
-              {results.error.message}{" "}
-              <Button variant="link" onClick={() => void results.refetch()}>
-                Try again
-              </Button>
-            </>
+          title={
+            results.data
+              ? "Could not refresh published results."
+              : "Unable to load published results."
+          }
+          message={results.error.message}
+          action={
+            <Button variant="link" onClick={() => void results.refetch()}>
+              Try again
+            </Button>
           }
         />
-      ) : (
-        results.data && <StandingsTable results={results.data} />
       )}
+      {results.data && <StandingsTable results={results.data} />}
     </section>
   );
 }

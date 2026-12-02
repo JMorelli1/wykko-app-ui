@@ -210,7 +210,7 @@ test("opens an assigned event and shows its competitors", async () => {
 
   expect(
     screen.getByRole("link", {
-      name: "Back to my events",
+      name: "Back to My Events",
     }),
   ).toHaveAttribute("href", "/myevents?tournamentId=7");
 });

@@ -1,0 +1,76 @@
+.page {
+  display: grid;
+  gap: 1.5rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.summary,
+.panel {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--radius);
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-primary);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 1rem;
+}
+
+.summary dt,
+.hint {
+  color: var(--wykko-text-muted);
+}
+
+.summary dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.panel,
+.confirmation {
+  display: grid;
+  gap: 1rem;
+}
+
+.panel > h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.panel > section {
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.confirmation {
+  margin-block-start: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.panel:focus,
+.panel > h2:focus {
+  outline: 2px solid var(--wykko-control-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 610px) {
+  .page {
+    gap: 1rem;
+  }
+
+  .actions > button {
+    flex: 1 1 max-content;
+  }
+}

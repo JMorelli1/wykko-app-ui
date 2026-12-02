@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import styles from "@/components/ui/field-feedback.module.css";
 import type { EventEntry } from "@/lib/events/client";
 import { createScoreClient, type SavedScore } from "@/lib/scores/client";
+import gridStyles from "./ScoreEntryGrid.module.css";
 
 type ScoreEntryGridProps = {
   tournamentId: number;
@@ -12,6 +14,7 @@ type ScoreEntryGridProps = {
   entries: EventEntry[];
   scores: SavedScore[];
   disabled?: boolean;
+  describedBy?: string;
   onSavePendingChange?: (change: 1 | -1) => void;
 };
 
@@ -26,11 +29,16 @@ export function ScoreEntryGrid({
   entries,
   scores,
   disabled = false,
+  describedBy,
   onSavePendingChange,
 }: ScoreEntryGridProps) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const judgePositions = Array.from(
+    { length: judgeCount },
+    (_, index) => index + 1,
+  );
 
   useEffect(() => {
     setValues((current) => {
@@ -119,94 +127,87 @@ export function ScoreEntryGrid({
   }
 
   return (
-    <section aria-labelledby="score-entry-heading">
-      <h2 id="score-entry-heading">Judge Scores</h2>
+    <div
+      className={gridStyles.cards}
+      role="region"
+      aria-label="Competitor scores"
+      aria-describedby={describedBy}
+    >
+      {entries.map((entry) => {
+        const name = `${entry.firstName} ${entry.lastName}`;
+        const headingId = `score-${eventId}-${entry.eventEntryId}-name`;
 
-      <div style={{ overflowX: "auto" }}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Competitor</th>
+        return (
+          <section
+            key={entry.eventEntryId}
+            className={gridStyles.card}
+            aria-labelledby={headingId}
+          >
+            <h3 id={headingId}>{name}</h3>
+            <div className={gridStyles.judges}>
+              {judgePositions.map((judgeChairNumber) => {
+                const key = fieldKey(entry.eventEntryId, judgeChairNumber);
+                const inputId = `score-${eventId}-${key}`;
 
-              {Array.from({ length: judgeCount }, (_, index) => (
-                <th key={index + 1} scope="col">
-                  Judge {index + 1}
-                </th>
-              ))}
-            </tr>
-          </thead>
+                return (
+                  <div key={judgeChairNumber} className={gridStyles.field}>
+                    <label htmlFor={inputId}>Judge {judgeChairNumber}</label>
+                    <Input
+                      id={inputId}
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="10"
+                      step="0.001"
+                      value={values[key] ?? ""}
+                      disabled={disabled || saving[key]}
+                      aria-label={`${name}, Judge ${judgeChairNumber}`}
+                      aria-invalid={Boolean(errors[key])}
+                      aria-describedby={
+                        errors[key] ? `${inputId}-error` : undefined
+                      }
+                      onChange={(event) => {
+                        const value = event.target.value;
 
-          <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.eventEntryId}>
-                <th scope="row">
-                  {entry.firstName} {entry.lastName}
-                </th>
+                        setValues((current) => ({
+                          ...current,
+                          [key]: value,
+                        }));
+                      }}
+                      onBlur={(event) =>
+                        void saveScore(
+                          entry.eventEntryId,
+                          judgeChairNumber,
+                          event.target.value,
+                        )
+                      }
+                    />
 
-                {Array.from({ length: judgeCount }, (_, index) => {
-                  const judgeChairNumber = index + 1;
-                  const key = fieldKey(entry.eventEntryId, judgeChairNumber);
+                    {saving[key] && (
+                      <div className={styles.pending} role="status">
+                        Saving…
+                      </div>
+                    )}
 
-                  return (
-                    <td key={judgeChairNumber}>
-                      <input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="0.001"
-                        value={values[key] ?? ""}
-                        disabled={disabled || saving[key]}
-                        aria-label={`${entry.firstName} ${entry.lastName}, Judge ${judgeChairNumber}`}
-                        aria-invalid={Boolean(errors[key])}
-                        aria-describedby={
-                          errors[key]
-                            ? `score-${eventId}-${key}-error`
-                            : undefined
-                        }
-                        onChange={(event) => {
-                          const value = event.target.value;
-
-                          setValues((current) => ({
-                            ...current,
-                            [key]: value,
-                          }));
-                        }}
-                        onBlur={(event) =>
-                          void saveScore(
-                            entry.eventEntryId,
-                            judgeChairNumber,
-                            event.target.value,
-                          )
-                        }
-                      />
-
-                      {saving[key] && (
-                        <div className={styles.pending} role="status">
-                          Saving…
-                        </div>
-                      )}
-
-                      {errors[key] && (
-                        <div
-                          className={styles.error}
-                          id={`score-${eventId}-${key}-error`}
-                          role="alert"
-                        >
-                          <span className="sr-only">
-                            {entry.firstName} {entry.lastName}, Judge{" "}
-                            {judgeChairNumber}:
-                          </span>{" "}
-                          {errors[key]}
-                        </div>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+                    {errors[key] && (
+                      <div
+                        className={styles.error}
+                        id={`${inputId}-error`}
+                        role="alert"
+                      >
+                        <span className="sr-only">
+                          {name}, Judge {judgeChairNumber}:
+                        </span>{" "}
+                        {errors[key]}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }
