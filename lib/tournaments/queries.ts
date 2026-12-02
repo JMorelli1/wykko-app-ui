@@ -7,7 +7,12 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { CreateTournamentRequest, Ring, RingInput } from "./types";
+import type {
+  CreateTournamentRequest,
+  Ring,
+  RingInput,
+  Tournament,
+} from "./types";
 import { createTournamentClient } from "./client";
 
 export const tournamentKeys = {
@@ -101,6 +106,32 @@ export function useCreateTournament() {
       void client.invalidateQueries({
         queryKey: tournamentKeys.list,
         refetchType: "none",
+      });
+    },
+  });
+}
+
+export function useCloseTournament(id: number) {
+  const client = useQueryClient();
+  const [api] = useState(createTournamentClient);
+  return useMutation({
+    mutationFn: () => api.close(id),
+    onSuccess: async (closed) => {
+      const detailKey = tournamentKeys.detail(id);
+      await Promise.all([
+        client.cancelQueries({ queryKey: detailKey, exact: true }),
+        client.cancelQueries({ queryKey: tournamentKeys.list, exact: true }),
+      ]);
+      client.setQueryData<Tournament>(detailKey, closed);
+      client.setQueryData<Tournament[]>(tournamentKeys.list, (tournaments) =>
+        tournaments?.map((tournament) =>
+          tournament.tournamentId === closed.tournamentId ? closed : tournament,
+        ),
+      );
+      void client.invalidateQueries({ queryKey: detailKey, exact: true });
+      void client.invalidateQueries({
+        queryKey: tournamentKeys.list,
+        exact: true,
       });
     },
   });

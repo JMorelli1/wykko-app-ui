@@ -25,6 +25,9 @@ describe("tournament messages", () => {
       "save",
       "We couldn’t confirm the tournament was saved.",
     ],
+    ["TOURNAMENT_EVENTS_NOT_POSTED", "close", "Cannot close tournament yet."],
+    ["TOURNAMENT_CLOSED", "close", "This tournament is closed."],
+    ["CONNECTION_ERROR", "close", "Unable to close tournament."],
   ] as const)("%s while trying to %s says %s", (code, action, title) => {
     expect(tournamentNotice(new ApiError(code), action).title).toBe(title);
   });

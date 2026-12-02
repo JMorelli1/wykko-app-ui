@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { GET, POST } from "@/app/api/tournaments/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
+import { POST as closeTournament } from "@/app/api/tournaments/[id]/close/route";
 import * as eventsRoute from "@/app/api/tournaments/[id]/events/route";
 import { DELETE as deleteEvent } from "@/app/api/tournaments/[id]/events/[eventId]/route";
 import {
@@ -507,3 +508,44 @@ test.each(["0", "abc", "1/2"])(
     expect(fetch).not.toHaveBeenCalled();
   },
 );
+
+test("forwards tournament closure with CSRF token and relays 409 conflicts", async () => {
+  const conflict = {
+    code: "TOURNAMENT_EVENTS_NOT_POSTED",
+    message: "Post the results for every event before closing the tournament.",
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(conflict, { status: 409 }));
+  vi.stubGlobal("fetch", fetch);
+
+  const response = await closeTournament(
+    new Request("http://localhost:3000/api/tournaments/7/close", {
+      method: "POST",
+      headers: forwardedHeaders,
+    }),
+    { params: Promise.resolve({ id: "7" }) },
+  );
+
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe("http://localhost:8000/tournaments/7/close");
+  expect(options.method).toBe("POST");
+  expect(options.headers.get("x-csrf-token")).toBe("masked");
+  expect(options.headers.get("cookie")).toBe("SESSION=abc");
+  expect(response.status).toBe(409);
+  expect(await response.json()).toEqual(conflict);
+});
+
+test("rejects an invalid tournament id on close before calling the API", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const response = await closeTournament(
+    new Request("http://localhost:3000/api/tournaments/bad/close", {
+      method: "POST",
+    }),
+    { params: Promise.resolve({ id: "bad" }) },
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ code: "INVALID_ID" });
+  expect(fetch).not.toHaveBeenCalled();
+});

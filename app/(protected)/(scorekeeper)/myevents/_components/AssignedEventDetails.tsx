@@ -25,6 +25,8 @@ import {
 import { createScoreClient } from "@/lib/scores/client";
 import { publishedResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { tournamentOptions } from "@/lib/tournaments/queries";
+import { isTournamentClosed } from "@/lib/tournaments/types";
 import { ScoreEntryGrid } from "./ScoreEntryGrid";
 
 export function AssignedEventDetails({
@@ -55,6 +57,13 @@ function AssignedEvent({
 
   const eventId = valid ? parsedId : 0;
 
+  const tournament = useQuery({
+    ...tournamentOptions(tournamentId),
+    enabled: valid,
+    retry: false,
+  });
+  const closed = isTournamentClosed(tournament.data);
+
   const event = useQuery({
     ...eventOptions(tournamentId, eventId),
     enabled: valid,
@@ -64,6 +73,7 @@ function AssignedEvent({
   const saved = missing ? undefined : event.data;
 
   const published = saved?.resultState === "PUBLISHED";
+  const readOnly = published || closed;
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [pendingSaves, setPendingSaves] = useState(0);
@@ -150,7 +160,7 @@ function AssignedEvent({
         titleId="scorekeeper-event-heading"
         titleRef={heading}
         eyebrow="Scorekeeper"
-        description="Assigned event"
+        description={closed ? "Assigned event · Tournament closed" : "Assigned event"}
         extraActions={
           <LinkButton
             variant="outline"
@@ -179,11 +189,17 @@ function AssignedEvent({
         </div>
       </dl>
 
+      {closed && !published && (
+        <StatusMessage>
+          This tournament is closed. Score entry is disabled.
+        </StatusMessage>
+      )}
+
       {published && (
         <PublishedResults tournamentId={tournamentId} eventId={eventId} />
       )}
 
-      {!published && calculation.data && (
+      {!readOnly && calculation.data && (
         <section aria-label="Results review" className={styles.results}>
           <h2>Review results</h2>
           <StandingsTable results={calculation.data} />
@@ -204,7 +220,7 @@ function AssignedEvent({
         </section>
       )}
 
-      {confirming && !published && (
+      {confirming && !readOnly && (
         <Dialog
           title="Post scores?"
           description="Posting these results locks scores, entries, and scoring setup for this event."
@@ -264,7 +280,7 @@ function AssignedEvent({
             scores={scores.data}
             disabled={
               !saved.ring ||
-              published ||
+              readOnly ||
               calculation.isPending ||
               Boolean(calculation.data)
             }
@@ -281,7 +297,7 @@ function AssignedEvent({
           />
         )}
 
-        {!published && !calculation.data && (
+        {!readOnly && !calculation.data && (
           <>
             {calculation.isError && (
               <Alert

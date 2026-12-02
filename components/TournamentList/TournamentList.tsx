@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { useSession } from "@/components/Session";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { StatusMessage } from "@/components/ui/status-message";
@@ -14,7 +15,7 @@ import {
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import { canManageTournaments } from "@/lib/tournaments/permissions";
-import type { Tournament } from "@/lib/tournaments/types";
+import { isTournamentClosed, type Tournament } from "@/lib/tournaments/types";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import styles from "./TournamentList.module.css";
 
@@ -108,6 +109,12 @@ const TournamentList = () => {
                   <time dateTime={tournament.startTimestamp}>
                     {formatStart(tournament.startTimestamp, browserZone)}
                   </time>
+                  {isTournamentClosed(tournament) && (
+                    <>
+                      {" "}
+                      <Badge variant="inactive">Closed</Badge>
+                    </>
+                  )}
                 </p>
               </div>
               {role && (

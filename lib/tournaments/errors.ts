@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/api/errors";
 import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 
-export type TournamentAction = "list" | "open" | "save";
+export type TournamentAction = "list" | "open" | "save" | "close";
 
 /** True when the tournament could not be found (unknown id or a malformed one). */
 export function isNotFound(error: unknown): boolean {
@@ -34,6 +34,22 @@ export function tournamentNotice(
         message:
           "It may have been removed, or the link may be incorrect. Return to the list and try again.",
       };
+    case "TOURNAMENT_EVENTS_NOT_POSTED":
+      return {
+        title: "Cannot close tournament yet.",
+        message:
+          error instanceof ApiError && error.serverMessage
+            ? error.serverMessage
+            : "Post the results for every event before closing the tournament.",
+      };
+    case "TOURNAMENT_CLOSED":
+      return {
+        title: "This tournament is closed.",
+        message:
+          error instanceof ApiError && error.serverMessage
+            ? error.serverMessage
+            : "Closed tournaments are read-only and cannot be changed or reopened.",
+      };
     case "INVALID_INPUT":
       return {
         title: "Check the highlighted fields.",
@@ -57,6 +73,13 @@ export function tournamentNotice(
     case "UNAUTHENTICATED":
       return authNotice(new ApiError(code));
     default:
+      if (action === "close") {
+        return {
+          title: "Unable to close tournament.",
+          message:
+            "The tournament remains open. Check your connection and try again.",
+        };
+      }
       if (action === "save") {
         return {
           title: "We couldn’t confirm the tournament was saved.",
