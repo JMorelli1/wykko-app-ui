@@ -186,6 +186,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
                       type="button"
                       variant="secondary"
                       aria-label={`Edit ${event.name}`}
+                      disabled={event.resultState === "PUBLISHED"}
                       onClick={(click) =>
                         openAction({ mode: "edit", event }, click.currentTarget)
                       }
@@ -196,6 +197,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
                       type="button"
                       variant="destructive"
                       aria-label={`Delete ${event.name}`}
+                      disabled={event.resultState === "PUBLISHED"}
                       onClick={(click) =>
                         openAction(
                           { mode: "delete", event },

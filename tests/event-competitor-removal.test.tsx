@@ -61,7 +61,26 @@ beforeEach(() => {
   removal = async () => new Response(null, { status: 204 });
   fetchApi.mockReset();
   fetchApi.mockImplementation(async (url, init) => {
-    if (url === eventUrl) return json({ ...event, status });
+    if (url === eventUrl)
+      return json({
+        ...event,
+        status,
+        resultState: status === "FINISHED" ? "PUBLISHED" : null,
+      });
+    if (url === `${eventUrl}/scores/published`) {
+      return json({
+        eventId: 41,
+        judgeCount: 3,
+        standings: [
+          {
+            ...ava,
+            placementTotal: 3,
+            average: 1,
+            place: 1,
+          },
+        ],
+      });
+    }
     if (url === `${eventUrl}/entries`) return json(entries);
     if (url === "/api/users") return json([]);
     if (url === "/api/auth/csrf")
@@ -90,7 +109,9 @@ async function open() {
       <EventDetails tournamentId={7} routeId="41" />
     </QueryClientProvider>,
   );
-  await screen.findByText("Ava Jones");
+  await within(
+    await screen.findByRole("list", { name: "Event competitors" }),
+  ).findByText("Ava Jones");
 }
 
 const removeButton = (name: string) =>
@@ -224,12 +245,21 @@ test("a pending removal cannot be submitted twice", async () => {
   expect(deletes()).toHaveLength(1);
 });
 
-test("a posted event disables removal and explains why", async () => {
+test("a posted event disables entry and scoring setup changes", async () => {
   status = "FINISHED";
   await open();
 
   expect(removeButton("Ava Jones")).toBeDisabled();
   expect(removeButton("Noah Smith")).toBeDisabled();
+  for (const name of ["Add competitor", "Edit event", "Assign ring"]) {
+    expect(screen.getByRole("button", { name })).toBeDisabled();
+  }
+  const presentation = screen.getByRole("region", {
+    name: "Published results",
+  });
+  expect(
+    await within(presentation).findByRole("rowheader", { name: "Ava Jones" }),
+  ).toBeVisible();
   expect(
     screen.getByText(
       /Results have been posted, so competitors cannot be removed\./,

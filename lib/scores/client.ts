@@ -11,6 +11,25 @@ const scoreSchema = z.object({
 
 const scoreListSchema = z.array(scoreSchema);
 
+const resultsSchema = z.object({
+  eventId: z.number().int().positive(),
+  judgeCount: z.number().int().positive(),
+  standings: z
+    .array(
+      z.object({
+        eventEntryId: z.number().int().positive(),
+        registrationId: z.number().int().positive(),
+        firstName: z.string(),
+        lastName: z.string(),
+        placementTotal: z.number().int(),
+        average: z.number(),
+        place: z.number().int().positive().nullable(),
+      }),
+    )
+    .min(1),
+});
+
+export type EventResults = z.infer<typeof resultsSchema>;
 export type SavedScore = z.infer<typeof scoreSchema>;
 
 export function createScoreClient(tournamentId: number, eventId: number) {
@@ -19,7 +38,15 @@ export function createScoreClient(tournamentId: number, eventId: number) {
   const base =
     `/api/tournaments/${encodeURIComponent(tournamentId)}/events/${encodeURIComponent(eventId)}/scores` as const;
 
+  const scopedResults = resultsSchema.refine(
+    (results) => results.eventId === eventId,
+  );
+
   return {
+    calculate: () =>
+      api.request(`${base}/calculate`, scopedResults, { method: "POST" }),
+    post: () => api.empty(`${base}/post`, { method: "POST" }),
+    published: () => api.request(`${base}/published`, scopedResults),
     list: () =>
       api.request(
         base,
