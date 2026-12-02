@@ -11,7 +11,7 @@ import { useRef, useState } from "react";
 import SelectedTournamentOverview from "./SelectedTournamentOverview";
 import { TournamentCreationDialog } from "./TournamentCreationDialog";
 
-import styles from './AdminOverviewPage.module.css';
+import styles from "./AdminOverviewPage.module.css";
 
 export default function AdminOverviewPage() {
   return (
