@@ -166,10 +166,24 @@
   box-shadow: var(--wykko-shadow-card);
   color: var(--wykko-text-primary);
 }
-.role {
-  display: block;
-  margin-bottom: 0.5rem;
+.panelPerson {
+  display: grid;
+  gap: 0.15rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--wykko-border-default);
+  overflow-wrap: anywhere;
+}
+.panelPerson small {
   color: var(--wykko-text-secondary);
+  font-size: 0.875rem;
+}
+.panelPerson .role {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 .theme,
 .logout {
@@ -194,6 +208,17 @@
   margin-top: 0.5rem;
   border-top: 1px solid var(--wykko-border-default);
 }
+/* On narrow screens the trigger shrinks to the avatar; name and email stay in the panel. */
+@media (max-width: 768px) {
+  .person,
+  .accountTrigger > svg {
+    display: none;
+  }
+  .accountTrigger {
+    padding: 0.25rem;
+    border-radius: 50%;
+  }
+}
 @media (max-width: 610px) {
   .topRow {
     flex-wrap: wrap;
@@ -210,10 +235,6 @@
   }
   .account {
     max-width: calc(100% - 5.5rem);
-  }
-  .accountTrigger {
-    gap: 0.35rem;
-    padding: 0.25rem;
   }
   .avatar {
     width: 2rem;

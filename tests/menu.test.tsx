@@ -1,6 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as rtlRender,
+  screen,
+  within,
+} from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import Menu from "@/components/Menu";
 import { PageLayout } from "@/components/PageLayout";
@@ -144,6 +149,13 @@ test("shows the account email when a display name is unavailable", () => {
   } finally {
     mocks.session.account.firstName = previous;
   }
+});
+test("lists the account details in the account menu", () => {
+  render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
+  const panel = screen.getByRole("button", { name: "Sign out" }).parentElement!;
+  expect(within(panel).getByText("alex@example.com")).toBeInTheDocument();
+  expect(within(panel).getByText("Administrator")).toBeInTheDocument();
 });
 test("signs out and prevents another click while busy", () => {
   const view = render(<Menu />);

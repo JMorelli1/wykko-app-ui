@@ -64,9 +64,15 @@ export function AccountMenu() {
       </button>
       {open && (
         <div id={id} className={styles.panel}>
-          <small className={styles.role}>
-            {account.accountRole === "admin" ? "Administrator" : "Scorekeeper"}
-          </small>
+          <div className={styles.panelPerson}>
+            <strong>{name}</strong>
+            {names.length > 0 && <small>{account.email}</small>}
+            <small className={styles.role}>
+              {account.accountRole === "admin"
+                ? "Administrator"
+                : "Scorekeeper"}
+            </small>
+          </div>
           <label className={styles.theme}>
             Theme
             <select

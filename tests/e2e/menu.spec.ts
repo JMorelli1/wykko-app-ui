@@ -10,6 +10,15 @@ test("mobile tournament navigation centers the selected tab where it can", async
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/overview(?:\?|$)/);
 
+  const account = page.getByRole("button", { name: /Account menu for/ });
+  await expect(account.getByText("admin@example.com")).toBeHidden();
+  await account.click();
+  const panel = page.locator(
+    `[id="${await account.getAttribute("aria-controls")}"]`,
+  );
+  await expect(panel.getByText("admin@example.com")).toBeVisible();
+  await page.keyboard.press("Escape");
+
   const menu = page.getByRole("navigation", { name: "Tournament navigation" });
   const competitors = menu.getByRole("link", { name: "Competitors" });
   await competitors.click();

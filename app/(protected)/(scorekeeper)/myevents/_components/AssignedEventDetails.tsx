@@ -143,6 +143,7 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
           title="Event details"
           eyebrow="Scorekeeper"
           extraActions={backLink}
+          className={styles.header}
         />
         {!valid ? (
           <Alert
@@ -182,6 +183,7 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
         titleId="scorekeeper-event-heading"
         eyebrow="Scorekeeper"
         extraActions={backLink}
+        className={styles.header}
       />
 
       {event.isError && (
