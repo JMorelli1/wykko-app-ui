@@ -8,6 +8,7 @@ import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { eventStatusBadges } from "@/lib/events/status";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
@@ -17,6 +18,8 @@ import {
   tournamentEventsOptions,
   tournamentKeys,
 } from "@/lib/tournaments/queries";
+import { scorekeeperName } from "@/lib/users/client";
+import { scorekeepersOptions } from "@/lib/users/queries";
 import styles from "../page.module.css";
 import {
   CreateEventDialog,
@@ -28,11 +31,30 @@ import { eventNotice } from "./eventNotice";
 type EventAction =
   { mode: "create" } | { mode: "edit" | "delete"; event: SavedEvent };
 
+function AssignmentFlag({ name }: { name: string | null }) {
+  return (
+    <Badge
+      className={styles.assignmentFlag}
+      variant={name === null ? "warning" : "success"}
+    >
+      {name ?? "Assignment required"}
+    </Badge>
+  );
+}
+
 export function EventsList({ tournamentId }: { tournamentId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
   const events = useQuery(tournamentEventsOptions(tournamentId));
+  const scorekeepers = useQuery({
+    ...scorekeepersOptions(),
+    enabled:
+      events.data?.some((event) => event.scorekeeperId !== null) ?? false,
+  });
+  const scorekeeperNames = new Map(
+    scorekeepers.data?.map((user) => [user.id, scorekeeperName(user)]),
+  );
   const [action, setAction] = useState<EventAction>();
   const actionTrigger = useRef<HTMLButtonElement>(null);
   const workspace = useRef<HTMLElement>(null);
@@ -40,8 +62,8 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   const focusTarget = useRef<"trigger" | "create">("trigger");
 
   useEffect(() => {
-    redirectIfSignedOut(events.error);
-  }, [events.error]);
+    [events.error, scorekeepers.error].some(redirectIfSignedOut);
+  }, [events.error, scorekeepers.error]);
 
   function detailsHref(eventId: number) {
     return `/events/${eventId}?tournamentId=${tournamentId}`;
@@ -150,22 +172,42 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
             <DisplayCard
               key={event.eventId}
               title={event.name}
-              badge={eventStatusBadges[event.status]}
+              badge={
+                event.status === "SETUP" &&
+                event.ring &&
+                event.scorekeeperId !== null
+                  ? { label: "Ready to start", variant: "success" }
+                  : eventStatusBadges[event.status]
+              }
               fields={[
                 {
                   id: "ring",
-                  label: "Current Ring",
-                  value: event.ring?.name ?? "Not assigned",
+                  label: "Ring",
+                  value: <AssignmentFlag name={event.ring?.name ?? null} />,
                 },
                 {
-                  id: "competitors",
-                  label: "Competitors Registered",
-                  value: event.entryCount ?? "Unavailable",
+                  id: "scorekeeper",
+                  label: "Scorekeeper",
+                  value: (
+                    <AssignmentFlag
+                      name={
+                        event.scorekeeperId === null
+                          ? null
+                          : (scorekeeperNames.get(event.scorekeeperId) ??
+                            `Scorekeeper #${event.scorekeeperId}`)
+                      }
+                    />
+                  ),
                 },
                 {
                   id: "judges",
                   label: "Judge Positions",
                   value: event.judgeCount,
+                },
+                {
+                  id: "competitors",
+                  label: "Competitors Registered",
+                  value: event.entryCount ?? "Unavailable",
                 },
               ]}
               actions={

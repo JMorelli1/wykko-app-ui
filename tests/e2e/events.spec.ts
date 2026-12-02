@@ -271,7 +271,7 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   await expect(page.getByRole("heading", { name: "Kata" })).toBeFocused();
 });
 
-test("manages one event's competitors, ring, and judge count", async ({
+test("manages an event and shows when its assignments are ready", async ({
   page,
 }) => {
   const title = "TraditionalForms".repeat(9);
@@ -290,7 +290,7 @@ test("manages one event's competitors, ring, and judge count", async ({
     judgeCount: 3,
     entryCount: 1,
     ring: null as (typeof rings)[number] | null,
-    scorekeeperId: null,
+    scorekeeperId: null as number | null,
   };
   const otherEvent = {
     ...event,
@@ -329,6 +329,26 @@ test("manages one event's competitors, ring, and judge count", async ({
   };
   const entries = [{ ...longName, eventEntryId: 1, eventId: event.eventId }];
   const base = `**/api/tournaments/${earlier.tournamentId}`;
+  await page.route("**/api/users", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 2,
+          firstName: "Sam",
+          lastName: "Keeper",
+          email: "scorekeeper@example.com",
+          accountRole: "scorekeeper",
+          permissions: [],
+          createdAt: "2026-11-23T12:00:00Z",
+        },
+      ],
+    }),
+  );
+  await page.route(`${base}/events/assignScorekeeper`, (route) => {
+    const { scorekeeperId } = route.request().postDataJSON();
+    event = { ...event, scorekeeperId };
+    return route.fulfill({ json: event });
+  });
   await page.route("**/api/tournaments", (route) =>
     route.fulfill({ json: [current, earlier] }),
   );
@@ -475,12 +495,24 @@ test("manages one event's competitors, ring, and judge count", async ({
   await expect(page).toHaveURL("/events?tournamentId=7");
   const eventCard = page.getByRole("article", { name: title });
   await expect(eventCard.getByText("Ring 3")).toBeVisible();
+  await expect(eventCard.getByText("Assignment required")).toBeVisible();
+  await expect(eventCard.getByText("Setup")).toBeVisible();
   await expect(eventCard.getByText("3", { exact: true })).toBeVisible();
   await eventCard.getByRole("link", { name: `Open ${title}` }).click();
   await expect(page).toHaveURL("/events/12?tournamentId=7");
   await page.reload();
   await expect(heading).toBeVisible();
   await expect(ring).toContainText("Ring 3");
+  await page.getByRole("button", { name: "Assign scorekeeper" }).click();
+  const scorekeeperDialog = page.getByRole("dialog", {
+    name: "Assign scorekeeper",
+  });
+  await scorekeeperDialog.getByRole("radio", { name: "Sam Keeper" }).check();
+  await scorekeeperDialog.getByRole("button", { name: "Update" }).click();
+  await expect(page.getByText("Scorekeeper assignment updated.")).toBeVisible();
+  await back.click();
+  await expect(eventCard.getByText("Sam Keeper")).toBeVisible();
+  await expect(eventCard.getByText("Ready to start")).toBeVisible();
 
   await page.getByRole("link", { name: "Rings", exact: true }).click();
   await expect(page).toHaveURL("/rings?tournamentId=7");

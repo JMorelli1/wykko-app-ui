@@ -18,7 +18,8 @@ import {
 } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentKeys, useTournament } from "@/lib/tournaments/queries";
-import { createUserClient, type UserAccount } from "@/lib/users/client";
+import { scorekeeperName } from "@/lib/users/client";
+import { scorekeepersOptions } from "@/lib/users/queries";
 import styles from "../page.module.css";
 import { AddEventCompetitorDialog } from "./AddEventCompetitorDialog";
 import { AssignEventRingDialog } from "./AssignEventRingDialog";
@@ -28,10 +29,6 @@ import { EventSelectionDialog } from "./EventSelectionDialog";
 import { eventNotice } from "./eventNotice";
 
 type Action = "edit" | "add" | "ring" | "remove" | "scorekeeper";
-
-function scorekeeperName({ firstName, lastName, email }: UserAccount) {
-  return firstName && lastName ? `${firstName} ${lastName}` : email;
-}
 
 export function EventDetails({
   tournamentId,
@@ -47,7 +44,6 @@ export function EventDetails({
   const queryClient = useQueryClient();
 
   const [client] = useState(() => createEventClient(tournamentId));
-  const [userClient] = useState(() => createUserClient());
 
   const { data: tournament } = useTournament(tournamentId);
 
@@ -63,10 +59,7 @@ export function EventDetails({
     enabled: valid,
   });
 
-  const scorekeepers = useQuery({
-    queryKey: ["users", "scorekeepers"],
-    queryFn: () => userClient.scorekeepers(),
-  });
+  const scorekeepers = useQuery(scorekeepersOptions());
 
   const missing = event.error instanceof ApiError && event.error.status === 404;
 

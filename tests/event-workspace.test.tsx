@@ -149,9 +149,14 @@ test("shows each saved event with its status and API-backed card fields", async 
     "data-variant",
     "success",
   );
-  expect(
-    sparringCard.getByText("Current Ring").nextElementSibling,
-  ).toHaveTextContent(/^Not assigned$/);
+  for (const label of ["Ring", "Scorekeeper"]) {
+    expect(sparringCard.getByText(label).nextElementSibling).toHaveTextContent(
+      "Assignment required",
+    );
+  }
+  for (const flag of sparringCard.getAllByText("Assignment required")) {
+    expect(flag).toHaveAttribute("data-variant", "warning");
+  }
   expect(
     sparringCard.getByText("Competitors Registered").nextElementSibling,
   ).toHaveTextContent(/^0$/);
@@ -778,6 +783,64 @@ const mainRing = {
   location: null,
 };
 
+test("marks setup cards ready only when both assignments are saved", async () => {
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === eventsUrl)
+      return json([
+        { ...sparring, name: "Ring only", ring: mainRing },
+        {
+          ...sparring,
+          eventId: 42,
+          name: "Scorekeeper only",
+          scorekeeperId: 2,
+        },
+        {
+          ...sparring,
+          eventId: 43,
+          name: "Sparring",
+          ring: mainRing,
+          scorekeeperId: 2,
+        },
+        { ...forms, eventId: 44, ring: mainRing, scorekeeperId: 99 },
+      ]);
+    return original(url, init);
+  });
+  await list();
+
+  const ready = within(screen.getByRole("article", { name: "Sparring" }));
+  expect(ready.getByText("Ready to start")).toHaveAttribute(
+    "data-variant",
+    "success",
+  );
+  expect(ready.getByText("Main Ring")).toHaveAttribute(
+    "data-variant",
+    "success",
+  );
+  expect(await ready.findByText("Sam Keeper")).toHaveAttribute(
+    "data-variant",
+    "success",
+  );
+
+  for (const [name, label] of [
+    ["Ring only", "Scorekeeper"],
+    ["Scorekeeper only", "Ring"],
+  ]) {
+    const card = within(screen.getByRole("article", { name }));
+    expect(card.getByText("Setup")).toBeVisible();
+    expect(card.getByText(label).nextElementSibling).toHaveTextContent(
+      "Assignment required",
+    );
+  }
+
+  const inProgress = within(screen.getByRole("article", { name: "Forms" }));
+  expect(inProgress.getByText("In progress")).toBeVisible();
+  expect(inProgress.getByText("Scorekeeper #99")).toBeVisible();
+  expect(
+    fetchApi.mock.calls.filter(([url]) => url === "/api/users"),
+  ).toHaveLength(1);
+});
+
 test("shows saved ring names in cards and details without fetching rings", async () => {
   const assigned = { ...sparring, ring: mainRing };
   fetchApi.mockResolvedValueOnce(json([assigned]));
@@ -877,7 +940,7 @@ test("assigns a scorekeeper and updates the event cache", async () => {
   );
   const confirm = reopened.getByRole("button", { name: "Update" });
   expect(confirm).toBeDisabled();
-  expect(reopened.queryByRole("button", { name: "Unassigned" })).toBeNull();
+  expect(reopened.queryByRole("button", { name: "Unassign" })).toBeNull();
   await userEvent.click(reopened.getByRole("radio", { name: "Sam Keeper" }));
   await userEvent.click(confirm);
 
@@ -929,7 +992,7 @@ test("keeps the saved scorekeeper on failure and retries unassignment", async ()
     screen.getByRole("dialog", { name: "Update scorekeeper" }),
   );
   const update = dialog.getByRole("button", { name: "Update" });
-  const unassigned = dialog.getByRole("button", { name: "Unassigned" });
+  const unassigned = dialog.getByRole("button", { name: "Unassign" });
   expect(update).toBeDisabled();
   expect(update.nextElementSibling).toBe(unassigned);
   expect(unassigned).toHaveAttribute("data-variant", "secondary");
