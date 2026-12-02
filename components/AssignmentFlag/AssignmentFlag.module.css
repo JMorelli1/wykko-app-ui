@@ -1,0 +1,6 @@
+.flag {
+  height: auto;
+  min-height: 1.25rem;
+  max-inline-size: 100%;
+  white-space: normal;
+}

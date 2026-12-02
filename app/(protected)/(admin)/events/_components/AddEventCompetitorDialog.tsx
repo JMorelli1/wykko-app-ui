@@ -13,7 +13,7 @@ import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { rosterOptions } from "@/lib/competitors/queries";
 import { eventEntriesOptions, eventOptions } from "@/lib/events/queries";
 import { tournamentKeys } from "@/lib/tournaments/queries";
-import { EventSelectionDialog } from "./EventSelectionDialog";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog/EventSelectionDialog";
 
 export function AddEventCompetitorDialog({
   event: saved,

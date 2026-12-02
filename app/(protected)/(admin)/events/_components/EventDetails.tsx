@@ -25,8 +25,8 @@ import { AddEventCompetitorDialog } from "./AddEventCompetitorDialog";
 import { AssignEventRingDialog } from "./AssignEventRingDialog";
 import { RemoveEventCompetitorDialog } from "./RemoveEventCompetitorDialog";
 import { EditEventDialog } from "./EventDialogs";
-import { EventSelectionDialog } from "./EventSelectionDialog";
-import { eventNotice } from "./eventNotice";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog/EventSelectionDialog";
+import { eventNotice } from "@/lib/events/notice";
 
 type Action = "edit" | "add" | "ring" | "remove" | "scorekeeper";
 

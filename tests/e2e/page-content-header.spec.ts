@@ -32,12 +32,18 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   page,
 }) => {
   await mockTournament(page);
-  const assignedEvent = {
+  const ring = {
+    ringId: 3,
+    tournamentId: 42,
+    name: "Main Ring",
+    location: null,
+  };
+  let assignedEvent = {
     eventId: 7,
     tournamentId: tournament.tournamentId,
     name: "Traditional Forms",
     judgeCount: 3,
-    ring: null,
+    ring: null as typeof ring | null,
     entryCount: 0,
     status: "SETUP",
     scorekeeperId: 2,
@@ -51,6 +57,14 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   await page.route("**/api/tournaments/42/events/7/entries", (route) =>
     route.fulfill({ json: [] }),
   );
+  await page.route("**/api/tournaments/42/events/7/available-rings", (route) =>
+    route.fulfill({ json: [ring] }),
+  );
+  await page.route("**/api/tournaments/42/events/assignToRing", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ eventId: 7, ringId: 3 });
+    assignedEvent = { ...assignedEvent, ring };
+    return route.fulfill({ json: assignedEvent });
+  });
   await signIn(page, "scorekeeper@example.com");
 
   await page.goto("/scorekeeper/tournaments/42?created=1");
@@ -63,6 +77,16 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   const openEvent = page.getByRole("link", {
     name: `Open ${assignedEvent.name}`,
   });
+  const card = page.getByRole("article", { name: assignedEvent.name });
+  await expect(card.getByText("Assignment required")).toBeVisible();
+  await card
+    .getByRole("button", { name: `Assign ring for ${assignedEvent.name}` })
+    .click();
+  const assignRing = page.getByRole("dialog", { name: "Assign ring" });
+  await assignRing.getByRole("radio", { name: "Main Ring" }).check();
+  await assignRing.getByRole("button", { name: "Assign ring" }).click();
+  await expect(card.getByText("Ready to start")).toBeVisible();
+  await expect(card.getByText("Main Ring")).toBeVisible();
   await expect(openEvent).toBeVisible();
 
   await page.goto("/overview");

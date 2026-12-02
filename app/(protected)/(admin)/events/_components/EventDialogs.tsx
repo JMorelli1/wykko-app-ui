@@ -13,7 +13,7 @@ import { useForm, type FormState } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useEffect, useRef, useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { eventNotice } from "./eventNotice";
+import { eventNotice } from "@/lib/events/notice";
 
 import styles from "../page.module.css";
 

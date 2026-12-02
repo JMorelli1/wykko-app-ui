@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FormLayout } from "@/components/ui/form-layout";
 import { useForm } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import { eventNotice } from "./eventNotice";
+import { eventNotice } from "@/lib/events/notice";
 
 type SaveResult = {
   remaining: number[];

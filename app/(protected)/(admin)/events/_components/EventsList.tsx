@@ -3,12 +3,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AssignmentFlag } from "@/components/AssignmentFlag/AssignmentFlag";
 import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
-import { eventStatusBadges } from "@/lib/events/status";
+import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
@@ -26,21 +26,10 @@ import {
   DeleteEventDialog,
   EditEventDialog,
 } from "./EventDialogs";
-import { eventNotice } from "./eventNotice";
+import { eventNotice } from "@/lib/events/notice";
 
 type EventAction =
   { mode: "create" } | { mode: "edit" | "delete"; event: SavedEvent };
-
-function AssignmentFlag({ name }: { name: string | null }) {
-  return (
-    <Badge
-      className={styles.assignmentFlag}
-      variant={name === null ? "warning" : "success"}
-    >
-      {name ?? "Assignment required"}
-    </Badge>
-  );
-}
 
 export function EventsList({ tournamentId }: { tournamentId: number }) {
   const router = useRouter();
@@ -176,7 +165,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
                 event.status === "SETUP" &&
                 event.ring &&
                 event.scorekeeperId !== null
-                  ? { label: "Ready to start", variant: "success" }
+                  ? readyToStartBadge
                   : eventStatusBadges[event.status]
               }
               fields={[

@@ -16,13 +16,6 @@
   width: 100% !important;
 }
 
-.assignmentFlag {
-  height: auto;
-  min-height: 1.25rem;
-  max-inline-size: 100%;
-  white-space: normal;
-}
-
 .back {
   padding-inline: 12px;
 }

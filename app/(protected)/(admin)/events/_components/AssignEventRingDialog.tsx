@@ -9,7 +9,7 @@ import {
   tournamentEventsOptions,
   tournamentRingsOptions,
 } from "@/lib/tournaments/queries";
-import { EventSelectionDialog } from "./EventSelectionDialog";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog/EventSelectionDialog";
 
 export function AssignEventRingDialog({
   event: saved,
