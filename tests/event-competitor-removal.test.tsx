@@ -251,7 +251,7 @@ test("a posted event disables entry and scoring setup changes", async () => {
 
   expect(removeButton("Ava Jones")).toBeDisabled();
   expect(removeButton("Noah Smith")).toBeDisabled();
-  for (const name of ["Add competitor", "Edit event", "Assign ring"]) {
+  for (const name of ["Add competitors", "Edit event", "Assign ring"]) {
     expect(screen.getByRole("button", { name })).toBeDisabled();
   }
   const presentation = screen.getByRole("region", {

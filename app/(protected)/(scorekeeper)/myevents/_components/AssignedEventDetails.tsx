@@ -264,10 +264,21 @@ function AssignedEvent({
       <section aria-labelledby="assigned-event-scores">
         <h2 id="assigned-event-scores">Score Entry</h2>
 
-        {scores.isPending && <Alert tone="loading" message="Loading scores..." />}
+        {scores.isPending && <Alert tone="loading" message="Loading scores…" />}
 
         {scores.isError && (
-          <Alert title="Unable to load scores." message="Please try again." />
+          <Alert
+            title={
+              scores.data
+                ? "Could not refresh scores."
+                : "Unable to load scores."
+            }
+            action={
+              <Button variant="link" onClick={() => void scores.refetch()}>
+                Try again
+              </Button>
+            }
+          />
         )}
 
         {scores.data && entries.data && (
@@ -291,6 +302,7 @@ function AssignedEvent({
 
         {!saved.ring && (
           <Alert
+            tone="warning"
             title="Score entry unavailable."
             message="A ring must be assigned before scores can be entered."
           />
@@ -326,57 +338,6 @@ function AssignedEvent({
 
       <section aria-labelledby="assigned-event-competitors">
         <h2 id="assigned-event-competitors">Competitors</h2>
-        <section aria-labelledby="assigned-event-competitors">...</section>
-
-        <section aria-labelledby="assigned-event-scores">
-          <h2 id="assigned-event-scores">Score Entry</h2>
-
-          {scores.isPending && (
-            <Alert tone="loading" message="Loading scores…" />
-          )}
-
-          {scores.isError && (
-            <Alert
-              title={
-                scores.data
-                  ? "Could not refresh scores."
-                  : "Unable to load scores."
-              }
-              action={
-                <Button variant="link" onClick={() => void scores.refetch()}>
-                  Try again
-                </Button>
-              }
-            />
-          )}
-
-          {scores.data && entries.data && (
-            <ScoreEntryGrid
-              tournamentId={tournamentId}
-              eventId={saved.eventId}
-              judgeCount={saved.judgeCount}
-              entries={entries.data}
-              scores={scores.data}
-              disabled={!saved.ring || saved.resultState === "PUBLISHED"}
-            />
-          )}
-
-          {!saved.ring && (
-            <Alert
-              tone="warning"
-              title="Score entry unavailable."
-              message="A ring must be assigned before scores can be entered."
-            />
-          )}
-
-          {saved.resultState === "PUBLISHED" && (
-            <Alert
-              tone="warning"
-              title="Scores are locked."
-              message="Unpost the event before correcting scores."
-            />
-          )}
-        </section>
 
         {entries.isPending && (
           <Alert tone="loading" message="Loading competitors…" />

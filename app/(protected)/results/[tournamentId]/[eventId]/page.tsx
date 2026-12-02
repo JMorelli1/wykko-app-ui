@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PublishedResults } from "@/components/EventResults/EventResults";
-import { StatusMessage } from "@/components/ui/status-message";
+import { Alert } from "@/components/ui/alert";
 
 export const metadata = { title: "Published results | RingReady" };
 
@@ -31,7 +31,7 @@ export default function ResultsPage({ params }: { params: ResultsParams }) {
   return (
     <main>
       <Suspense
-        fallback={<StatusMessage>Loading published results…</StatusMessage>}
+        fallback={<Alert tone="loading" message="Loading published results…" />}
       >
         <Presentation params={params} />
       </Suspense>

@@ -327,6 +327,7 @@ async function reviewResults() {
   await waitFor(() => expect(calculate).toBeEnabled());
   fireEvent.click(calculate);
   const review = await screen.findByRole("region", { name: "Results review" });
+  expect(screen.getByLabelText("Alex Smith, Judge 1")).toBeDisabled();
   expect(within(review).getByRole("cell", { name: "3" })).toBeVisible();
   fireEvent.click(within(review).getByRole("button", { name: "Post Scores" }));
   return screen.findByRole("dialog", { name: "Post scores?" });
@@ -362,7 +363,7 @@ test("confirmation posts once, locks score entry, and shows the published API st
   expect(
     within(presentation).getByText("Scores posted. Event changes are locked."),
   ).toBeVisible();
-  expect(screen.getByText("FINISHED")).toBeVisible();
+  expect(screen.getByText("Finished")).toBeVisible();
   expect(
     within(presentation).getByRole("link", { name: "Presentation view" }),
   ).toHaveAttribute("href", "/results/7/41");

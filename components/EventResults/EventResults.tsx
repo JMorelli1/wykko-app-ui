@@ -6,7 +6,6 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { eventOptions } from "@/lib/events/queries";
-import { StatusMessage } from "@/components/ui/status-message";
 import type { EventResults } from "@/lib/scores/client";
 import { publishedResultsOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
@@ -78,13 +77,14 @@ export function PublishedResults({
               Presentation view
             </LinkButton>
           </div>
-          <StatusMessage>
-            Scores posted. Event changes are locked.
-          </StatusMessage>
+          <Alert
+            tone="info"
+            message="Scores posted. Event changes are locked."
+          />
         </>
       )}
       {results.isPending && (
-        <StatusMessage>Loading published results…</StatusMessage>
+        <Alert tone="loading" message="Loading published results…" />
       )}
       {results.isError ? (
         <Alert

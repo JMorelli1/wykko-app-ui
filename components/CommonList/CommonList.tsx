@@ -24,8 +24,8 @@ export function CommonList({
       <ul className={styles.commonList} {...props}>
         {children}
       </ul>
-    {/* </div> */}
-      </>
+      {/* </div> */}
+    </>
   );
 }
 
