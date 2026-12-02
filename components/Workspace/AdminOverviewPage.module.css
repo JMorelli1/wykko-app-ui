@@ -1,0 +1,31 @@
+.subContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.notice {
+  max-width: 500px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  background-color: var(--wykko-surface-card);
+  border-radius: var(--radius-2xl);
+}
+
+.notice h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.notice p {
+  color: var(--wykko-text-muted);
+  font-size: 0.8rem;
+}
+
+.noticeHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}

@@ -1,16 +1,17 @@
 "use client";
 
-import { Alert } from "@/components/ui/alert";
-import { useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { PageLayout } from "@/components/PageLayout";
 import { SessionBoundary } from "@/components/Session";
 import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
 import { Button } from "@/components/ui/button";
 import { tournamentHref } from "@/lib/tournaments/url";
-import { TournamentCreationDialog } from "./TournamentCreationDialog";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
 import SelectedTournamentOverview from "./SelectedTournamentOverview";
+import { TournamentCreationDialog } from "./TournamentCreationDialog";
+
+import styles from './AdminOverviewPage.module.css';
 
 export default function AdminOverviewPage() {
   return (
@@ -37,11 +38,15 @@ function EmptyTournamentOverview() {
         eyebrow="Tournament Setup"
         description="Start with a name and date. Add competitors, events, rings, and judge panels as you go."
       />
-      <Alert
-        tone="empty"
-        title={<h2>Your next tournament starts here</h2>}
-        message="Create a tournament to begin registering competitors and preparing events."
-        action={
+      <section className={styles.subContent}>
+        <div className={styles.notice}>
+          <div className={styles.noticeHeader}>
+            <h2>Your next tournament starts here</h2>
+            <p>
+              Create a tournament to begin registering competitors and preparing
+              events.
+            </p>
+          </div>
           <Button
             ref={createButton}
             type="button"
@@ -49,8 +54,8 @@ function EmptyTournamentOverview() {
           >
             Create Tournament
           </Button>
-        }
-      />
+        </div>
+      </section>
       {creating && (
         <TournamentCreationDialog
           onClose={() => setCreating(false)}
