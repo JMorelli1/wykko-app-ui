@@ -37,20 +37,12 @@ const ringBadges = {
   unavailable: { label: "Status unavailable", variant: "inactive" },
 } satisfies Record<string, NonNullable<DisplayCardProps["badge"]>>;
 
-export function RingsHeader({
-  tournamentName,
-  actionBar,
-}: {
-  tournamentName?: string;
-  actionBar?: ReactNode;
-}) {
+export function RingsHeader({ actionBar }: { actionBar?: ReactNode }) {
   return (
     <PageContentHeader
       title="Rings"
       eyebrow="Tournament setup"
-      description={
-        tournamentName && `${tournamentName} · Manage competition spaces`
-      }
+      description="Manage competition spaces"
       actionBar={actionBar}
     />
   );
@@ -117,7 +109,6 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   return (
     <>
       <RingsHeader
-        tournamentName={tournament.name}
         actionBar={
           <Button
             type="button"

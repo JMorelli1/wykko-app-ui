@@ -1,18 +1,16 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { AssignmentFlag } from "@/components/AssignmentFlag/AssignmentFlag";
 import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
-import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { cacheEvent, eventKeys } from "@/lib/events/queries";
+import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
 import { isNotFound, redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
@@ -20,6 +18,9 @@ import {
 } from "@/lib/tournaments/queries";
 import { scorekeeperName } from "@/lib/users/client";
 import { scorekeepersOptions } from "@/lib/users/queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "../page.module.css";
 import {
   CreateEventDialog,
@@ -45,6 +46,11 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
     scorekeepers.data?.map((user) => [user.id, scorekeeperName(user)]),
   );
   const [action, setAction] = useState<EventAction>();
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  const visibleEvents =
+    events.data?.filter((event) => event.name.toLowerCase().includes(term)) ??
+    [];
   const actionTrigger = useRef<HTMLButtonElement>(null);
   const workspace = useRef<HTMLElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
@@ -129,14 +135,23 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
         description="Manage event creation and view their current status in the tournament."
         actionBar={
           !tournamentMissing && (
-            <Button
-              ref={createButton}
-              onClick={(click) =>
-                openAction({ mode: "create" }, click.currentTarget)
-              }
-            >
-              Create event
-            </Button>
+            <>
+              <Button
+                ref={createButton}
+                onClick={(click) =>
+                  openAction({ mode: "create" }, click.currentTarget)
+                }
+              >
+                Create event
+              </Button>
+              <Input
+                type="search"
+                aria-label="Search events"
+                placeholder="Search events"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </>
           )
         }
       />
@@ -155,9 +170,14 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
       {events.isSuccess && events.data.length === 0 && (
         <Alert tone="empty" message="No events yet." />
       )}
-      {!tournamentMissing && !!events.data?.length && (
+      {!tournamentMissing &&
+        !!events.data?.length &&
+        visibleEvents.length === 0 && (
+          <Alert tone="empty" message="No events match your search." />
+        )}
+      {!tournamentMissing && visibleEvents.length > 0 && (
         <DisplayCardGrid>
-          {events.data.map((event) => (
+          {visibleEvents.map((event) => (
             <DisplayCard
               key={event.eventId}
               title={event.name}

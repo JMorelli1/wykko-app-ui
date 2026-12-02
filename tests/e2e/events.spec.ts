@@ -187,6 +187,15 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   expect(narrowSecond.y).toBeGreaterThan(narrowFirst.y);
   expect(narrowSecond.x).toBe(narrowFirst.x);
   expect(narrowSecond.x + narrowSecond.width).toBeLessThanOrEqual(320);
+  const search = page.getByRole("searchbox", { name: "Search events" });
+  await search.fill("  fOrM  ");
+  await expect(cards).toHaveCount(1);
+  await expect(page.getByRole("article", { name: "Forms" })).toBeVisible();
+  await search.fill("no matching event");
+  await expect(cards).toHaveCount(0);
+  await expect(page.getByText("No events match your search.")).toBeVisible();
+  await search.clear();
+  await expect(cards).toHaveCount(5);
   expect(
     await second
       .getByRole("heading")
