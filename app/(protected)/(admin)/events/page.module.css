@@ -78,27 +78,12 @@
   gap: 16px;
 }
 
-.select:focus-visible {
-  outline: 2px solid var(--wykko-control-focus-ring);
-  outline-offset: 2px;
-}
-
 .hint {
   color: var(--wykko-text-muted);
 }
 
 .roster li {
   max-height: none;
-}
-
-.select {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px;
-  border: 1px solid var(--wykko-control-border);
-  border-radius: 4px;
-  background: var(--wykko-control-background);
-  color: var(--wykko-text-primary);
 }
 
 @media (max-width: 610px) {

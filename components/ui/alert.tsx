@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import styles from "./alert.module.css";
 
 type AlertProps = {
@@ -9,6 +10,13 @@ type AlertProps = {
   tone?: "error" | "warning" | "info" | "success" | "empty" | "loading";
   action?: ReactNode;
   autoDismiss?: false;
+};
+
+const icons = {
+  error: CircleAlert,
+  warning: TriangleAlert,
+  success: CircleCheck,
+  info: Info,
 };
 
 const SUCCESS_DURATION_MS = 5_000;
@@ -50,8 +58,11 @@ export function Alert({
 
   const visible = (hasText || Boolean(action)) && !notice.expired;
 
+  const Icon = tone === "empty" || tone === "loading" ? undefined : icons[tone];
+
   return (
     <div className={styles.alert} data-tone={tone} data-visible={visible}>
+      {visible && Icon && <Icon className={styles.icon} aria-hidden="true" />}
       <div role={tone === "error" ? "alert" : "status"}>
         {visible && (
           <>

@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import feedback from "./field-feedback.module.css";
 import styles from "./form-field.module.css";
 import { Input } from "./input";
 
@@ -36,7 +37,7 @@ export function FormField({
       />
 
       {error && (
-        <p id={`${id}-error`} className={styles.error}>
+        <p id={`${id}-error`} className={feedback.error}>
           {error}
         </p>
       )}

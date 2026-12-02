@@ -29,7 +29,24 @@ export default function ScorekeepersPage() {
   });
 
   if (roster.data) {
-    return <ScorekeeperRoster api={api} accounts={roster.data} />;
+    return (
+      <ScorekeeperRoster
+        api={api}
+        accounts={roster.data}
+        refreshError={
+          roster.isError && (
+            <Alert
+              title="Could not refresh scorekeepers."
+              action={
+                <Button variant="link" onClick={() => void roster.refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          )
+        }
+      />
+    );
   }
 
   return (
@@ -57,9 +74,11 @@ type SortColumn = "name" | "email";
 function ScorekeeperRoster({
   api,
   accounts,
+  refreshError,
 }: {
   api: ReturnType<typeof createScorekeeperClient>;
   accounts: Scorekeeper[];
+  refreshError: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -161,9 +180,10 @@ function ScorekeeperRoster({
           </>
         }
       />
+      {refreshError}
       <Alert tone="success" message={notice} />
       {accounts.length === 0 ? (
-        <Alert tone="empty" message="No scorekeepers yet." />
+        !refreshError && <Alert tone="empty" message="No scorekeepers yet." />
       ) : (
         <>
           {visibleAccounts.length === 0 ? (

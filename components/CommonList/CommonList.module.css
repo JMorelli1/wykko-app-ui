@@ -13,6 +13,7 @@
 
   .item {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     max-height: 90px;
     gap: 12px;

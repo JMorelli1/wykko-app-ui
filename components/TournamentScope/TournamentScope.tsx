@@ -96,7 +96,10 @@ function TournamentRoute({
     return (
       <>
         {fallbackHeader}
-        <Alert message="Invalid tournament link. The tournamentId must be a positive integer." />
+        <Alert
+          title="Invalid tournament link."
+          action={<Link href="/overview">Return to overview</Link>}
+        />
       </>
     );
   if (identity.status === "missing")

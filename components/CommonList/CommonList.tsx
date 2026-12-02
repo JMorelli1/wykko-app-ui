@@ -12,6 +12,7 @@ export function CommonList({
 }: CommonListProps) {
   const total = Children.toArray(children).length;
   return (
+    // <div className={styles.listWindow}>
     <>
       {totalTitle && (
         <p className={styles.count}>
@@ -23,7 +24,8 @@ export function CommonList({
       <ul className={styles.commonList} {...props}>
         {children}
       </ul>
-    </>
+    {/* </div> */}
+      </>
   );
 }
 

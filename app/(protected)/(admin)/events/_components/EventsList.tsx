@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
+import { eventStatusBadges } from "@/lib/events/status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
@@ -26,12 +27,6 @@ import { eventNotice } from "./eventNotice";
 
 type EventAction =
   { mode: "create" } | { mode: "edit" | "delete"; event: SavedEvent };
-
-const statusBadges = {
-  SETUP: { label: "Setup", variant: "inactive" },
-  IN_PROGRESS: { label: "In progress", variant: "info" },
-  FINISHED: { label: "Finished", variant: "success" },
-} as const;
 
 export function EventsList({ tournamentId }: { tournamentId: number }) {
   const router = useRouter();
@@ -103,7 +98,11 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   };
   const tournamentMissing = isNotFound(events.error);
   const listError = events.isError
-    ? eventNotice(events.error, "Unable to load events.", "Tournament")
+    ? eventNotice(
+        events.error,
+        events.data ? "Could not refresh events." : "Unable to load events.",
+        "Tournament",
+      )
     : undefined;
 
   return (
@@ -142,7 +141,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
         />
       )}
       {events.isPending && <Alert tone="loading" message="Loading events…" />}
-      {events.data?.length === 0 && (
+      {events.isSuccess && events.data.length === 0 && (
         <Alert tone="empty" message="No events yet." />
       )}
       {!tournamentMissing && !!events.data?.length && (
@@ -151,7 +150,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
             <DisplayCard
               key={event.eventId}
               title={event.name}
-              badge={statusBadges[event.status]}
+              badge={eventStatusBadges[event.status]}
               fields={[
                 {
                   id: "ring",

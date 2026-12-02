@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import styles from "@/components/ui/field-feedback.module.css";
 import type { EventEntry } from "@/lib/events/client";
 import { createScoreClient, type SavedScore } from "@/lib/scores/client";
 
@@ -157,6 +158,11 @@ export function ScoreEntryGrid({
                         disabled={disabled || saving[key]}
                         aria-label={`${entry.firstName} ${entry.lastName}, Judge ${judgeChairNumber}`}
                         aria-invalid={Boolean(errors[key])}
+                        aria-describedby={
+                          errors[key]
+                            ? `score-${eventId}-${key}-error`
+                            : undefined
+                        }
                         onChange={(event) => {
                           const value = event.target.value;
 
@@ -174,9 +180,25 @@ export function ScoreEntryGrid({
                         }
                       />
 
-                      {saving[key] && <div>Saving…</div>}
+                      {saving[key] && (
+                        <div className={styles.pending} role="status">
+                          Saving…
+                        </div>
+                      )}
 
-                      {errors[key] && <div role="alert">{errors[key]}</div>}
+                      {errors[key] && (
+                        <div
+                          className={styles.error}
+                          id={`score-${eventId}-${key}-error`}
+                          role="alert"
+                        >
+                          <span className="sr-only">
+                            {entry.firstName} {entry.lastName}, Judge{" "}
+                            {judgeChairNumber}:
+                          </span>{" "}
+                          {errors[key]}
+                        </div>
+                      )}
                     </td>
                   );
                 })}

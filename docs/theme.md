@@ -89,3 +89,23 @@ When extending the theme, add raw shades to the palette, add the purpose-based
 role in **both** modes, and add framework aliases only when a utility is useful.
 Declare derived aliases on both `:root` and `.dark` so they resolve against the
 active mode.
+
+## Feedback in context
+
+Place feedback beside the affected section, dialog action, or field. Use a
+one-line confirmation such as “Ring added.” Ordinary successes clear after five
+seconds. Keep actionable notices and details the user needs to retain visible.
+
+Use a tinted notice with a decorative icon for errors, warnings, information,
+and successes. Name the operation that failed. Offer “Try again” when the
+control retries that operation. If a refresh fails, keep available data on
+screen and describe the refresh failure. Place buttons outside the live region.
+
+Use muted text for loading, saving, empty collections, and searches without
+matches. Describe the actual state (“Loading competitors…” or “No competitors
+match your search.”). Show an empty collection after a successful load.
+Put validation beside its input and associate the message with aria-describedby.
+
+Use sentence-case badges for persistent workflow states. Use the same event
+label on lists and detail screens, and reserve live announcements for changes
+that need attention.

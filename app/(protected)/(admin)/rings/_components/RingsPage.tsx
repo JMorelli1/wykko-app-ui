@@ -32,7 +32,7 @@ type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
 const ringBadges = {
   unassigned: { label: "Unassigned", variant: "inactive" },
   assigned: { label: "Assigned", variant: "success" },
-  inUse: { label: "In Use", variant: "info" },
+  inUse: { label: "In use", variant: "info" },
   loading: { label: "Loading status…", variant: "inactive" },
   unavailable: { label: "Status unavailable", variant: "inactive" },
 } satisfies Record<string, NonNullable<DisplayCardProps["badge"]>>;

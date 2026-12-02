@@ -694,14 +694,16 @@ test.each(["DUPLICATE_EVENT_ENTRY", "EVENT_ENTRY_LOCKED"])(
 
     await open();
     await userEvent.click(
-      screen.getByRole("button", { name: "Add competitor" }),
+      screen.getByRole("button", { name: "Add competitors" }),
     );
     const dialog = within(
-      screen.getByRole("dialog", { name: "Add competitor" }),
+      screen.getByRole("dialog", { name: "Add competitors" }),
     );
-    await userEvent.selectOptions(await dialog.findByRole("combobox"), "2");
     await userEvent.click(
-      dialog.getByRole("button", { name: "Add competitor" }),
+      await dialog.findByRole("checkbox", { name: /Sam Rivera/ }),
+    );
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Add competitors" }),
     );
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "The competitor could not be added.",
@@ -714,7 +716,7 @@ test.each(["DUPLICATE_EVENT_ENTRY", "EVENT_ENTRY_LOCKED"])(
       ),
     ).toBeVisible();
     expect(
-      dialog.getByRole("button", { name: "Add competitor" }),
+      dialog.getByRole("button", { name: "Add competitors" }),
     ).toBeDisabled();
   },
 );
@@ -748,15 +750,15 @@ test("refreshes the ring choices if another event takes the selected ring", asyn
   await open();
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
-  await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
+  await userEvent.click(await dialog.findByRole("radio", { name: "Ring 1" }));
   await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
   expect(await dialog.findByRole("alert")).toHaveTextContent(
     "Ring 1 is already assigned.",
   );
   await waitFor(() =>
-    expect(dialog.queryByRole("option", { name: "Ring 1" })).toBeNull(),
+    expect(dialog.queryByRole("radio", { name: "Ring 1" })).toBeNull(),
   );
-  expect(dialog.getByRole("option", { name: "Ring 2" })).toBeInTheDocument();
+  expect(dialog.getByRole("radio", { name: "Ring 2" })).toBeInTheDocument();
   expect(dialog.getByRole("button", { name: "Assign ring" })).toBeDisabled();
 });
 
@@ -786,7 +788,9 @@ test("shows saved ring names in cards and details without fetching rings", async
   await open();
   await screen.findByRole("button", { name: "Change ring" });
   expect(screen.getAllByText("Main Ring")).toHaveLength(2);
-  expect(await screen.findByText("Total competitors: 0")).toBeVisible();
+  expect(
+    await screen.findByText("No competitors in this event yet."),
+  ).toBeVisible();
   expect(fetchApi.mock.calls.map(([url]) => url)).not.toContain(
     "/api/tournaments/7/rings",
   );
@@ -820,7 +824,9 @@ test("assigns a ring with matching identities and updates both event caches", as
   const cache = await open();
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
-  await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
+  await userEvent.click(
+    await dialog.findByRole("radio", { name: "Main Ring" }),
+  );
   await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
   expect(await screen.findByText("Event ring updated.")).toBeVisible();
   expect(mutations()[0]?.[1]?.body).toBe(
@@ -922,9 +928,7 @@ test("refreshes cached ring choices on reopening", async () => {
   await open();
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
-  expect(
-    await dialog.findByRole("option", { name: "Main Ring" }),
-  ).toBeVisible();
+  expect(await dialog.findByRole("radio", { name: "Main Ring" })).toBeVisible();
   await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
   listedEvents = [sparring, { ...forms, ring: mainRing }];
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
@@ -935,3 +939,109 @@ test("refreshes cached ring choices on reopening", async () => {
     fetchApi.mock.calls.filter(([url]) => url === "/api/tournaments/7/rings"),
   ).toHaveLength(2);
 });
+
+test.each(["duplicate", "locked", "uncertain"] as const)(
+  "keeps successful additions and handles a later %s result",
+  async (scenario) => {
+    const roster = ["Sam", "Jordan", "Morgan"].map((firstName, index) => ({
+      registrationId: index + 1,
+      tournamentId: 7,
+      firstName,
+      lastName: "Rivera",
+    }));
+    const entries: Array<
+      (typeof roster)[number] & { eventEntryId: number; eventId: number }
+    > = [];
+    const attempted: number[] = [];
+    let verificationFailures = 0;
+    let locked = false;
+    const original = fetchApi.getMockImplementation()!;
+    fetchApi.mockImplementation(async (url, init) => {
+      if (url === "/api/tournaments/7/competitors") return json(roster);
+      if (url === `${eventsUrl}/41`)
+        return json({ ...sparring, status: locked ? "IN_PROGRESS" : "SETUP" });
+      if (url !== `${eventsUrl}/41/entries`) return original(url, init);
+      if (init?.method !== "POST") {
+        if (verificationFailures > 0) {
+          verificationFailures--;
+          return json({ message: "Unavailable" }, 503);
+        }
+        return json(entries);
+      }
+      const { registrationId } = JSON.parse(String(init.body));
+      attempted.push(registrationId);
+      const entry = {
+        ...roster[registrationId - 1],
+        eventEntryId: registrationId,
+        eventId: 41,
+      };
+      if (registrationId === 2) {
+        if (scenario === "locked") {
+          locked = true;
+          return json(
+            { code: "EVENT_ENTRY_LOCKED", message: "Event locked." },
+            409,
+          );
+        }
+        entries.push(entry);
+        if (scenario === "duplicate")
+          return json(
+            { code: "DUPLICATE_EVENT_ENTRY", message: "Already entered." },
+            409,
+          );
+        verificationFailures = 1;
+        throw new Error("Connection lost after committing the entry");
+      }
+      entries.push(entry);
+      return json(entry, 201);
+    });
+
+    const cache = await open();
+    const user = userEvent.setup();
+    const add = screen.getByRole("button", { name: "Add competitors" });
+    await user.click(add);
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Add competitors" }),
+    );
+    for (const { firstName } of roster)
+      await user.click(
+        await dialog.findByRole("checkbox", { name: new RegExp(firstName) }),
+      );
+    const submit = dialog.getByRole("button", { name: "Add competitors" });
+    await user.click(submit);
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      scenario === "duplicate" ? "2 added" : "1 added",
+    );
+    expect(cache.getQueryData(eventKeys.entries(7, 41))).toEqual(
+      expect.arrayContaining([expect.objectContaining({ registrationId: 1 })]),
+    );
+
+    if (scenario === "duplicate") {
+      expect(attempted).toEqual([1, 2, 3]);
+      expect(dialog.getByRole("alert")).toHaveTextContent(
+        "Jordan Rivera (#2). Already entered.",
+      );
+      expect(submit).toBeDisabled();
+    } else if (scenario === "locked") {
+      expect(attempted).toEqual([1, 2]);
+      expect(
+        await dialog.findByText("This event is no longer in setup."),
+      ).toBeVisible();
+      expect(submit).toBeDisabled();
+    } else {
+      expect(attempted).toEqual([1, 2]);
+      expect(submit).toBeDisabled();
+      await user.click(dialog.getByRole("button", { name: "Check roster" }));
+      await waitFor(() => expect(submit).toBeEnabled());
+      expect(
+        dialog.queryByRole("checkbox", { name: /Jordan/ }),
+      ).not.toBeInTheDocument();
+      expect(dialog.getByRole("checkbox", { name: /Morgan/ })).toBeChecked();
+      await user.click(submit);
+      expect(await screen.findByText("1 competitor added.")).toBeVisible();
+      expect(attempted).toEqual([1, 2, 3]);
+      expect(screen.getByText("Total competitors: 3")).toBeVisible();
+    }
+  },
+);

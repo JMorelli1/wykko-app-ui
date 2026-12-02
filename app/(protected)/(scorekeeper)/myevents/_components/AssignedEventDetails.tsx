@@ -8,6 +8,7 @@ import {
 import styles from "@/components/EventResults/EventResults.module.css";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { LinkButton } from "@/components/ui/link-button";
@@ -18,6 +19,7 @@ import {
   eventEntriesOptions,
   eventOptions,
 } from "@/lib/events/queries";
+import { eventStatusBadges } from "@/lib/events/status";
 import { createScoreClient } from "@/lib/scores/client";
 import { publishedResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
@@ -136,7 +138,7 @@ function AssignedEvent({
             }
           />
         ) : (
-          <Alert tone="loading" message={"Loading event..."} />
+          <Alert tone="loading" message="Loading event…" />
         )}
       </>
     );
@@ -161,6 +163,16 @@ function AssignedEvent({
         }
       />
 
+      {event.isError && (
+        <Alert
+          title="Could not refresh event details."
+          action={
+            <Button variant="link" onClick={() => void event.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      )}
       <dl>
         <div>
           <dt>Assigned Ring</dt>
@@ -174,7 +186,11 @@ function AssignedEvent({
 
         <div>
           <dt>Status</dt>
-          <dd>{saved.status}</dd>
+          <dd>
+            <Badge variant={eventStatusBadges[saved.status].variant}>
+              {eventStatusBadges[saved.status].label}
+            </Badge>
+          </dd>
         </div>
       </dl>
 
@@ -310,20 +326,79 @@ function AssignedEvent({
 
       <section aria-labelledby="assigned-event-competitors">
         <h2 id="assigned-event-competitors">Competitors</h2>
+        <section aria-labelledby="assigned-event-competitors">...</section>
+
+        <section aria-labelledby="assigned-event-scores">
+          <h2 id="assigned-event-scores">Score Entry</h2>
+
+          {scores.isPending && (
+            <Alert tone="loading" message="Loading scores…" />
+          )}
+
+          {scores.isError && (
+            <Alert
+              title={
+                scores.data
+                  ? "Could not refresh scores."
+                  : "Unable to load scores."
+              }
+              action={
+                <Button variant="link" onClick={() => void scores.refetch()}>
+                  Try again
+                </Button>
+              }
+            />
+          )}
+
+          {scores.data && entries.data && (
+            <ScoreEntryGrid
+              tournamentId={tournamentId}
+              eventId={saved.eventId}
+              judgeCount={saved.judgeCount}
+              entries={entries.data}
+              scores={scores.data}
+              disabled={!saved.ring || saved.resultState === "PUBLISHED"}
+            />
+          )}
+
+          {!saved.ring && (
+            <Alert
+              tone="warning"
+              title="Score entry unavailable."
+              message="A ring must be assigned before scores can be entered."
+            />
+          )}
+
+          {saved.resultState === "PUBLISHED" && (
+            <Alert
+              tone="warning"
+              title="Scores are locked."
+              message="Unpost the event before correcting scores."
+            />
+          )}
+        </section>
 
         {entries.isPending && (
-          <Alert tone="loading" message={"Loading competitors…"} />
+          <Alert tone="loading" message="Loading competitors…" />
         )}
 
         {entries.isError && (
           <Alert
-            title="Unable to load competitors."
-            message="Please try again."
+            title={
+              entries.data
+                ? "Could not refresh competitors."
+                : "Unable to load competitors."
+            }
+            action={
+              <Button variant="link" onClick={() => void entries.refetch()}>
+                Try again
+              </Button>
+            }
           />
         )}
 
-        {entries.data?.length === 0 && (
-          <Alert tone="info" message={"No competitors in this event yet."} />
+        {entries.isSuccess && entries.data.length === 0 && (
+          <Alert tone="empty" message="No competitors in this event yet." />
         )}
 
         {!!entries.data?.length && (

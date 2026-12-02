@@ -2,21 +2,34 @@ import {
   ConfiguredDialog,
   type DialogControls,
 } from "@/components/ConfiguredDialog";
+import {
+  SelectionList,
+  type SelectionOption,
+} from "@/components/SelectionList/SelectionList";
+import { useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { FormGroup, FormLayout } from "@/components/ui/form-layout";
+import { FormLayout } from "@/components/ui/form-layout";
 import { useForm } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import styles from "../page.module.css";
 import { eventNotice } from "./eventNotice";
 
-type Option = { id: number; label: string };
+type SaveResult = {
+  remaining: number[];
+  title: string;
+  message: ReactNode;
+};
 
 export function EventSelectionDialog({
   title,
   eventName,
   label,
   options,
+  mode,
+  searchLabel,
+  blocked = false,
+  checking = false,
+  extraFeedback,
   empty,
   loading,
   loadError,
@@ -28,24 +41,40 @@ export function EventSelectionDialog({
   title: string;
   eventName: string;
   label: string;
-  options: Option[];
+  options: SelectionOption<number>[];
+  mode: "single" | "multiple";
+  searchLabel?: string;
+  blocked?: boolean;
+  checking?: boolean;
+  extraFeedback?: ReactNode;
   empty: string;
   loading: boolean;
   loadError: Error | null;
   onRetry: () => void;
-  onSave: (id: number) => Promise<void>;
+  onSave: (ids: number[]) => Promise<SaveResult | void>;
 }) {
   const available = !loading && !loadError && options.length > 0;
+  const [result, setResult] = useState<SaveResult>();
+  const eligibleIds = new Set(options.map(({ id }) => id));
   const form = useForm({
-    initialValues: { selection: "" },
+    initialValues: { selection: [] as number[] },
     clearErrorOnChange: true,
     validate: ({ selection }) => ({
       selection:
-        available && options.some(({ id }) => String(id) === selection)
+        available && !blocked && selection.some((id) => eligibleIds.has(id))
           ? undefined
-          : `Choose an available ${label.toLowerCase()}.`,
+          : `Choose an available ${label.toLowerCase()} option.`,
     }),
-    onSave: ({ selection }) => onSave(Number(selection)),
+    async onSave({ selection }) {
+      setResult(undefined);
+      const outcome = await onSave(
+        selection.filter((id) => eligibleIds.has(id)),
+      );
+      if (outcome) {
+        form.change("selection", outcome.remaining);
+        setResult(outcome);
+      }
+    },
     onSaveError(failure) {
       if (redirectIfSignedOut(failure)) return;
       return {
@@ -53,7 +82,15 @@ export function EventSelectionDialog({
       };
     },
   });
-  const selectId = `${form.id}-selection`;
+  const selection = form.values.selection.filter((id) => eligibleIds.has(id));
+  const listProps = {
+    name: "selection",
+    label,
+    options,
+    searchLabel,
+    disabled: form.saving || checking,
+    error: form.errors.selection,
+  };
 
   return (
     <ConfiguredDialog
@@ -79,40 +116,34 @@ export function EventSelectionDialog({
             )}
             {available && (
               <FormLayout id={form.id} onSubmit={form.submit}>
-                <FormGroup>
-                  <label htmlFor={selectId}>{label}</label>
-                  <select
-                    className={styles.select}
-                    id={selectId}
-                    name="selection"
-                    value={form.values.selection}
-                    onChange={(event) =>
-                      form.change("selection", event.target.value)
+                {mode === "single" ? (
+                  <SelectionList
+                    {...listProps}
+                    mode="single"
+                    value={selection[0] ?? null}
+                    onChange={(id) =>
+                      form.change("selection", id === null ? [] : [id])
                     }
-                    disabled={form.saving}
-                    aria-invalid={Boolean(form.errors.selection)}
-                    aria-describedby={
-                      form.errors.selection ? `${selectId}-error` : undefined
-                    }
-                  >
-                    <option value="">Select {label.toLowerCase()}</option>
-                    {options.map(({ id, label }) => (
-                      <option key={id} value={id}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  {form.errors.selection && (
-                    <p role="alert" id={`${selectId}-error`}>
-                      {form.errors.selection}
-                    </p>
-                  )}
-                </FormGroup>
+                  />
+                ) : (
+                  <SelectionList
+                    {...listProps}
+                    mode="multiple"
+                    value={selection}
+                    onChange={(ids) => form.change("selection", ids)}
+                  />
+                )}
               </FormLayout>
             )}
           </>
         ),
-        feedback: form.error && <Alert {...form.error} />,
+        feedback: (
+          <>
+            {form.error && <Alert {...form.error} />}
+            {result && <Alert title={result.title} message={result.message} />}
+            {extraFeedback}
+          </>
+        ),
         actions: [
           {
             id: "save",
@@ -120,9 +151,7 @@ export function EventSelectionDialog({
             kind: "submit",
             formId: form.id,
             variant: "default",
-            disabled:
-              !available ||
-              !options.some(({ id }) => String(id) === form.values.selection),
+            disabled: !available || blocked || selection.length === 0,
             pending: form.saving,
             pendingLabel: "Saving…",
           },
@@ -134,7 +163,7 @@ export function EventSelectionDialog({
             onClick: onClose,
           },
         ],
-        busy: form.saving,
+        busy: form.saving || checking,
         onClose,
         finalFocus,
       }}

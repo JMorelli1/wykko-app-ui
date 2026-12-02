@@ -3,6 +3,7 @@
 import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
+import { eventStatusBadges } from "@/lib/events/status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
@@ -10,12 +11,6 @@ import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentEventsOptions } from "@/lib/tournaments/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-
-const statusBadges = {
-  SETUP: { label: "Setup", variant: "inactive" },
-  IN_PROGRESS: { label: "In progress", variant: "info" },
-  FINISHED: { label: "Finished", variant: "success" },
-} as const;
 
 export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
   const events = useQuery(tournamentEventsOptions(tournamentId));
@@ -28,30 +23,6 @@ export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
     return <Alert tone="loading" message="Loading assigned events…" />;
   }
 
-  if (events.isError) {
-    return (
-      <>
-        <PageContentHeader
-          title="My Events"
-          eyebrow="Scorekeeper"
-          description="View the tournament events assigned to you."
-        />
-
-        <Alert
-          title="Unable to load assigned events."
-          message={
-            <>
-              Please try again.{" "}
-              <Button variant="link" onClick={() => void events.refetch()}>
-                Try again
-              </Button>
-            </>
-          }
-        />
-      </>
-    );
-  }
-
   return (
     <section aria-labelledby="assigned-events-heading">
       <PageContentHeader
@@ -61,18 +32,32 @@ export function AssignedEventsList({ tournamentId }: { tournamentId: number }) {
         description="View the tournament events assigned to you."
       />
 
-      {events.data.length === 0 ? (
+      {events.isError && (
         <Alert
-          tone="info"
+          title={
+            events.data
+              ? "Could not refresh assigned events."
+              : "Unable to load assigned events."
+          }
+          action={
+            <Button variant="link" onClick={() => void events.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      )}
+      {events.isSuccess && events.data.length === 0 ? (
+        <Alert
+          tone="empty"
           message={"You do not have any events assigned for this tournament."}
         />
       ) : (
         <DisplayCardGrid>
-          {events.data.map((event) => (
+          {events.data?.map((event) => (
             <DisplayCard
               key={event.eventId}
               title={event.name}
-              badge={statusBadges[event.status]}
+              badge={eventStatusBadges[event.status]}
               fields={[
                 {
                   id: "ring",

@@ -1,3 +1,5 @@
+import { Alert } from "@/components/ui/alert";
+import Link from "next/link";
 import { Suspense } from "react";
 import { AssignedEventDetails } from "../_components/AssignedEventDetails";
 
@@ -17,7 +19,7 @@ export default function AssignedEventPage({
   searchParams,
 }: AssignedEventPageProps) {
   return (
-    <Suspense fallback={<div>Loading event...</div>}>
+    <Suspense fallback={<Alert tone="loading" message="Loading event…" />}>
       <AssignedEventContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -31,13 +33,23 @@ async function AssignedEventContent({
   const { tournamentId } = await searchParams;
 
   if (typeof tournamentId !== "string" || !tournamentId) {
-    return <div>Missing tournament.</div>;
+    return (
+      <Alert
+        title="Invalid tournament link."
+        action={<Link href="/myevents">Choose a tournament</Link>}
+      />
+    );
   }
 
   const parsedTournamentId = Number(tournamentId);
 
   if (!Number.isSafeInteger(parsedTournamentId) || parsedTournamentId <= 0) {
-    return <div>Invalid tournament.</div>;
+    return (
+      <Alert
+        title="Invalid tournament link."
+        action={<Link href="/myevents">Choose a tournament</Link>}
+      />
+    );
   }
 
   return (

@@ -103,7 +103,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
   };
 
   return (
-    <>
+    <section>
       <CompetitorsHeader
         extraActions={
           <Button
@@ -160,7 +160,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
         />
       )}
       <Alert tone="success" message={notice} />
-      {roster.data.length === 0 && (
+      {roster.isSuccess && roster.data.length === 0 && (
         <Alert
           tone="empty"
           message="No competitors registered yet. Add the first competitor above."
@@ -169,7 +169,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
       {roster.data.length > 0 && filtered.length === 0 && (
         <Alert tone="empty" message="No competitors match your search." />
       )}
-      <CommonList totalTitle="Total Competitors">
+      <CommonList totalTitle="Total competitors">
         {filtered.map((entry) => (
           <CommonListItem
             key={entry.registrationId}
@@ -213,6 +213,6 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
         deleting={mutations.remove.isPending}
         deleteError={mutations.remove.error}
       />
-    </>
+    </section>
   );
 }

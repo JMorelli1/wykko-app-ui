@@ -298,7 +298,7 @@ export function EventDetails({
             ) : scorekeepers.isError ? (
               <Alert tone="error" message="Unable to load scorekeepers." />
             ) : scorekeepers.data.length === 0 ? (
-              <Alert tone="info" message="No scorekeepers available." />
+              <Alert tone="empty" message="No scorekeepers available." />
             ) : (
               <select
                 aria-label="Assigned scorekeeper"
@@ -341,7 +341,7 @@ export function EventDetails({
             }
             onClick={(click) => open("add", click.currentTarget)}
           >
-            Add competitor
+            Add competitors
           </Button>
         </div>
 
@@ -363,7 +363,11 @@ export function EventDetails({
 
         {entries.isError && (
           <Alert
-            title="Unable to load event competitors."
+            title={
+              entries.data
+                ? "Could not refresh event competitors."
+                : "Unable to load event competitors."
+            }
             action={
               <Button variant="link" onClick={() => void entries.refetch()}>
                 Try again
@@ -371,7 +375,7 @@ export function EventDetails({
             }
           />
         )}
-        {entries.data?.length === 0 && (
+        {entries.isSuccess && entries.data.length === 0 && (
           <Alert tone="empty" message="No competitors in this event yet." />
         )}
 
@@ -379,7 +383,7 @@ export function EventDetails({
           <div className={styles.roster}>
             <CommonList
               aria-label="Event competitors"
-              totalTitle="Total Event Competitors"
+              totalTitle="Total competitors"
             >
               {entries.data.map((entry) => (
                 <CommonListItem
@@ -420,7 +424,13 @@ export function EventDetails({
           {...dialogControls}
           event={saved}
           entries={entries.data}
-          onSuccess={() => finish("Competitor added.")}
+          onSuccess={(count) =>
+            finish(
+              count === 1
+                ? "1 competitor added."
+                : `${count} competitors added.`,
+            )
+          }
         />
       )}
 

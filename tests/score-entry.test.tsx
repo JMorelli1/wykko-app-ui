@@ -236,6 +236,9 @@ test("invalid scores show an error beside the field without saving", async () =>
     "Enter a score from 0 to 10 with up to 3 decimal places.",
   );
 
+  expect(input).toHaveAccessibleDescription(
+    /Alex Smith, Judge 1: Enter a score/,
+  );
   expect(fetchApi).not.toHaveBeenCalled();
 });
 
