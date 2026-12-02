@@ -92,7 +92,6 @@ test.each(["/admin/tournaments", "/events-other", "/tournaments/3"])(
 );
 
 test.each([
-  ["scorekeeper", "ready"],
   ["admin", "checking"],
   ["admin", "unavailable"],
   ["admin", "forbidden"],
@@ -107,6 +106,37 @@ test.each([
     screen.queryByText("Tournament administration"),
   ).not.toBeInTheDocument();
 });
+
+test.each([
+  ["/overview", "", "Overview", ""],
+  ["/myevents", "", "My Events", ""],
+  ["/myevents", "tournamentId=7", "My Events", "?tournamentId=7"],
+  ["/myevents/4", "tournamentId=7", "My Events", "?tournamentId=7"],
+  ["/overview", "tournamentId=bad", "Overview", ""],
+])(
+  "shows scorekeeper navigation on %s with query %s",
+  (pathname, params, active, query) => {
+    mocks.session.account.accountRole = "scorekeeper";
+    mocks.pathname = pathname;
+    mocks.params = new URLSearchParams(params);
+    render(<Menu />);
+    const nav = screen.getByRole("navigation", {
+      name: "Scorekeeper navigation",
+    });
+    expect(
+      Array.from(nav.querySelectorAll("a"), (link) => link.textContent),
+    ).toEqual(["Overview", "My Events"]);
+    const overview = screen.getByRole("link", { name: "Overview" });
+    const myEvents = screen.getByRole("link", { name: "My Events" });
+    expect(overview).toHaveAttribute("href", `/overview${query}`);
+    expect(myEvents).toHaveAttribute("href", `/myevents${query}`);
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(screen.getByRole("link", { name: active })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  },
+);
 
 test("signs out and prevents another click while busy", () => {
   const view = render(<Menu />);

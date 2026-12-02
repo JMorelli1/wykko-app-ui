@@ -81,6 +81,17 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   await page.getByRole("link", { name: "Back to my events" }).click();
   await expect(page).toHaveURL("/myevents?tournamentId=42");
   await expect(openEvent).toBeVisible();
+  await openEvent.click();
+  const nav = page.getByRole("navigation", { name: "Scorekeeper navigation" });
+  const overview = nav.getByRole("link", { name: "Overview" });
+  const myEvents = nav.getByRole("link", { name: "My Events" });
+  await expect(myEvents).toHaveAttribute("aria-current", "page");
+  await overview.click();
+  await expect(page).toHaveURL("/overview?tournamentId=42");
+  await expect(overview).toHaveAttribute("aria-current", "page");
+  await myEvents.click();
+  await expect(page).toHaveURL("/myevents?tournamentId=42");
+  await expect(openEvent).toBeVisible();
 });
 
 test("tournament pages and Competitors share responsive header typography", async ({

@@ -786,7 +786,7 @@ test("shows saved ring names in cards and details without fetching rings", async
   expect(within(card).getByText("Main Ring")).toBeVisible();
   fetchApi.mockResolvedValueOnce(json(assigned));
   await open();
-  await screen.findByRole("button", { name: "Change ring" });
+  await screen.findByRole("button", { name: "Update ring" });
   expect(screen.getAllByText("Main Ring")).toHaveLength(2);
   expect(
     await screen.findByText("No competitors in this event yet."),
@@ -856,12 +856,30 @@ test("assigns a scorekeeper and updates the event cache", async () => {
   });
 
   const cache = await open();
+  cache.setQueryData(tournamentKeys.events(7), [sparring, forms]);
+  const assign = screen.getByRole("button", { name: "Assign scorekeeper" });
 
-  const selector = await screen.findByRole("combobox", {
-    name: "Assigned scorekeeper",
-  });
+  await userEvent.click(assign);
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Assign scorekeeper" }),
+  );
+  await userEvent.click(
+    await dialog.findByRole("radio", { name: "Sam Keeper" }),
+  );
+  expect(mutations()).toHaveLength(0);
+  await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  expect(mutations()).toHaveLength(0);
+  expect(assign).toHaveFocus();
 
-  await userEvent.selectOptions(selector, "2");
+  await userEvent.click(assign);
+  const reopened = within(
+    screen.getByRole("dialog", { name: "Assign scorekeeper" }),
+  );
+  const confirm = reopened.getByRole("button", { name: "Update" });
+  expect(confirm).toBeDisabled();
+  expect(reopened.queryByRole("button", { name: "Unassigned" })).toBeNull();
+  await userEvent.click(reopened.getByRole("radio", { name: "Sam Keeper" }));
+  await userEvent.click(confirm);
 
   expect(
     await screen.findByText("Scorekeeper assignment updated."),
@@ -875,28 +893,102 @@ test("assigns a scorekeeper and updates the event cache", async () => {
   );
 
   expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(assigned);
+  expect(cache.getQueryData(tournamentKeys.events(7))).toEqual([
+    { ...assigned, entryCount: sparring.entryCount },
+    forms,
+  ]);
+  expect(screen.getByText("Sam Keeper")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Update scorekeeper" }),
+  ).toHaveFocus();
 });
 
-test("shows a failed scorekeeper assignment and keeps the saved selection", async () => {
+test("keeps the saved scorekeeper on failure and retries unassignment", async () => {
   const message = "The tournament or event identifier is invalid.";
   const original = fetchApi.getMockImplementation()!;
+  const assigned = { ...sparring, scorekeeperId: 2 };
+  const retry = deferred<Response>();
+  let requests = 0;
   fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/41`) return json(assigned);
     if (url === `${eventsUrl}/assignScorekeeper`) {
-      return json({ code: "INVALID_ID", message }, 400);
+      requests++;
+      return requests === 1
+        ? json({ code: "INVALID_ID", message }, 400)
+        : retry.promise;
     }
     return original(url, init);
   });
 
   const cache = await open();
-  const selector = await screen.findByRole("combobox", {
-    name: "Assigned scorekeeper",
-  });
-  await userEvent.selectOptions(selector, "2");
+  const savedName = await screen.findByText("Sam Keeper");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Update scorekeeper" }),
+  );
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Update scorekeeper" }),
+  );
+  const update = dialog.getByRole("button", { name: "Update" });
+  const unassigned = dialog.getByRole("button", { name: "Unassigned" });
+  expect(update).toBeDisabled();
+  expect(update.nextElementSibling).toBe(unassigned);
+  expect(unassigned).toHaveAttribute("data-variant", "secondary");
+  expect(dialog.queryByRole("radio", { name: "Unassigned" })).toBeNull();
+  await userEvent.click(unassigned);
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(message);
-  expect(selector).toHaveValue("");
-  expect(selector).toBeEnabled();
+  expect(await dialog.findByRole("alert")).toHaveTextContent(message);
+  expect(savedName).toHaveTextContent("Sam Keeper");
+  expect(unassigned).toBeEnabled();
+  expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(assigned);
+
+  await userEvent.click(unassigned);
+  expect(dialog.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  retry.resolve(json(sparring));
+  expect(
+    await screen.findByText("Scorekeeper assignment updated."),
+  ).toBeVisible();
+  expect(mutations().map(([, init]) => init?.body)).toEqual([
+    JSON.stringify({ eventId: 41, scorekeeperId: null }),
+    JSON.stringify({ eventId: 41, scorekeeperId: null }),
+  ]);
   expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(sparring);
+  expect(
+    screen.getByText("Assigned Scorekeeper").nextElementSibling,
+  ).toHaveTextContent("Unassigned");
+});
+
+test("shows the empty scorekeeper roster and disables confirmation", async () => {
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) =>
+    url === "/api/users" ? json([]) : original(url, init),
+  );
+  await open();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Assign scorekeeper" }),
+  );
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Assign scorekeeper" }),
+  );
+  expect(await dialog.findByText("No scorekeepers available.")).toBeVisible();
+  expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
+});
+
+test("locks scorekeeper assignment on published events", async () => {
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/41`)
+      return json({
+        ...sparring,
+        status: "FINISHED",
+        resultState: "PUBLISHED",
+      });
+    return original(url, init);
+  });
+  await open();
+  expect(
+    screen.getByRole("button", { name: "Assign scorekeeper" }),
+  ).toBeDisabled();
 });
 
 test.each([

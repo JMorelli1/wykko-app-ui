@@ -393,7 +393,7 @@ test("manages one event's competitors, ring, and judge count", async ({
     .filter({ hasText: "Total Judge Positions" })
     .locator("dd");
   const ring = page.locator("dd").filter({
-    has: page.getByRole("button", { name: /^(Assign|Change) ring$/ }),
+    has: page.getByRole("button", { name: /^(Assign|Update) ring$/ }),
   });
   await expect(heading).toBeFocused();
   await expect(page.getByRole("tab")).toHaveCount(0);
@@ -453,7 +453,7 @@ test("manages one event's competitors, ring, and judge count", async ({
   await ringDialog.getByRole("radio", { name: "Ring 1" }).check();
   await ringDialog.getByRole("button", { name: "Assign ring" }).click();
   await expect(ring).toContainText("Ring 1");
-  const changeRing = page.getByRole("button", { name: "Change ring" });
+  const changeRing = page.getByRole("button", { name: "Update ring" });
   await expect(changeRing).toBeFocused();
   await changeRing.click();
   const changeDialog = page.getByRole("dialog", { name: "Change ring" });
