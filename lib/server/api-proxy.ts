@@ -71,8 +71,7 @@ export function proxyTournamentById(
   request: Request,
   id: string,
   resource?:
-    | { collection: "events" | "rings"; itemId?: string }
-    | { action: "close" },
+    { collection: "events" | "rings"; itemId?: string } | { action: "close" },
 ): Promise<Response> | Response {
   // Only numeric IDs may form part of the upstream path.
   if (!/^\d{1,18}$/.test(id)) {
