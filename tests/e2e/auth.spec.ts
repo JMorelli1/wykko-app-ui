@@ -4,6 +4,7 @@ import {
   type Page,
   type BrowserContext,
   type APIRequestContext,
+  simulatorURL,
 } from "./fixtures";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -31,7 +32,7 @@ async function changeSession(
   const sessionId = (await context.cookies()).find(
     (cookie) => cookie.name === "SESSION",
   )?.value;
-  const response = await request.post("http://127.0.0.1:8001/__test/session", {
+  const response = await request.post(`${simulatorURL()}/__test/session`, {
     data: { sessionId, action },
   });
   expect(response.ok()).toBeTruthy();

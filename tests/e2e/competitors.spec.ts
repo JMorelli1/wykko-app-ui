@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test, simulatorURL } from "./fixtures";
 
 for (const viewport of [
   { width: 1280, height: 800 },
@@ -9,26 +9,23 @@ for (const viewport of [
     request,
   }) => {
     await page.setViewportSize(viewport);
-    const seeded = await request.post(
-      "http://127.0.0.1:8001/__test/tournaments",
-      {
-        data: {
-          action: "seed",
-          tournaments: [
-            {
-              name: "Earlier tournament",
-              venue: "Gym",
-              startTimestamp: "2026-01-01T10:00:00Z",
-            },
-            {
-              name: "Current tournament",
-              venue: "Gym",
-              startTimestamp: "2026-11-01T10:00:00Z",
-            },
-          ],
-        },
+    const seeded = await request.post(`${simulatorURL()}/__test/tournaments`, {
+      data: {
+        action: "seed",
+        tournaments: [
+          {
+            name: "Earlier tournament",
+            venue: "Gym",
+            startTimestamp: "2026-01-01T10:00:00Z",
+          },
+          {
+            name: "Current tournament",
+            venue: "Gym",
+            startTimestamp: "2026-11-01T10:00:00Z",
+          },
+        ],
       },
-    );
+    });
     expect(seeded.ok()).toBe(true);
     await page.goto("/login");
     await page.getByLabel("Email", { exact: true }).fill("admin@example.com");
@@ -133,21 +130,18 @@ test("keeps a tournament refresh error visible and supports keyboard retry", asy
   page,
   request,
 }) => {
-  const seeded = await request.post(
-    "http://127.0.0.1:8001/__test/tournaments",
-    {
-      data: {
-        action: "seed",
-        tournaments: [
-          {
-            name: "Current tournament",
-            venue: "Gym",
-            startTimestamp: "2026-11-01T10:00:00Z",
-          },
-        ],
-      },
+  const seeded = await request.post(`${simulatorURL()}/__test/tournaments`, {
+    data: {
+      action: "seed",
+      tournaments: [
+        {
+          name: "Current tournament",
+          venue: "Gym",
+          startTimestamp: "2026-11-01T10:00:00Z",
+        },
+      ],
     },
-  );
+  });
   expect(seeded.ok()).toBe(true);
 
   await page.setViewportSize({ width: 390, height: 844 });

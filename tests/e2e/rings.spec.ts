@@ -1,7 +1,13 @@
-import { expect, test, type APIRequestContext, type Page } from "./fixtures";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+  simulatorURL,
+} from "./fixtures";
 
 async function seedTournaments(request: APIRequestContext) {
-  const endpoint = "http://127.0.0.1:8001/__test/tournaments";
+  const endpoint = `${simulatorURL()}/__test/tournaments`;
   expect(
     (await request.post(endpoint, { data: { action: "reset" } })).ok(),
   ).toBe(true);
@@ -156,10 +162,6 @@ test("handles an empty workspace and keeps the draft when a write fails", async 
   page,
   request,
 }) => {
-  const reset = await request.post("http://127.0.0.1:8001/__test/tournaments", {
-    data: { action: "reset" },
-  });
-  expect(reset.ok()).toBe(true);
   await signIn(page);
   await page.goto("/rings");
   await expect(page.getByText(/No tournaments yet/)).toBeVisible();

@@ -1,8 +1,13 @@
-import { expect, test, type APIRequestContext, type Page } from "./fixtures";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+  simulatorURL,
+} from "./fixtures";
 
 test.use({ timezoneId: "America/Chicago", locale: "en-US" });
 
-const SIMULATOR = "http://127.0.0.1:8001";
 const viewports = {
   phone: { width: 390, height: 844 },
   tablet: { width: 768, height: 1024 },
@@ -10,7 +15,7 @@ const viewports = {
 } as const;
 
 async function failNextSave(request: APIRequestContext) {
-  const response = await request.post(`${SIMULATOR}/__test/tournaments`, {
+  const response = await request.post(`${simulatorURL()}/__test/tournaments`, {
     data: { action: "failNextSave" },
   });
   expect(response.ok()).toBeTruthy();

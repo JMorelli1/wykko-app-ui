@@ -2,6 +2,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 
+const PORT = Number(process.env.SIM_PORT ?? 8001);
 const sessions = new Map();
 // Tournaments are shared by every session, like the real API's database.
 let tournaments = [];
@@ -65,7 +66,7 @@ const publicTournament = (t) => ({
 });
 
 createServer(async (request, response) => {
-  const url = new URL(request.url, "http://localhost:8001");
+  const url = new URL(request.url, `http://localhost:${PORT}`);
   if (url.pathname === "/health") return json(response, 200, { ready: true });
   const id = request.headers.cookie
     ?.split(";")
@@ -541,4 +542,4 @@ createServer(async (request, response) => {
   }
 
   fail(response, 403, "FORBIDDEN");
-}).listen(8001, "127.0.0.1");
+}).listen(PORT, "127.0.0.1");
