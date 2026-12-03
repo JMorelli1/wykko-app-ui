@@ -8,9 +8,9 @@ import { LinkButton } from "@/components/ui/link-button";
 import { cacheEvent, eventEntriesOptions } from "@/lib/events/queries";
 import { eventStatusBadges } from "@/lib/events/status";
 import { myEventsHref, resultsHref } from "@/lib/events/url";
-import { scoreOptions } from "@/lib/scores/queries";
+import { draftResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -49,6 +49,17 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
   const scores = useQuery({
     ...scoreOptions(tournamentId, eventId),
     enabled: Boolean(saved && !published),
+  });
+
+  // Always recalculate: Review then opens on standings from these exact scores.
+  const calculation = useMutation({
+    mutationFn: () =>
+      queryClient.fetchQuery({
+        ...draftResultsOptions(tournamentId, eventId),
+        staleTime: 0,
+      }),
+    onSuccess: () => router.push(results),
+    onError: redirectIfSignedOut,
   });
 
   useEffect(() => {
@@ -226,6 +237,12 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
                     score,
                   ],
                 );
+                // Any earlier draft standings no longer match the scores.
+                queryClient.removeQueries({
+                  queryKey: draftResultsOptions(tournamentId, eventId).queryKey,
+                  exact: true,
+                });
+                calculation.reset();
                 if (saved.status === "SETUP")
                   void cacheEvent(queryClient, {
                     ...saved,
@@ -255,9 +272,19 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
                   results.
                 </p>
               )}
+              {calculation.isError && (
+                <Alert
+                  title="Unable to calculate results."
+                  message={
+                    calculation.error instanceof Error
+                      ? calculation.error.message
+                      : "Please try again."
+                  }
+                />
+              )}
               <div className={styles.actions}>
                 <Button
-                  disabled={!ready || saving}
+                  disabled={!ready || saving || calculation.isPending}
                   aria-describedby={
                     !ready && saved.ring
                       ? "assigned-event-calculate-hint"
@@ -265,11 +292,13 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
                   }
                   onClick={() => {
                     // A blur started by this click may have begun a save.
-                    if (pendingSaves.current === 0) router.push(results);
+                    if (pendingSaves.current === 0) calculation.mutate();
                   }}
                 >
-                  Calculate results
-                  <ChevronRight aria-hidden="true" />
+                  {calculation.isPending ? "Calculating…" : "Calculate results"}
+                  {!calculation.isPending && (
+                    <ChevronRight aria-hidden="true" />
+                  )}
                 </Button>
               </div>
             </div>

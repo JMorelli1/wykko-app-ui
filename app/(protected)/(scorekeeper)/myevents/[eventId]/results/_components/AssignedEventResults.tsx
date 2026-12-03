@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  CalculateResultsPanel,
   PublishedResults,
   ResultsLeaderboard,
 } from "@/components/EventResults";
@@ -14,11 +13,15 @@ import type { SavedEvent } from "@/lib/events/client";
 import { cacheEvent, eventEntriesOptions } from "@/lib/events/queries";
 import { myEventsHref, scoringHref } from "@/lib/events/url";
 import { createScoreClient } from "@/lib/scores/client";
-import { publishedResultsOptions, scoreOptions } from "@/lib/scores/queries";
+import {
+  draftResultsOptions,
+  publishedResultsOptions,
+  scoreOptions,
+} from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AssignedEventUnavailable,
   BackLink,
@@ -50,11 +53,9 @@ function EventResultsPage({
   const [confirming, setConfirming] = useState(false);
   const postButton = useRef<HTMLButtonElement>(null);
   const posting = useRef(false);
-  const calculateHeading = useRef<HTMLHeadingElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
-  const publishedSection = useRef<HTMLDivElement>(null);
+  const publishedHeading = useRef<HTMLHeadingElement>(null);
 
-  // Loaded while published too, so the calculate panel is ready after unposting.
   const entries = useQuery({
     ...eventEntriesOptions(tournamentId, eventId),
     enabled: Boolean(saved),
@@ -64,25 +65,38 @@ function EventResultsPage({
     enabled: Boolean(saved),
   });
 
-  const calculation = useMutation({
-    mutationFn: () => createScoreClient(tournamentId, eventId).calculate(),
-    onError: redirectIfSignedOut,
+  const entryIds = new Set(entries.data?.map((entry) => entry.eventEntryId));
+  const judgeCount = saved?.judgeCount ?? 0;
+  const scored = (scores.data ?? []).filter(
+    (score) =>
+      entryIds.has(score.eventEntryId) && score.judgeChairNumber <= judgeCount,
+  );
+  const complete =
+    entryIds.size > 0 && scored.length === entryIds.size * judgeCount;
+  const ready = complete && Boolean(saved?.ring);
+
+  // Scoring fills this before navigating here; a refresh or direct link
+  // calculates as soon as the scores are known to be complete.
+  const draft = useQuery({
+    ...draftResultsOptions(tournamentId, eventId),
+    enabled: Boolean(saved) && !published && ready && !closed,
   });
+
   const post = useMutation({
     mutationFn: (target: SavedEvent) =>
       createScoreClient(target.tournamentId, target.eventId).post(),
     onSuccess: async (_, postedEvent) => {
-      queryClient.removeQueries({
-        queryKey: publishedResultsOptions(tournamentId, eventId).queryKey,
-        exact: true,
-      });
+      for (const options of [publishedResultsOptions, draftResultsOptions])
+        queryClient.removeQueries({
+          queryKey: options(tournamentId, eventId).queryKey,
+          exact: true,
+        });
       await cacheEvent(queryClient, {
         ...postedEvent,
         status: "FINISHED",
         resultState: "PUBLISHED",
       });
       setConfirming(false);
-      calculation.reset();
     },
     onError: redirectIfSignedOut,
     onSettled: () => {
@@ -90,38 +104,39 @@ function EventResultsPage({
     },
   });
 
-  // Next keeps this page mounted (hidden) after navigating away. Drop the draft
-  // review when it hides, so returning after editing scores starts from Calculate.
-  const resetCalculation = calculation.reset;
-  useLayoutEffect(
-    () => () => {
-      resetCalculation();
-      setConfirming(false);
-    },
-    [resetCalculation],
-  );
+  const phase = published
+    ? "published"
+    : draft.data
+      ? "review"
+      : draft.isError
+        ? "error"
+        : ready && !closed
+          ? "loading"
+          : "notReady";
+  // Starts empty so arriving straight on the review still announces it.
+  const previousPhase = useRef<typeof phase>(undefined);
 
-  const phase = published ? "published" : calculation.data ? "review" : "ready";
-  const previousPhase = useRef(phase);
-
+  // Move focus for screen readers when the view changes. The headings are not
+  // controls, so their styles never draw a focus ring.
   useEffect(() => {
     const previous = previousPhase.current;
     previousPhase.current = phase;
     if (previous === phase) return;
     if (phase === "review") reviewHeading.current?.focus();
-    if (phase === "ready") calculateHeading.current?.focus();
     if (phase === "published" && previous === "review") {
       // The dialog restores focus on close before the published view takes it.
       const frame = requestAnimationFrame(() =>
-        publishedSection.current?.focus(),
+        publishedHeading.current?.focus(),
       );
       return () => cancelAnimationFrame(frame);
     }
   }, [phase]);
 
   useEffect(() => {
-    [event.error, entries.error, scores.error].some(redirectIfSignedOut);
-  }, [event.error, entries.error, scores.error]);
+    [event.error, entries.error, scores.error, draft.error].some(
+      redirectIfSignedOut,
+    );
+  }, [event.error, entries.error, scores.error, draft.error]);
 
   const scoring = scoringHref(tournamentId, eventId);
   // Posted results are final, so send the scorekeeper on to their next event.
@@ -140,16 +155,6 @@ function EventResultsPage({
       />
     );
   }
-
-  const entryIds = new Set(entries.data?.map((entry) => entry.eventEntryId));
-  const scored = (scores.data ?? []).filter(
-    (score) =>
-      entryIds.has(score.eventEntryId) &&
-      score.judgeChairNumber <= saved.judgeCount,
-  );
-  const complete =
-    entryIds.size > 0 && scored.length === entryIds.size * saved.judgeCount;
-  const ready = complete && Boolean(saved.ring);
 
   return (
     <section
@@ -176,33 +181,31 @@ function EventResultsPage({
       )}
 
       {phase === "published" && (
-        <div
-          className={styles.panel}
-          role="group"
-          aria-label="Published standings"
-          ref={publishedSection}
-          tabIndex={-1}
-        >
-          <PublishedResults
-            event={saved}
-            canUnpost={!closed}
-            onUnposted={() => router.push(scoring)}
-          />
-        </div>
+        <PublishedResults
+          event={saved}
+          canUnpost={!closed}
+          headingRef={publishedHeading}
+          onUnposted={() => router.push(scoring)}
+        />
       )}
 
-      {phase === "review" && calculation.data && (
-        <section aria-label="Results review" className={styles.panel}>
-          <h2 ref={reviewHeading} tabIndex={-1}>
-            Review results
-          </h2>
+      {phase === "review" && draft.data && (
+        <section aria-label="Results review" className={styles.review}>
+          <div className={styles.reviewHeader}>
+            <h2 ref={reviewHeading} tabIndex={-1}>
+              Review results
+            </h2>
+            <p className={styles.hint}>
+              Check the standings, then post them to lock the event.
+            </p>
+          </div>
           <ResultsLeaderboard
-            results={calculation.data}
+            results={draft.data}
             scores={scores.data}
             event={saved}
             status="draft"
           />
-          <div className={styles.actions}>
+          <div className={styles.actionBar}>
             <LinkButton variant="outline" href={scoring}>
               Edit scores
             </LinkButton>
@@ -220,7 +223,27 @@ function EventResultsPage({
         </section>
       )}
 
-      {phase === "ready" && (
+      {phase === "loading" && (
+        <Alert tone="loading" message="Calculating results…" />
+      )}
+
+      {phase === "error" && (
+        <Alert
+          title="Unable to calculate results."
+          message={
+            draft.error instanceof Error
+              ? draft.error.message
+              : "Please try again."
+          }
+          action={
+            <Button variant="link" onClick={() => void draft.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      )}
+
+      {phase === "notReady" && (
         <>
           {!(entries.data && scores.data) &&
             (entries.isPending || scores.isPending) && (
@@ -242,30 +265,29 @@ function EventResultsPage({
               }
             />
           )}
-          {closed && (
+          {closed ? (
             <Alert
               tone="info"
               message="This tournament is closed, so results can no longer be calculated."
             />
-          )}
-          {entries.data && scores.data && (
-            <CalculateResultsPanel
-              headingRef={calculateHeading}
-              subtitle={[saved.name, saved.ring?.name]
-                .filter(Boolean)
-                .join(" • ")}
-              entryCount={entryIds.size}
-              judgeCount={saved.judgeCount}
-              scoreCount={scored.length}
-              checks={[
-                { label: "Ring assigned", met: Boolean(saved.ring) },
-                { label: "All scores entered", met: complete },
-              ]}
-              pending={calculation.isPending}
-              error={calculation.error}
-              disabled={!ready || closed || calculation.isPending}
-              onCalculate={() => calculation.mutate()}
-            />
+          ) : (
+            entries.data &&
+            scores.data && (
+              <Alert
+                tone="warning"
+                title="Results aren’t ready yet."
+                message={
+                  saved.ring
+                    ? "Enter every judge’s score for every competitor, then calculate results from scoring."
+                    : "Assign a ring and enter every score, then calculate results from scoring."
+                }
+                action={
+                  <LinkButton variant="outline" href={scoring}>
+                    Go to scoring
+                  </LinkButton>
+                }
+              />
+            )
           )}
         </>
       )}

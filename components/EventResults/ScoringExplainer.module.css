@@ -1,0 +1,101 @@
+.explainer {
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-lg);
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-primary);
+}
+
+.explainer summary {
+  display: flex;
+  align-items: center;
+  gap: var(--wykko-space-3);
+  min-height: 2.75rem;
+  padding: var(--wykko-space-3) var(--wykko-space-4);
+  border-radius: inherit;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.explainer summary::-webkit-details-marker {
+  display: none;
+}
+
+.explainer summary:hover {
+  background: var(--wykko-action-quiet-hover);
+}
+
+.explainer[open] summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.explainer summary:focus-visible {
+  outline: var(--wykko-focus-outline);
+  outline-offset: 2px;
+}
+
+.help {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--wykko-radius-full);
+  background: var(--wykko-table-header-background);
+  color: var(--wykko-table-header-foreground);
+  font-size: var(--wykko-font-sm);
+}
+
+.chevron {
+  composes: chevron from "@/components/ui/patterns.module.css";
+  margin-inline-start: auto;
+}
+
+.body {
+  display: grid;
+  gap: var(--wykko-space-3);
+  padding: 0 var(--wykko-space-4) var(--wykko-space-4);
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-md);
+}
+
+.body p {
+  margin: 0;
+}
+
+.exampleTitle {
+  color: var(--wykko-text-primary);
+  font-weight: 600;
+}
+
+.points,
+.exampleSteps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--wykko-space-2);
+}
+
+.points li {
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--wykko-space-2);
+  border-radius: var(--wykko-radius-md);
+  background: var(--wykko-surface-canvas);
+  text-align: center;
+}
+
+.points strong {
+  color: var(--wykko-text-primary);
+}
+
+.exampleSteps {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--wykko-space-1) var(--wykko-space-4);
+}

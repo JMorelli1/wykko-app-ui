@@ -79,12 +79,14 @@ function renderDetails({
   postResults = noContent,
   unpostResults = noContent,
   saveScore = async () => json(savedScores[0]),
+  calculateResults = async () => json(standings),
 }: {
   event?: Record<string, unknown>;
   page?: "scoring" | "results";
   postResults?: () => Promise<Response>;
   unpostResults?: () => Promise<Response>;
   saveScore?: () => Promise<Response>;
+  calculateResults?: () => Promise<Response>;
 } = {}) {
   const event = {
     eventId: 41,
@@ -130,7 +132,7 @@ function renderDetails({
     }
 
     if (url === `${scoreUrl}/calculate` && options?.method === "POST") {
-      return json(standings);
+      return calculateResults();
     }
 
     if (url === `${scoreUrl}/post` && options?.method === "POST") {
@@ -340,7 +342,10 @@ test("score entry and calculation are unavailable before a ring is assigned", as
   ).toBeDisabled();
 });
 
-test("calculate results opens the separate results page once scores are complete", async () => {
+const calculateRequests = () =>
+  fetchApi.mock.calls.filter(([url]) => url === `${scoreUrl}/calculate`);
+
+test("calculate results computes the standings, then opens the review", async () => {
   renderDetails();
 
   const calculate = await screen.findByRole("button", {
@@ -349,10 +354,28 @@ test("calculate results opens the separate results page once scores are complete
   await waitFor(() => expect(calculate).toBeEnabled());
   fireEvent.click(calculate);
 
-  expect(router.push).toHaveBeenCalledWith(resultsPath);
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith(resultsPath));
+  expect(calculateRequests()).toHaveLength(1);
+});
+
+test("a calculation error stays on scoring and shows the API message", async () => {
+  renderDetails({
+    calculateResults: async () =>
+      json({ message: "Standings service unavailable." }, 503),
+  });
+
+  const calculate = await screen.findByRole("button", {
+    name: "Calculate results",
+  });
+  await waitFor(() => expect(calculate).toBeEnabled());
+  fireEvent.click(calculate);
+
   expect(
-    fetchApi.mock.calls.some(([url]) => url === `${scoreUrl}/calculate`),
-  ).toBe(false);
+    await screen.findByText("Standings service unavailable."),
+  ).toBeVisible();
+  expect(screen.getByText("Unable to calculate results.")).toBeVisible();
+  expect(router.push).not.toHaveBeenCalled();
+  expect(calculate).toBeEnabled();
 });
 
 test("calculate results waits for a save started by the action's preceding blur", async () => {
@@ -376,8 +399,9 @@ test("calculate results waits for a save started by the action's preceding blur"
 
   save.resolve(json({ ...savedScores[0], score: 9.75 }));
   await waitFor(() => expect(calculate).toBeEnabled());
+  expect(calculateRequests()).toHaveLength(0);
   fireEvent.click(calculate);
-  expect(router.push).toHaveBeenCalledWith(resultsPath);
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith(resultsPath));
   expect(score).toHaveValue("9.75");
 });
 
@@ -431,40 +455,32 @@ test("unposted results reopen score entry but keep the roster locked", async () 
   expect(screen.queryByText("Ring setup and roster")).not.toBeInTheDocument();
 });
 
-test("the calculate panel lists unmet readiness checks and stays disabled", async () => {
+test("opening results before scoring is complete explains what is missing", async () => {
   renderDetails({ page: "results", event: { ring: null, status: "SETUP" } });
 
-  const panel = await screen.findByRole("region", {
-    name: "Calculate results",
-  });
-  const checks = within(panel).getByRole("list", { name: "Readiness checks" });
-  expect(within(panel).getByText("Not ready yet")).toBeVisible();
+  expect(await screen.findByText("Results aren’t ready yet.")).toBeVisible();
   expect(
-    within(checks).getByText("Ring assigned").closest("li"),
-  ).toHaveTextContent("Not yet");
-  expect(
-    within(panel).getByRole("button", { name: "Calculate results" }),
-  ).toBeDisabled();
-  expect(screen.getByRole("link", { name: "Back to scoring" })).toHaveAttribute(
+    screen.getByText(
+      "Assign a ring and enter every score, then calculate results from scoring.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Go to scoring" })).toHaveAttribute(
     "href",
     "/myevents/41?tournamentId=7",
   );
+  expect(calculateRequests()).toHaveLength(0);
 });
 
-test("the calculate panel is ready once every score is entered", async () => {
+test("opening results with every score entered calculates the review", async () => {
   renderDetails({ page: "results" });
 
-  const panel = await screen.findByRole("region", {
-    name: "Calculate results",
-  });
-  expect(within(panel).getByText("Ready to calculate")).toBeVisible();
-  const checks = within(panel).getByRole("list", { name: "Readiness checks" });
-  expect(within(checks).queryByText("Not yet")).not.toBeInTheDocument();
-  const stats = within(panel).getByText("Scores").closest("div")!;
-  expect(stats).toHaveTextContent("3 / 3");
+  const review = await screen.findByRole("region", { name: "Results review" });
+  expect(within(review).getByText("3 total points")).toBeVisible();
+  expect(within(review).getByText("How are results calculated?")).toBeVisible();
+  expect(calculateRequests()).toHaveLength(1);
   expect(
-    within(panel).getByRole("button", { name: "Calculate results" }),
-  ).toBeEnabled();
+    screen.queryByRole("button", { name: "Calculate results" }),
+  ).not.toBeInTheDocument();
 });
 
 const postingRequests = () =>
@@ -473,11 +489,6 @@ const unpostingRequests = () =>
   fetchApi.mock.calls.filter(([url]) => url === `${scoreUrl}/unpost`);
 
 async function reviewResults() {
-  const calculate = await screen.findByRole("button", {
-    name: "Calculate results",
-  });
-  await waitFor(() => expect(calculate).toBeEnabled());
-  fireEvent.click(calculate);
   const review = await screen.findByRole("region", { name: "Results review" });
   expect(screen.getByRole("heading", { name: "Review results" })).toHaveFocus();
   expect(within(review).getByText("3 total points")).toBeVisible();

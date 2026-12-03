@@ -398,7 +398,13 @@ export function EventDetails({
         )}
       </section>
 
-      {published && <PublishedResults event={saved} canUnpost={false} />}
+      {published && (
+        <PublishedResults
+          event={saved}
+          canUnpost={false}
+          className={styles.published}
+        />
+      )}
 
       {!entriesLocked && action === "edit" && (
         <EditEventDialog

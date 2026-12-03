@@ -8,7 +8,7 @@ import {
   type SavedEvent,
 } from "@/lib/events/client";
 import { eventKeys } from "@/lib/events/queries";
-import { scoreKeys } from "@/lib/scores/queries";
+import { draftResultsOptions, scoreKeys } from "@/lib/scores/queries";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, CircleAlert } from "lucide-react";
@@ -139,6 +139,7 @@ export function RingsideSetup({
                 eventKeys.detail(event.tournamentId, event.eventId),
                 tournamentKeys.events(event.tournamentId),
                 scoreKeys.list(event.tournamentId, event.eventId),
+                draftResultsOptions(event.tournamentId, event.eventId).queryKey,
               ].map((queryKey) =>
                 cache.invalidateQueries({ queryKey, exact: true }),
               ),
