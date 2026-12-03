@@ -63,24 +63,6 @@
   line-height: 1.35;
 }
 
-.noEvents {
-  padding: 3.25rem 0 1.5rem;
-  color: var(--wykko-text-secondary);
-  text-align: center;
-}
-
-.noEvents h3 {
-  font-size: 2rem;
-  font-weight: 650;
-  line-height: 1.25;
-}
-
-.noEvents p {
-  margin-block-start: 0.375rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
 .registration {
   place-self: center;
   max-width: 500px;

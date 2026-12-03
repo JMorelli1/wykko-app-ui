@@ -1,3 +1,4 @@
+import { Alert } from "@/components/ui/alert";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   useCallback,
@@ -31,25 +32,17 @@ type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
 const ringBadges = {
   unassigned: { label: "Unassigned", variant: "inactive" },
   assigned: { label: "Assigned", variant: "success" },
-  inUse: { label: "In Use", variant: "info" },
+  inUse: { label: "In use", variant: "info" },
   loading: { label: "Loading status…", variant: "inactive" },
   unavailable: { label: "Status unavailable", variant: "inactive" },
 } satisfies Record<string, NonNullable<DisplayCardProps["badge"]>>;
 
-export function RingsHeader({
-  tournamentName,
-  actionBar,
-}: {
-  tournamentName?: string;
-  actionBar?: ReactNode;
-}) {
+export function RingsHeader({ actionBar }: { actionBar?: ReactNode }) {
   return (
     <PageContentHeader
       title="Rings"
       eyebrow="Tournament setup"
-      description={
-        tournamentName && `${tournamentName} · Manage competition spaces`
-      }
+      description="Manage competition spaces"
       actionBar={actionBar}
     />
   );
@@ -116,7 +109,6 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   return (
     <>
       <RingsHeader
-        tournamentName={tournament.name}
         actionBar={
           <Button
             type="button"
@@ -128,13 +120,12 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
         }
       />
 
-      <p role="status" className={styles.notice}>
-        {notice}
-      </p>
+      <Alert tone="success" message={notice} />
       {rings.length === 0 ? (
-        <p className={styles.empty}>
-          No rings yet. Add the first ring to get started.
-        </p>
+        <Alert
+          tone="empty"
+          message="No rings yet. Add the first ring to get started."
+        />
       ) : (
         <DisplayCardGrid>
           {rings.map((ring) => {

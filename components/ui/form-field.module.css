@@ -18,9 +18,3 @@
 .required {
   color: var(--wykko-status-error-foreground);
 }
-
-.error {
-  color: var(--wykko-status-error-foreground);
-  margin: -8px 0 0;
-  font-size: 12px;
-}

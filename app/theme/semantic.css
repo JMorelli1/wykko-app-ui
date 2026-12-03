@@ -244,4 +244,8 @@
   --wykko-score-posted-background: var(--wykko-status-success-background);
   --wykko-score-posted-foreground: var(--wykko-status-success-foreground);
   --wykko-score-posted-border: var(--wykko-status-success-border);
+
+  /* Solid gold for the first-place badge; amber-800 reads as bronze. */
+  --wykko-result-first-emphasis: var(--wykko-amber-300);
+  --wykko-result-first-on-emphasis: var(--wykko-amber-950);
 }

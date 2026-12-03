@@ -5,7 +5,7 @@ import {
 } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import { eventNotice } from "./eventNotice";
+import { eventNotice } from "@/lib/events/notice";
 
 export function RemoveEventCompetitorDialog({
   locked,

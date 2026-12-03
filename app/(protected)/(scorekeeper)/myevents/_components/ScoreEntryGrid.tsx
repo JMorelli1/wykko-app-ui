@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
+import styles from "@/components/ui/field-feedback.module.css";
 import type { EventEntry } from "@/lib/events/client";
 import { createScoreClient, type SavedScore } from "@/lib/scores/client";
+import gridStyles from "./ScoreEntryGrid.module.css";
 
 type ScoreEntryGridProps = {
   tournamentId: number;
@@ -11,6 +14,9 @@ type ScoreEntryGridProps = {
   entries: EventEntry[];
   scores: SavedScore[];
   disabled?: boolean;
+  describedBy?: string;
+  onSaved?: (score: SavedScore) => void;
+  onCompleteChange?: (complete: boolean) => void;
   onSavePendingChange?: (change: 1 | -1) => void;
 };
 
@@ -25,27 +31,42 @@ export function ScoreEntryGrid({
   entries,
   scores,
   disabled = false,
+  describedBy,
+  onSaved,
+  onCompleteChange,
   onSavePendingChange,
 }: ScoreEntryGridProps) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<Record<string, boolean>>({});
+  const judgePositions = Array.from(
+    { length: judgeCount },
+    (_, index) => index + 1,
+  );
 
+  const confirmed = Object.fromEntries(
+    scores.map((score) => [
+      fieldKey(score.eventEntryId, score.judgeChairNumber),
+      String(score.score),
+    ]),
+  );
+  const isConfirmed = (key: string) =>
+    confirmed[key] !== undefined &&
+    values[key] === undefined &&
+    !errors[key] &&
+    !saving[key];
+  const complete =
+    entries.length > 0 &&
+    entries.every((entry) =>
+      judgePositions.every((chair) =>
+        isConfirmed(fieldKey(entry.eventEntryId, chair)),
+      ),
+    );
   useEffect(() => {
-    setValues((current) => {
-      const next = { ...current };
-
-      for (const saved of scores) {
-        const key = fieldKey(saved.eventEntryId, saved.judgeChairNumber);
-
-        if (!(key in next)) {
-          next[key] = String(saved.score);
-        }
-      }
-
-      return next;
-    });
-  }, [scores]);
+    onCompleteChange?.(complete);
+  }, [complete, onCompleteChange]);
+  // Don't leave the parent believing scores are complete once the grid is gone.
+  useEffect(() => () => onCompleteChange?.(false), [onCompleteChange]);
 
   async function saveScore(
     entryId: number,
@@ -53,9 +74,17 @@ export function ScoreEntryGrid({
     rawValue: string,
   ) {
     const key = fieldKey(entryId, judgeChairNumber);
-    if (disabled || saving[key]) return;
+    if (disabled || saving[key] || values[key] === undefined) return;
+    rawValue = rawValue.trim().replace(",", ".");
 
     if (rawValue.trim() === "") {
+      if (confirmed[key] !== undefined) {
+        setErrors((current) => ({
+          ...current,
+          [key]: "Enter a replacement score.",
+        }));
+        return;
+      }
       setErrors((current) => {
         const next = { ...current };
         delete next[key];
@@ -98,10 +127,13 @@ export function ScoreEntryGrid({
         score,
       );
 
-      setValues((current) => ({
-        ...current,
-        [key]: String(saved.score),
-      }));
+      onSaved?.(saved);
+      setValues((current) => {
+        const next = { ...current };
+        if (onSaved) delete next[key];
+        else next[key] = String(saved.score);
+        return next;
+      });
     } catch (error) {
       setErrors((current) => ({
         ...current,
@@ -118,73 +150,109 @@ export function ScoreEntryGrid({
   }
 
   return (
-    <section aria-labelledby="score-entry-heading">
-      <h2 id="score-entry-heading">Judge Scores</h2>
+    <div
+      className={gridStyles.cards}
+      role="region"
+      aria-label="Competitor scores"
+      aria-describedby={describedBy}
+    >
+      {entries.map((entry) => {
+        const name = `${entry.firstName} ${entry.lastName}`;
+        const headingId = `score-${eventId}-${entry.eventEntryId}-name`;
 
-      <div style={{ overflowX: "auto" }}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Competitor</th>
+        return (
+          <section
+            key={entry.eventEntryId}
+            className={gridStyles.card}
+            aria-labelledby={headingId}
+          >
+            <header>
+              <h3 id={headingId}>{name}</h3>
+              <small>
+                {
+                  judgePositions.filter((chair) =>
+                    isConfirmed(fieldKey(entry.eventEntryId, chair)),
+                  ).length
+                }{" "}
+                of {judgeCount} judge scores saved
+              </small>
+            </header>
+            <div className={gridStyles.judges}>
+              {judgePositions.map((judgeChairNumber) => {
+                const key = fieldKey(entry.eventEntryId, judgeChairNumber);
+                const inputId = `score-${eventId}-${key}`;
 
-              {Array.from({ length: judgeCount }, (_, index) => (
-                <th key={index + 1} scope="col">
-                  Judge {index + 1}
-                </th>
-              ))}
-            </tr>
-          </thead>
+                return (
+                  <div key={judgeChairNumber} className={gridStyles.field}>
+                    <label htmlFor={inputId}>Judge {judgeChairNumber}</label>
+                    <Input
+                      id={inputId}
+                      type="text"
+                      inputMode="decimal"
+                      value={values[key] ?? confirmed[key] ?? ""}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault();
+                        const fields = Array.from(
+                          e.currentTarget
+                            .closest('[role="region"]')
+                            ?.querySelectorAll<HTMLInputElement>(
+                              "input:enabled",
+                            ) ?? [],
+                        );
+                        const next =
+                          fields[fields.indexOf(e.currentTarget) + 1];
+                        if (next) next.focus();
+                        else e.currentTarget.blur();
+                      }}
+                      disabled={disabled || saving[key]}
+                      aria-label={`${name}, Judge ${judgeChairNumber}`}
+                      aria-invalid={Boolean(errors[key])}
+                      aria-describedby={
+                        errors[key] ? `${inputId}-error` : undefined
+                      }
+                      onChange={(event) => {
+                        const value = event.target.value;
 
-          <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.eventEntryId}>
-                <th scope="row">
-                  {entry.firstName} {entry.lastName}
-                </th>
+                        setValues((current) => ({
+                          ...current,
+                          [key]: value,
+                        }));
+                      }}
+                      onBlur={(event) =>
+                        void saveScore(
+                          entry.eventEntryId,
+                          judgeChairNumber,
+                          event.target.value,
+                        )
+                      }
+                    />
 
-                {Array.from({ length: judgeCount }, (_, index) => {
-                  const judgeChairNumber = index + 1;
-                  const key = fieldKey(entry.eventEntryId, judgeChairNumber);
+                    {saving[key] && (
+                      <div className={styles.pending} role="status">
+                        Saving…
+                      </div>
+                    )}
 
-                  return (
-                    <td key={judgeChairNumber}>
-                      <input
-                        type="number"
-                        min="0"
-                        max="10"
-                        step="0.001"
-                        value={values[key] ?? ""}
-                        disabled={disabled || saving[key]}
-                        aria-label={`${entry.firstName} ${entry.lastName}, Judge ${judgeChairNumber}`}
-                        aria-invalid={Boolean(errors[key])}
-                        onChange={(event) => {
-                          const value = event.target.value;
-
-                          setValues((current) => ({
-                            ...current,
-                            [key]: value,
-                          }));
-                        }}
-                        onBlur={(event) =>
-                          void saveScore(
-                            entry.eventEntryId,
-                            judgeChairNumber,
-                            event.target.value,
-                          )
-                        }
-                      />
-
-                      {saving[key] && <div>Saving…</div>}
-
-                      {errors[key] && <div role="alert">{errors[key]}</div>}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+                    {errors[key] && (
+                      <div
+                        className={styles.error}
+                        id={`${inputId}-error`}
+                        role="alert"
+                      >
+                        <span className="sr-only">
+                          {name}, Judge {judgeChairNumber}:
+                        </span>{" "}
+                        {errors[key]}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
   );
 }

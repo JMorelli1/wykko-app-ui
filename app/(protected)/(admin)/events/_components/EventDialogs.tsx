@@ -7,14 +7,13 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/ui/form-field";
 import { FormHint, FormLayout } from "@/components/ui/form-layout";
-import { StatusMessage } from "@/components/ui/status-message";
 import { ApiError } from "@/lib/api/errors";
 import type { SavedEvent } from "@/lib/events/client";
 import { useForm, type FormState } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useEffect, useRef, useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { eventNotice } from "./eventNotice";
+import { eventNotice } from "@/lib/events/notice";
 
 import styles from "../page.module.css";
 
@@ -94,7 +93,9 @@ function EventDialog({
       config={{
         ...config,
         body: waitingForEvent
-          ? !dialog.loadError && <StatusMessage>Loading event…</StatusMessage>
+          ? !dialog.loadError && (
+              <Alert tone="loading" message="Loading event…" />
+            )
           : config.body,
         feedback: dialog?.loadError ? (
           <Alert {...dialog.loadError} />

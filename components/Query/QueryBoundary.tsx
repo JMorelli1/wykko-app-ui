@@ -1,5 +1,7 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
 import { Component, Suspense, type ReactNode } from "react";
 import { tournamentNotice } from "@/lib/tournaments/errors";
@@ -42,18 +44,21 @@ class ErrorBoundary extends Component<
       return (
         <>
           {this.props.fallbackHeader}
-          <div role="alert">
-            <p>{this.props.formatError(this.state.error)}</p>
-            <button
-              type="button"
-              onClick={() => {
-                this.props.onReset();
-                this.setState({ error: null });
-              }}
-            >
-              Try again
-            </button>
-          </div>
+          <Alert
+            message={this.props.formatError(this.state.error)}
+            action={
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => {
+                  this.props.onReset();
+                  this.setState({ error: null });
+                }}
+              >
+                Try again
+              </Button>
+            }
+          />
         </>
       );
     return this.props.children;
@@ -83,7 +88,7 @@ export function QueryBoundary({
             fallback={
               <>
                 {fallbackHeader}
-                <p role="status">{loading}</p>
+                <Alert tone="loading" message={loading} />
               </>
             }
           >

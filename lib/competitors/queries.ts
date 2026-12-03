@@ -7,8 +7,10 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { createCompetitorClient } from "./client";
+import { createApiClient } from "@/lib/api/client";
 import { tournamentKeys } from "@/lib/tournaments/queries";
-import type { CompetitorInput } from "./types";
+import { eventKeys } from "@/lib/events/queries";
+import { rosterSchema, type CompetitorInput } from "./types";
 
 export const competitorKeys = {
   list: (id: number) => [...tournamentKeys.detail(id), "competitors"] as const,
@@ -19,6 +21,18 @@ export const rosterOptions = (id: number) =>
   queryOptions({
     queryKey: competitorKeys.list(id),
     queryFn: () => createCompetitorClient().list(id),
+  });
+
+/** Competitors a scorekeeper may add to one event (tournament roster minus conflicts). */
+export const eligibleCompetitorsOptions = (id: number, eventId: number) =>
+  queryOptions({
+    queryKey: [...eventKeys.detail(id, eventId), "eligible"] as const,
+    queryFn: () =>
+      createApiClient().request(
+        `/api/tournaments/${id}/events/${eventId}/eligible-competitors`,
+        rosterSchema,
+      ),
+    staleTime: 0,
   });
 
 export function useCompetitors(id: number) {

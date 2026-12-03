@@ -16,6 +16,13 @@ async function signIn(page: Page, email = "admin@example.com") {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
+async function signOut(page: Page) {
+  const trigger = page.getByRole("button", { name: /Account menu/ });
+  if ((await trigger.getAttribute("aria-expanded")) !== "true")
+    await trigger.click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+}
+
 async function changeSession(
   context: BrowserContext,
   request: APIRequestContext,
@@ -81,7 +88,7 @@ test("rotates persistent HttpOnly cookies, restores identity, and deletes the co
   ).toBeLessThanOrEqual(session.expires);
   await page.goto("/login");
   await expect(page).toHaveURL(/\/overview$/);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signOut(page);
   await expect(
     page.getByRole("heading", { name: "You’re signed out" }),
   ).toBeVisible();
@@ -97,7 +104,7 @@ test("routes scorekeepers correctly and blocks administrator content", async ({
   page,
 }) => {
   await signIn(page, "scorekeeper@example.com");
-  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page).toHaveURL("/myevents");
   await page.goto("/events");
   await expect(
     page.getByRole("alert").filter({ hasText: "Access denied." }),
@@ -106,7 +113,7 @@ test("routes scorekeepers correctly and blocks administrator content", async ({
     page.getByRole("heading", { name: "Tournament events", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Return to workspace" }).click();
-  await expect(page).toHaveURL(/\/overview$/);
+  await expect(page).toHaveURL("/myevents");
 });
 
 test("restores a persistent session after closing and reopening the browser", async ({
@@ -172,18 +179,18 @@ test("recovers from invalid CSRF only after an explicit retry", async ({
   await expect(page).toHaveURL(/\/overview$/);
   // First rejected logout initializes the client's token without ending the session.
   await changeSession(context, request, "forbidLogout");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signOut(page);
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Access denied.",
   );
   await changeSession(context, request, "allowLogout");
   await changeSession(context, request, "csrf");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signOut(page);
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Your form has been refreshed.",
   );
   await expect(page).toHaveURL(/\/overview$/);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/reason=signed-out/);
 });
 
@@ -244,15 +251,12 @@ test("signs out other tabs sharing the cookie without affecting a separate brows
   try {
     const separatePage = await separate.newPage();
     await signIn(separatePage, "scorekeeper@example.com");
-    await expect(separatePage).toHaveURL(/\/overview$/);
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(separatePage).toHaveURL("/myevents");
+    await signOut(page);
     await expect(secondTab).toHaveURL(/\/login/);
     await separatePage.reload();
     await expect(
-      separatePage.getByRole("heading", {
-        name: "Scorekeeper Overview Page",
-        exact: true,
-      }),
+      separatePage.getByText("No events are assigned to you yet."),
     ).toBeVisible();
   } finally {
     await separate.close();
@@ -375,27 +379,26 @@ test("protected overview pages have working sign-out", async ({
     ["scorekeeper@example.com", "scorekeeper"],
   ]) {
     await signIn(page, email);
-    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page).toHaveURL(
+      email.startsWith("scorekeeper") ? "/myevents" : "/overview",
+    );
     if (role === "admin") {
       await expect(
         page.getByRole("button", { name: "Create Tournament", exact: true }),
       ).toBeVisible();
     } else {
       await expect(
-        page.getByRole("heading", {
-          name: "Scorekeeper Overview Page",
-          exact: true,
-        }),
+        page.getByText("No events are assigned to you yet."),
       ).toBeVisible();
     }
     await expect(page.locator('img[alt=""]')).toHaveCount(0);
-    await expect(page.getByText(email, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
     await expect(page.locator("time")).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath(`${role}-overview.png`),
       fullPage: true,
     });
-    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await signOut(page);
     await expect(page).toHaveURL(/reason=signed-out/);
   }
 });
@@ -463,24 +466,25 @@ for (const { email, routes } of [
   },
   {
     email: "scorekeeper@example.com",
-    routes: [
-      ["/overview", "Scorekeeper Overview Page"],
-      ["/myevents", "Tournaments"],
-    ],
+    routes: [["/myevents", "No events are assigned to you yet."]],
   },
 ]) {
   test(`renders workspace routes for ${email}`, async ({ page }) => {
     await signIn(page, email);
-    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page).toHaveURL(
+      email.startsWith("scorekeeper") ? "/myevents" : "/overview",
+    );
     for (const [path, heading] of routes) {
       await page.goto(path);
       await expect(page).toHaveURL(path);
       await expect(page.getByRole("main")).toHaveCount(1);
       await expect(
-        page.getByRole("heading", { name: heading, exact: true }),
+        email.startsWith("scorekeeper")
+          ? page.getByText(heading, { exact: true })
+          : page.getByRole("heading", { name: heading, exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Sign out", exact: true }),
+        page.getByRole("button", { name: /Account menu/ }),
       ).toBeVisible();
       if (heading === "Let's set up your tournament") {
         await page

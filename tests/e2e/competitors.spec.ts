@@ -128,3 +128,70 @@ test("creating the first tournament navigates with its returned ID", async ({
   await expect(page).toHaveURL(/\/competitors\?tournamentId=1$/);
   await expect(page.getByText(/No competitors registered yet/)).toBeVisible();
 });
+
+test("keeps a tournament refresh error visible and supports keyboard retry", async ({
+  page,
+  request,
+}) => {
+  const seeded = await request.post(
+    "http://127.0.0.1:8001/__test/tournaments",
+    {
+      data: {
+        action: "seed",
+        tournaments: [
+          {
+            name: "Current tournament",
+            venue: "Gym",
+            startTimestamp: "2026-11-01T10:00:00Z",
+          },
+        ],
+      },
+    },
+  );
+  expect(seeded.ok()).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill("admin@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/overview\?tournamentId=1$/);
+  await page.getByRole("link", { name: "Competitors", exact: true }).click();
+  await expect(page.getByText(/No competitors registered yet/)).toBeVisible();
+
+  let unavailable = true;
+  await page.route("**/api/tournaments/1", (route) =>
+    unavailable
+      ? route.fulfill({
+          status: 400,
+          json: {
+            code: "INVALID_INPUT",
+            message: "Tournament refresh failed.",
+          },
+        })
+      : route.continue(),
+  );
+
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("visibilitychange")),
+  );
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText("Could not refresh tournament.");
+  await page.clock.fastForward(5_000);
+  await expect(alert).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+
+  unavailable = false;
+  const retry = page.getByRole("button", { name: "Try again" });
+  await retry.focus();
+  await expect(retry).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByText(/No competitors registered yet/)).toBeVisible();
+});

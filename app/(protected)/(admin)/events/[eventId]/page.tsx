@@ -1,5 +1,5 @@
+import { Alert } from "@/components/ui/alert";
 import { Suspense } from "react";
-import { StatusMessage } from "@/components/ui/status-message";
 import { ScopedEventWorkspace } from "../_components/ScopedEventWorkspace";
 
 export const metadata = { title: "Event Details | RingReady" };
@@ -17,7 +17,7 @@ export default function EventDetailsPage({
   params,
 }: PageProps<"/events/[eventId]">) {
   return (
-    <Suspense fallback={<StatusMessage>Loading event…</StatusMessage>}>
+    <Suspense fallback={<Alert tone="loading" message="Loading event…" />}>
       <ScopedDetails params={params} />
     </Suspense>
   );

@@ -30,7 +30,7 @@ export function authNotice(error: unknown): AuthNotice {
     case "INVALID_CSRF":
       return {
         title: "Please try again.",
-        message: "Your form has been refreshed. Please try again.",
+        message: "Your form has been refreshed.",
       };
     case "CSRF_REFRESH_FAILED":
       return {

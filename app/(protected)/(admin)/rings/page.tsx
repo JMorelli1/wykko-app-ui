@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import { QueryBoundary } from "@/components/Query/QueryBoundary";
 import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
@@ -11,10 +12,16 @@ export default function RingsRoute() {
     <TournamentScope
       fallbackHeader={fallbackHeader}
       empty={
-        <p>
-          No tournaments yet. <Link href="/overview">Create a tournament</Link>{" "}
-          before adding rings.
-        </p>
+        <Alert
+          tone="empty"
+          message="No tournaments yet."
+          action={
+            <>
+              <Link href="/overview">Create a tournament</Link> before adding
+              rings.
+            </>
+          }
+        />
       }
     >
       {(id) => (

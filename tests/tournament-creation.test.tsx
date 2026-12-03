@@ -237,7 +237,7 @@ test("a failed event request offers retry without showing a false empty state", 
   expect(screen.queryByRole("definition")).not.toBeInTheDocument();
 
   eventsUnavailable = false;
-  fireEvent.click(within(error).getByRole("button", { name: "Try again" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(
     await screen.findByRole("heading", { name: "No Events" }),
   ).toBeVisible();

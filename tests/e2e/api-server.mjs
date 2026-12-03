@@ -216,6 +216,13 @@ createServer(async (request, response) => {
     return json(response, 200, session.account);
   }
 
+  if (url.pathname === "/me/assigned-tournaments" && request.method === "GET") {
+    if (!session?.account) return fail(response, 401, "UNAUTHENTICATED");
+    if (session.account.accountRole !== "scorekeeper")
+      return fail(response, 403, "FORBIDDEN");
+    return json(response, 200, []);
+  }
+
   const userRoute = /^\/users(?:\/(\d+)(\/password)?)?$/.exec(url.pathname);
   if (userRoute) {
     if (!session?.account) return fail(response, 401, "UNAUTHENTICATED");

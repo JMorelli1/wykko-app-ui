@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CommonList, CommonListItem } from "@/components/CommonList";
@@ -9,7 +9,6 @@ import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { ApiError } from "@/lib/api/errors";
 import { createEventClient, type EventEntry } from "@/lib/events/client";
 import {
@@ -19,15 +18,17 @@ import {
 } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentKeys, useTournament } from "@/lib/tournaments/queries";
-import { createUserClient } from "@/lib/users/client";
+import { scorekeeperName } from "@/lib/users/client";
+import { scorekeepersOptions } from "@/lib/users/queries";
 import styles from "../page.module.css";
 import { AddEventCompetitorDialog } from "./AddEventCompetitorDialog";
 import { AssignEventRingDialog } from "./AssignEventRingDialog";
 import { RemoveEventCompetitorDialog } from "./RemoveEventCompetitorDialog";
 import { EditEventDialog } from "./EventDialogs";
-import { eventNotice } from "./eventNotice";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog/EventSelectionDialog";
+import { eventNotice } from "@/lib/events/notice";
 
-type Action = "edit" | "add" | "ring" | "remove";
+type Action = "edit" | "add" | "ring" | "remove" | "scorekeeper";
 
 export function EventDetails({
   tournamentId,
@@ -43,7 +44,6 @@ export function EventDetails({
   const queryClient = useQueryClient();
 
   const [client] = useState(() => createEventClient(tournamentId));
-  const [userClient] = useState(() => createUserClient());
 
   const { data: tournament } = useTournament(tournamentId);
 
@@ -59,23 +59,7 @@ export function EventDetails({
     enabled: valid,
   });
 
-  const scorekeepers = useQuery({
-    queryKey: ["users", "scorekeepers"],
-    queryFn: () => userClient.scorekeepers(),
-  });
-
-  const assignment = useMutation({
-    mutationFn: (scorekeeperId: number | null) =>
-      client.assignScorekeeper(eventId, scorekeeperId),
-    onMutate: () => setNotice(""),
-    onSuccess: async (updated) => {
-      await cacheEvent(queryClient, updated);
-      setNotice("Scorekeeper assignment updated.");
-    },
-    onError: (error) => {
-      redirectIfSignedOut(error);
-    },
-  });
+  const scorekeepers = useQuery(scorekeepersOptions());
 
   const missing = event.error instanceof ApiError && event.error.status === 404;
 
@@ -164,6 +148,12 @@ export function EventDetails({
     setAction(undefined);
   }
 
+  async function assignScorekeeper(scorekeeperId: number | null) {
+    const updated = await client.assignScorekeeper(eventId, scorekeeperId);
+    await cacheEvent(queryClient, updated);
+    finish("Scorekeeper assignment updated.");
+  }
+
   const back = (
     <LinkButton
       aria-label="Back to events"
@@ -195,20 +185,20 @@ export function EventDetails({
           <Alert
             {...eventNotice(event.error, "Unable to open event.")}
             message={
-              missing ? (
-                "Return to Events and choose an available event."
-              ) : (
-                <>
-                  {event.error.message}{" "}
-                  <Button variant="link" onClick={() => void event.refetch()}>
-                    Try again
-                  </Button>
-                </>
+              missing
+                ? "Return to Events and choose an available event."
+                : event.error.message
+            }
+            action={
+              !missing && (
+                <Button variant="link" onClick={() => void event.refetch()}>
+                  Try again
+                </Button>
               )
             }
           />
         ) : (
-          <StatusMessage>Loading event…</StatusMessage>
+          <Alert tone="loading" message="Loading event…" />
         )}
       </>
     );
@@ -216,7 +206,11 @@ export function EventDetails({
 
   const published = saved.resultState === "PUBLISHED";
   const entriesLocked = published || saved.status === "FINISHED";
-  const ringAction = saved.ring == null ? "Assign ring" : "Change ring";
+  const ringAction = saved.ring == null ? "Assign" : "Update";
+  const assignedScorekeeper = scorekeepers.data?.find(
+    ({ id }) => id === saved.scorekeeperId,
+  );
+  const scorekeeperAction = saved.scorekeeperId == null ? "Assign" : "Update";
 
   const dialogControls = {
     onClose: () => setAction(undefined),
@@ -235,7 +229,7 @@ export function EventDetails({
           <Button
             className={styles.primaryOutline}
             variant="outline"
-            disabled={published}
+            disabled={entriesLocked}
             onClick={(click) => open("edit", click.currentTarget)}
           >
             Edit event
@@ -246,7 +240,7 @@ export function EventDetails({
       {event.isError && (
         <Alert
           title="Unable to refresh event details."
-          message={
+          action={
             <Button variant="link" onClick={() => void event.refetch()}>
               Try again
             </Button>
@@ -254,17 +248,7 @@ export function EventDetails({
         />
       )}
 
-      {notice && <StatusMessage>{notice}</StatusMessage>}
-      {assignment.isError && (
-        <Alert
-          title="Unable to update scorekeeper assignment."
-          message={
-            assignment.error instanceof ApiError
-              ? assignment.error.message
-              : "Please try again."
-          }
-        />
-      )}
+      <Alert tone="success" message={notice} />
 
       <dl className={styles.summary}>
         <div>
@@ -274,10 +258,11 @@ export function EventDetails({
             <span>{saved.ring?.name ?? "Unassigned"}</span>
 
             <Button
-              className={styles.ringControl}
+              className={styles.actionControl}
+              aria-label={`${ringAction} ring`}
               variant="outline"
               size="sm"
-              disabled={published}
+              disabled={entriesLocked}
               onClick={(click) => open("ring", click.currentTarget)}
             >
               {ringAction}
@@ -294,33 +279,23 @@ export function EventDetails({
           <dt>Assigned Scorekeeper</dt>
 
           <dd>
-            {scorekeepers.isPending ? (
-              <StatusMessage>Loading scorekeepers…</StatusMessage>
-            ) : scorekeepers.isError ? (
-              <StatusMessage>Unable to load scorekeepers.</StatusMessage>
-            ) : scorekeepers.data.length === 0 ? (
-              <StatusMessage>No scorekeepers available.</StatusMessage>
-            ) : (
-              <select
-                aria-label="Assigned scorekeeper"
-                disabled={published || assignment.isPending}
-                value={saved.scorekeeperId ?? ""}
-                onChange={(change) => {
-                  const value = change.currentTarget.value;
-                  assignment.mutate(value === "" ? null : Number(value));
-                }}
-              >
-                <option value="">Unassigned</option>
-
-                {scorekeepers.data.map((scorekeeper) => (
-                  <option key={scorekeeper.id} value={scorekeeper.id}>
-                    {scorekeeper.firstName && scorekeeper.lastName
-                      ? `${scorekeeper.firstName} ${scorekeeper.lastName}`
-                      : scorekeeper.email}
-                  </option>
-                ))}
-              </select>
-            )}
+            <span>
+              {assignedScorekeeper
+                ? scorekeeperName(assignedScorekeeper)
+                : saved.scorekeeperId == null
+                  ? "Unassigned"
+                  : `Scorekeeper #${saved.scorekeeperId}`}
+            </span>
+            <Button
+              className={styles.actionControl}
+              aria-label={`${scorekeeperAction} scorekeeper`}
+              variant="outline"
+              size="sm"
+              disabled={published}
+              onClick={(click) => open("scorekeeper", click.currentTarget)}
+            >
+              {scorekeeperAction}
+            </Button>
           </dd>
         </div>
       </dl>
@@ -342,7 +317,7 @@ export function EventDetails({
             }
             onClick={(click) => open("add", click.currentTarget)}
           >
-            Add competitor
+            Add competitors
           </Button>
         </div>
 
@@ -359,33 +334,33 @@ export function EventDetails({
         )}
 
         {entries.isPending && (
-          <StatusMessage>Loading competitors…</StatusMessage>
+          <Alert tone="loading" message="Loading competitors…" />
         )}
 
         {entries.isError && (
           <Alert
-            title="Unable to load event competitors."
-            message={
+            title={
+              entries.data
+                ? "Could not refresh event competitors."
+                : "Unable to load event competitors."
+            }
+            action={
               <Button variant="link" onClick={() => void entries.refetch()}>
                 Try again
               </Button>
             }
           />
         )}
-
-        {entries.data && (
-          <p>
-            <b>Total competitors: {entries.data.length}</b>
-          </p>
-        )}
-
-        {entries.data?.length === 0 && (
-          <StatusMessage>No competitors in this event yet.</StatusMessage>
+        {entries.isSuccess && entries.data.length === 0 && (
+          <Alert tone="empty" message="No competitors in this event yet." />
         )}
 
         {!!entries.data?.length && (
           <div className={styles.roster}>
-            <CommonList aria-label="Event competitors">
+            <CommonList
+              aria-label="Event competitors"
+              totalTitle="Total competitors"
+            >
               {entries.data.map((entry) => (
                 <CommonListItem
                   key={entry.eventEntryId}
@@ -401,11 +376,9 @@ export function EventDetails({
         )}
       </section>
 
-      {published && (
-        <PublishedResults tournamentId={tournamentId} eventId={eventId} />
-      )}
+      {published && <PublishedResults event={saved} canUnpost={false} />}
 
-      {!published && action === "edit" && (
+      {!entriesLocked && action === "edit" && (
         <EditEventDialog
           {...dialogControls}
           event={saved}
@@ -425,7 +398,13 @@ export function EventDetails({
           {...dialogControls}
           event={saved}
           entries={entries.data}
-          onSuccess={() => finish("Competitor added.")}
+          onSuccess={(count) =>
+            finish(
+              count === 1
+                ? "1 competitor added."
+                : `${count} competitors added.`,
+            )
+          }
         />
       )}
 
@@ -439,11 +418,38 @@ export function EventDetails({
         />
       )}
 
-      {!published && action === "ring" && (
+      {!entriesLocked && action === "ring" && (
         <AssignEventRingDialog
           {...dialogControls}
           event={saved}
           onSuccess={() => finish("Event ring updated.")}
+        />
+      )}
+
+      {!published && action === "scorekeeper" && (
+        <EventSelectionDialog
+          {...dialogControls}
+          title={`${scorekeeperAction} scorekeeper`}
+          saveLabel="Update"
+          eventName={saved.name}
+          label="Scorekeeper"
+          mode="single"
+          options={(scorekeepers.data ?? [])
+            .filter(({ id }) => id !== saved.scorekeeperId)
+            .map((scorekeeper) => ({
+              id: scorekeeper.id,
+              label: scorekeeperName(scorekeeper),
+            }))}
+          empty="No scorekeepers available."
+          loading={scorekeepers.isPending}
+          loadError={scorekeepers.error}
+          onRetry={() => void scorekeepers.refetch()}
+          onSave={([id]) => assignScorekeeper(id)}
+          onUnassign={
+            saved.scorekeeperId == null
+              ? undefined
+              : () => assignScorekeeper(null)
+          }
         />
       )}
     </section>

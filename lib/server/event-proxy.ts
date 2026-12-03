@@ -8,7 +8,9 @@ type EventResource =
       eventId: string;
       entries?: boolean;
       entryId?: string;
-      scores?: true | "calculate" | "post" | "published";
+      availableRings?: boolean;
+      eligibleCompetitors?: boolean;
+      scores?: true | "calculate" | "post" | "unpost" | "published";
     }
   | { action: "assignToRing" | "assignScorekeeper" };
 
@@ -40,7 +42,15 @@ export async function proxyEvents(
       "action" in resource
         ? `/${resource.action}`
         : `/${resource.eventId}${
-            resource.entries ? "/entries" : resource.scores ? "/scores" : ""
+            resource.eligibleCompetitors
+              ? "/eligible-competitors"
+              : resource.availableRings
+                ? "/available-rings"
+                : resource.entries
+                  ? "/entries"
+                  : resource.scores
+                    ? "/scores"
+                    : ""
           }${typeof resource.scores === "string" ? `/${resource.scores}` : ""}${entryId ? `/${entryId}` : ""}`;
   }
   const response = await proxyApi(

@@ -1,0 +1,15 @@
+.pending,
+.error {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.pending {
+  color: var(--wykko-text-muted);
+}
+
+.error {
+  color: var(--wykko-status-error-foreground);
+}

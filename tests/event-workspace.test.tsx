@@ -149,9 +149,14 @@ test("shows each saved event with its status and API-backed card fields", async 
     "data-variant",
     "success",
   );
-  expect(
-    sparringCard.getByText("Current Ring").nextElementSibling,
-  ).toHaveTextContent(/^Not assigned$/);
+  for (const label of ["Ring", "Scorekeeper"]) {
+    expect(sparringCard.getByText(label).nextElementSibling).toHaveTextContent(
+      "Assignment required",
+    );
+  }
+  for (const flag of sparringCard.getAllByText("Assignment required")) {
+    expect(flag).toHaveAttribute("data-variant", "warning");
+  }
   expect(
     sparringCard.getByText("Competitors Registered").nextElementSibling,
   ).toHaveTextContent(/^0$/);
@@ -694,14 +699,16 @@ test.each(["DUPLICATE_EVENT_ENTRY", "EVENT_ENTRY_LOCKED"])(
 
     await open();
     await userEvent.click(
-      screen.getByRole("button", { name: "Add competitor" }),
+      screen.getByRole("button", { name: "Add competitors" }),
     );
     const dialog = within(
-      screen.getByRole("dialog", { name: "Add competitor" }),
+      screen.getByRole("dialog", { name: "Add competitors" }),
     );
-    await userEvent.selectOptions(await dialog.findByRole("combobox"), "2");
     await userEvent.click(
-      dialog.getByRole("button", { name: "Add competitor" }),
+      await dialog.findByRole("checkbox", { name: /Sam Rivera/ }),
+    );
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Add competitors" }),
     );
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "The competitor could not be added.",
@@ -714,7 +721,7 @@ test.each(["DUPLICATE_EVENT_ENTRY", "EVENT_ENTRY_LOCKED"])(
       ),
     ).toBeVisible();
     expect(
-      dialog.getByRole("button", { name: "Add competitor" }),
+      dialog.getByRole("button", { name: "Add competitors" }),
     ).toBeDisabled();
   },
 );
@@ -748,15 +755,15 @@ test("refreshes the ring choices if another event takes the selected ring", asyn
   await open();
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
-  await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
+  await userEvent.click(await dialog.findByRole("radio", { name: "Ring 1" }));
   await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
   expect(await dialog.findByRole("alert")).toHaveTextContent(
     "Ring 1 is already assigned.",
   );
   await waitFor(() =>
-    expect(dialog.queryByRole("option", { name: "Ring 1" })).toBeNull(),
+    expect(dialog.queryByRole("radio", { name: "Ring 1" })).toBeNull(),
   );
-  expect(dialog.getByRole("option", { name: "Ring 2" })).toBeInTheDocument();
+  expect(dialog.getByRole("radio", { name: "Ring 2" })).toBeInTheDocument();
   expect(dialog.getByRole("button", { name: "Assign ring" })).toBeDisabled();
 });
 
@@ -776,6 +783,64 @@ const mainRing = {
   location: null,
 };
 
+test("marks setup cards ready only when both assignments are saved", async () => {
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === eventsUrl)
+      return json([
+        { ...sparring, name: "Ring only", ring: mainRing },
+        {
+          ...sparring,
+          eventId: 42,
+          name: "Scorekeeper only",
+          scorekeeperId: 2,
+        },
+        {
+          ...sparring,
+          eventId: 43,
+          name: "Sparring",
+          ring: mainRing,
+          scorekeeperId: 2,
+        },
+        { ...forms, eventId: 44, ring: mainRing, scorekeeperId: 99 },
+      ]);
+    return original(url, init);
+  });
+  await list();
+
+  const ready = within(screen.getByRole("article", { name: "Sparring" }));
+  expect(ready.getByText("Ready to start")).toHaveAttribute(
+    "data-variant",
+    "success",
+  );
+  expect(ready.getByText("Main Ring")).toHaveAttribute(
+    "data-variant",
+    "success",
+  );
+  expect(await ready.findByText("Sam Keeper")).toHaveAttribute(
+    "data-variant",
+    "success",
+  );
+
+  for (const [name, label] of [
+    ["Ring only", "Scorekeeper"],
+    ["Scorekeeper only", "Ring"],
+  ]) {
+    const card = within(screen.getByRole("article", { name }));
+    expect(card.getByText("Setup")).toBeVisible();
+    expect(card.getByText(label).nextElementSibling).toHaveTextContent(
+      "Assignment required",
+    );
+  }
+
+  const inProgress = within(screen.getByRole("article", { name: "Forms" }));
+  expect(inProgress.getByText("In progress")).toBeVisible();
+  expect(inProgress.getByText("Scorekeeper #99")).toBeVisible();
+  expect(
+    fetchApi.mock.calls.filter(([url]) => url === "/api/users"),
+  ).toHaveLength(1);
+});
+
 test("shows saved ring names in cards and details without fetching rings", async () => {
   const assigned = { ...sparring, ring: mainRing };
   fetchApi.mockResolvedValueOnce(json([assigned]));
@@ -784,9 +849,11 @@ test("shows saved ring names in cards and details without fetching rings", async
   expect(within(card).getByText("Main Ring")).toBeVisible();
   fetchApi.mockResolvedValueOnce(json(assigned));
   await open();
-  await screen.findByRole("button", { name: "Change ring" });
+  await screen.findByRole("button", { name: "Update ring" });
   expect(screen.getAllByText("Main Ring")).toHaveLength(2);
-  expect(await screen.findByText("Total competitors: 0")).toBeVisible();
+  expect(
+    await screen.findByText("No competitors in this event yet."),
+  ).toBeVisible();
   expect(fetchApi.mock.calls.map(([url]) => url)).not.toContain(
     "/api/tournaments/7/rings",
   );
@@ -820,7 +887,9 @@ test("assigns a ring with matching identities and updates both event caches", as
   const cache = await open();
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
-  await userEvent.selectOptions(await dialog.findByRole("combobox"), "1");
+  await userEvent.click(
+    await dialog.findByRole("radio", { name: "Main Ring" }),
+  );
   await userEvent.click(dialog.getByRole("button", { name: "Assign ring" }));
   expect(await screen.findByText("Event ring updated.")).toBeVisible();
   expect(mutations()[0]?.[1]?.body).toBe(
@@ -850,12 +919,30 @@ test("assigns a scorekeeper and updates the event cache", async () => {
   });
 
   const cache = await open();
+  cache.setQueryData(tournamentKeys.events(7), [sparring, forms]);
+  const assign = screen.getByRole("button", { name: "Assign scorekeeper" });
 
-  const selector = await screen.findByRole("combobox", {
-    name: "Assigned scorekeeper",
-  });
+  await userEvent.click(assign);
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Assign scorekeeper" }),
+  );
+  await userEvent.click(
+    await dialog.findByRole("radio", { name: "Sam Keeper" }),
+  );
+  expect(mutations()).toHaveLength(0);
+  await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  expect(mutations()).toHaveLength(0);
+  expect(assign).toHaveFocus();
 
-  await userEvent.selectOptions(selector, "2");
+  await userEvent.click(assign);
+  const reopened = within(
+    screen.getByRole("dialog", { name: "Assign scorekeeper" }),
+  );
+  const confirm = reopened.getByRole("button", { name: "Update" });
+  expect(confirm).toBeDisabled();
+  expect(reopened.queryByRole("button", { name: "Unassign" })).toBeNull();
+  await userEvent.click(reopened.getByRole("radio", { name: "Sam Keeper" }));
+  await userEvent.click(confirm);
 
   expect(
     await screen.findByText("Scorekeeper assignment updated."),
@@ -869,28 +956,102 @@ test("assigns a scorekeeper and updates the event cache", async () => {
   );
 
   expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(assigned);
+  expect(cache.getQueryData(tournamentKeys.events(7))).toEqual([
+    { ...assigned, entryCount: sparring.entryCount },
+    forms,
+  ]);
+  expect(screen.getByText("Sam Keeper")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "Update scorekeeper" }),
+  ).toHaveFocus();
 });
 
-test("shows a failed scorekeeper assignment and keeps the saved selection", async () => {
+test("keeps the saved scorekeeper on failure and retries unassignment", async () => {
   const message = "The tournament or event identifier is invalid.";
   const original = fetchApi.getMockImplementation()!;
+  const assigned = { ...sparring, scorekeeperId: 2 };
+  const retry = deferred<Response>();
+  let requests = 0;
   fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/41`) return json(assigned);
     if (url === `${eventsUrl}/assignScorekeeper`) {
-      return json({ code: "INVALID_ID", message }, 400);
+      requests++;
+      return requests === 1
+        ? json({ code: "INVALID_ID", message }, 400)
+        : retry.promise;
     }
     return original(url, init);
   });
 
   const cache = await open();
-  const selector = await screen.findByRole("combobox", {
-    name: "Assigned scorekeeper",
-  });
-  await userEvent.selectOptions(selector, "2");
+  const savedName = await screen.findByText("Sam Keeper");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Update scorekeeper" }),
+  );
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Update scorekeeper" }),
+  );
+  const update = dialog.getByRole("button", { name: "Update" });
+  const unassigned = dialog.getByRole("button", { name: "Unassign" });
+  expect(update).toBeDisabled();
+  expect(update.nextElementSibling).toBe(unassigned);
+  expect(unassigned).toHaveAttribute("data-variant", "secondary");
+  expect(dialog.queryByRole("radio", { name: "Unassigned" })).toBeNull();
+  await userEvent.click(unassigned);
 
-  expect(await screen.findByRole("alert")).toHaveTextContent(message);
-  expect(selector).toHaveValue("");
-  expect(selector).toBeEnabled();
+  expect(await dialog.findByRole("alert")).toHaveTextContent(message);
+  expect(savedName).toHaveTextContent("Sam Keeper");
+  expect(unassigned).toBeEnabled();
+  expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(assigned);
+
+  await userEvent.click(unassigned);
+  expect(dialog.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  retry.resolve(json(sparring));
+  expect(
+    await screen.findByText("Scorekeeper assignment updated."),
+  ).toBeVisible();
+  expect(mutations().map(([, init]) => init?.body)).toEqual([
+    JSON.stringify({ eventId: 41, scorekeeperId: null }),
+    JSON.stringify({ eventId: 41, scorekeeperId: null }),
+  ]);
   expect(cache.getQueryData(eventKeys.detail(7, 41))).toEqual(sparring);
+  expect(
+    screen.getByText("Assigned Scorekeeper").nextElementSibling,
+  ).toHaveTextContent("Unassigned");
+});
+
+test("shows the empty scorekeeper roster and disables confirmation", async () => {
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) =>
+    url === "/api/users" ? json([]) : original(url, init),
+  );
+  await open();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Assign scorekeeper" }),
+  );
+  const dialog = within(
+    screen.getByRole("dialog", { name: "Assign scorekeeper" }),
+  );
+  expect(await dialog.findByText("No scorekeepers available.")).toBeVisible();
+  expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
+});
+
+test("locks scorekeeper assignment on published events", async () => {
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation(async (url, init) => {
+    if (url === `${eventsUrl}/41`)
+      return json({
+        ...sparring,
+        status: "FINISHED",
+        resultState: "PUBLISHED",
+      });
+    return original(url, init);
+  });
+  await open();
+  expect(
+    screen.getByRole("button", { name: "Assign scorekeeper" }),
+  ).toBeDisabled();
 });
 
 test.each([
@@ -922,9 +1083,7 @@ test("refreshes cached ring choices on reopening", async () => {
   await open();
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
   const dialog = within(screen.getByRole("dialog", { name: "Assign ring" }));
-  expect(
-    await dialog.findByRole("option", { name: "Main Ring" }),
-  ).toBeVisible();
+  expect(await dialog.findByRole("radio", { name: "Main Ring" })).toBeVisible();
   await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
   listedEvents = [sparring, { ...forms, ring: mainRing }];
   await userEvent.click(screen.getByRole("button", { name: "Assign ring" }));
@@ -935,3 +1094,109 @@ test("refreshes cached ring choices on reopening", async () => {
     fetchApi.mock.calls.filter(([url]) => url === "/api/tournaments/7/rings"),
   ).toHaveLength(2);
 });
+
+test.each(["duplicate", "locked", "uncertain"] as const)(
+  "keeps successful additions and handles a later %s result",
+  async (scenario) => {
+    const roster = ["Sam", "Jordan", "Morgan"].map((firstName, index) => ({
+      registrationId: index + 1,
+      tournamentId: 7,
+      firstName,
+      lastName: "Rivera",
+    }));
+    const entries: Array<
+      (typeof roster)[number] & { eventEntryId: number; eventId: number }
+    > = [];
+    const attempted: number[] = [];
+    let verificationFailures = 0;
+    let locked = false;
+    const original = fetchApi.getMockImplementation()!;
+    fetchApi.mockImplementation(async (url, init) => {
+      if (url === "/api/tournaments/7/competitors") return json(roster);
+      if (url === `${eventsUrl}/41`)
+        return json({ ...sparring, status: locked ? "IN_PROGRESS" : "SETUP" });
+      if (url !== `${eventsUrl}/41/entries`) return original(url, init);
+      if (init?.method !== "POST") {
+        if (verificationFailures > 0) {
+          verificationFailures--;
+          return json({ message: "Unavailable" }, 503);
+        }
+        return json(entries);
+      }
+      const { registrationId } = JSON.parse(String(init.body));
+      attempted.push(registrationId);
+      const entry = {
+        ...roster[registrationId - 1],
+        eventEntryId: registrationId,
+        eventId: 41,
+      };
+      if (registrationId === 2) {
+        if (scenario === "locked") {
+          locked = true;
+          return json(
+            { code: "EVENT_ENTRY_LOCKED", message: "Event locked." },
+            409,
+          );
+        }
+        entries.push(entry);
+        if (scenario === "duplicate")
+          return json(
+            { code: "DUPLICATE_EVENT_ENTRY", message: "Already entered." },
+            409,
+          );
+        verificationFailures = 1;
+        throw new Error("Connection lost after committing the entry");
+      }
+      entries.push(entry);
+      return json(entry, 201);
+    });
+
+    const cache = await open();
+    const user = userEvent.setup();
+    const add = screen.getByRole("button", { name: "Add competitors" });
+    await user.click(add);
+    const dialog = within(
+      screen.getByRole("dialog", { name: "Add competitors" }),
+    );
+    for (const { firstName } of roster)
+      await user.click(
+        await dialog.findByRole("checkbox", { name: new RegExp(firstName) }),
+      );
+    const submit = dialog.getByRole("button", { name: "Add competitors" });
+    await user.click(submit);
+
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
+      scenario === "duplicate" ? "2 added" : "1 added",
+    );
+    expect(cache.getQueryData(eventKeys.entries(7, 41))).toEqual(
+      expect.arrayContaining([expect.objectContaining({ registrationId: 1 })]),
+    );
+
+    if (scenario === "duplicate") {
+      expect(attempted).toEqual([1, 2, 3]);
+      expect(dialog.getByRole("alert")).toHaveTextContent(
+        "Jordan Rivera (#2). Already entered.",
+      );
+      expect(submit).toBeDisabled();
+    } else if (scenario === "locked") {
+      expect(attempted).toEqual([1, 2]);
+      expect(
+        await dialog.findByText("This event is no longer in setup."),
+      ).toBeVisible();
+      expect(submit).toBeDisabled();
+    } else {
+      expect(attempted).toEqual([1, 2]);
+      expect(submit).toBeDisabled();
+      await user.click(dialog.getByRole("button", { name: "Check roster" }));
+      await waitFor(() => expect(submit).toBeEnabled());
+      expect(
+        dialog.queryByRole("checkbox", { name: /Jordan/ }),
+      ).not.toBeInTheDocument();
+      expect(dialog.getByRole("checkbox", { name: /Morgan/ })).toBeChecked();
+      await user.click(submit);
+      expect(await screen.findByText("1 competitor added.")).toBeVisible();
+      expect(attempted).toEqual([1, 2, 3]);
+      expect(screen.getByText("Total competitors: 3")).toBeVisible();
+    }
+  },
+);

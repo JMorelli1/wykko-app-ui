@@ -187,6 +187,15 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   expect(narrowSecond.y).toBeGreaterThan(narrowFirst.y);
   expect(narrowSecond.x).toBe(narrowFirst.x);
   expect(narrowSecond.x + narrowSecond.width).toBeLessThanOrEqual(320);
+  const search = page.getByRole("searchbox", { name: "Search events" });
+  await search.fill("  fOrM  ");
+  await expect(cards).toHaveCount(1);
+  await expect(page.getByRole("article", { name: "Forms" })).toBeVisible();
+  await search.fill("no matching event");
+  await expect(cards).toHaveCount(0);
+  await expect(page.getByText("No events match your search.")).toBeVisible();
+  await search.clear();
+  await expect(cards).toHaveCount(5);
   expect(
     await second
       .getByRole("heading")
@@ -271,7 +280,7 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
   await expect(page.getByRole("heading", { name: "Kata" })).toBeFocused();
 });
 
-test("manages one event's competitors, ring, and judge count", async ({
+test("manages an event and shows when its assignments are ready", async ({
   page,
 }) => {
   const title = "TraditionalForms".repeat(9);
@@ -290,7 +299,7 @@ test("manages one event's competitors, ring, and judge count", async ({
     judgeCount: 3,
     entryCount: 1,
     ring: null as (typeof rings)[number] | null,
-    scorekeeperId: null,
+    scorekeeperId: null as number | null,
   };
   const otherEvent = {
     ...event,
@@ -317,6 +326,11 @@ test("manages one event's competitors, ring, and judge count", async ({
     registrationId: 3,
     firstName: "LongCompetitorName".repeat(5),
   };
+  const longEligible = {
+    ...longName,
+    registrationId: 5,
+    firstName: "EligibleLongName".repeat(5),
+  };
   const foreignRegistration = {
     ...jordan,
     registrationId: 4,
@@ -324,12 +338,34 @@ test("manages one event's competitors, ring, and judge count", async ({
   };
   const entries = [{ ...longName, eventEntryId: 1, eventId: event.eventId }];
   const base = `**/api/tournaments/${earlier.tournamentId}`;
+  await page.route("**/api/users", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 2,
+          firstName: "Sam",
+          lastName: "Keeper",
+          email: "scorekeeper@example.com",
+          accountRole: "scorekeeper",
+          permissions: [],
+          createdAt: "2026-11-23T12:00:00Z",
+        },
+      ],
+    }),
+  );
+  await page.route(`${base}/events/assignScorekeeper`, (route) => {
+    const { scorekeeperId } = route.request().postDataJSON();
+    event = { ...event, scorekeeperId };
+    return route.fulfill({ json: event });
+  });
   await page.route("**/api/tournaments", (route) =>
     route.fulfill({ json: [current, earlier] }),
   );
   await page.route(base, (route) => route.fulfill({ json: earlier }));
   await page.route(`${base}/competitors`, (route) =>
-    route.fulfill({ json: [longName, jordan, sam, foreignRegistration] }),
+    route.fulfill({
+      json: [longName, jordan, sam, foreignRegistration, longEligible],
+    }),
   );
   await page.route(`${base}/rings`, (route) => {
     ringRequests++;
@@ -345,8 +381,16 @@ test("manages one event's competitors, ring, and judge count", async ({
   });
   await page.route(`${base}/events/12/entries`, (route) => {
     if (route.request().method() === "POST") {
-      expect(route.request().postDataJSON()).toEqual({ registrationId: 2 });
-      const entry = { ...sam, eventEntryId: 2, eventId: event.eventId };
+      const { registrationId } = route.request().postDataJSON();
+      const competitor = [sam, jordan].find(
+        (row) => row.registrationId === registrationId,
+      );
+      expect(competitor).toBeDefined();
+      const entry = {
+        ...competitor!,
+        eventEntryId: entries.length + 1,
+        eventId: event.eventId,
+      };
       entries.push(entry);
       event = { ...event, entryCount: entries.length };
       return route.fulfill({ json: entry, status: 201 });
@@ -378,7 +422,7 @@ test("manages one event's competitors, ring, and judge count", async ({
     .filter({ hasText: "Total Judge Positions" })
     .locator("dd");
   const ring = page.locator("dd").filter({
-    has: page.getByRole("button", { name: /^(Assign|Change) ring$/ }),
+    has: page.getByRole("button", { name: /^(Assign|Update) ring$/ }),
   });
   await expect(heading).toBeFocused();
   await expect(page.getByRole("tab")).toHaveCount(0);
@@ -388,7 +432,9 @@ test("manages one event's competitors, ring, and judge count", async ({
   await expect(
     page.getByRole("link", { name: "Events", exact: true }),
   ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Earlier tournament")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Earlier tournament"),
+  ).toBeVisible();
 
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 850 });
@@ -404,46 +450,48 @@ test("manages one event's competitors, ring, and judge count", async ({
   }
   await page.setViewportSize({ width: 320, height: 850 });
 
-  const add = page.getByRole("button", { name: "Add competitor" });
+  const add = page.getByRole("button", { name: "Add competitors" });
   await add.click();
-  const addDialog = page.getByRole("dialog", { name: "Add competitor" });
+  const addDialog = page.getByRole("dialog", { name: "Add competitors" });
   expect(
     await addDialog.evaluate(
       (dialog) => dialog.scrollWidth <= dialog.clientWidth,
     ),
   ).toBe(true);
-  const competitor = addDialog.getByLabel("Competitor");
-  await expect(competitor.getByRole("option")).toHaveCount(3);
+  await expect(addDialog.getByRole("checkbox")).toHaveCount(3);
   await expect(
-    competitor.getByRole("option", { name: /LongCompetitorName/ }),
+    addDialog.getByRole("checkbox", { name: /LongCompetitorName/ }),
   ).toHaveCount(0);
-  await competitor.selectOption("2");
-  await addDialog.getByRole("button", { name: "Add competitor" }).click();
+  await addDialog.getByRole("checkbox", { name: /Sam Rivera/ }).check();
+  await addDialog.getByRole("searchbox").fill("Jordan");
+  await expect(addDialog.getByText("1 selected")).toBeVisible();
+  await addDialog.getByRole("checkbox", { name: /Jordan/ }).check();
+  await addDialog.getByRole("button", { name: "Add competitors" }).click();
   await expect(add).toBeFocused();
   await expect(
     page
       .getByRole("list", { name: "Event competitors" })
       .getByText("Sam Rivera"),
   ).toBeVisible();
-  await expect(page.getByText("Total competitors: 2")).toBeVisible();
+  await expect(page.getByText("Total competitors: 3")).toBeVisible();
 
   expect(ringRequests).toBe(0);
   await ring.getByRole("button", { name: "Assign ring" }).click();
   const ringDialog = page.getByRole("dialog", { name: "Assign ring" });
-  await expect(ringDialog.getByRole("option", { name: "Ring 2" })).toHaveCount(
+  await expect(ringDialog.getByRole("radio", { name: "Ring 2" })).toHaveCount(
     0,
   );
-  await ringDialog.getByLabel("Ring").selectOption("1");
+  await ringDialog.getByRole("radio", { name: "Ring 1" }).check();
   await ringDialog.getByRole("button", { name: "Assign ring" }).click();
   await expect(ring).toContainText("Ring 1");
-  const changeRing = page.getByRole("button", { name: "Change ring" });
+  const changeRing = page.getByRole("button", { name: "Update ring" });
   await expect(changeRing).toBeFocused();
   await changeRing.click();
   const changeDialog = page.getByRole("dialog", { name: "Change ring" });
-  await expect(
-    changeDialog.getByRole("option", { name: "Ring 1" }),
-  ).toHaveCount(0);
-  await changeDialog.getByLabel("Ring").selectOption("3");
+  await expect(changeDialog.getByRole("radio", { name: "Ring 1" })).toHaveCount(
+    0,
+  );
+  await changeDialog.getByRole("radio", { name: "Ring 3" }).check();
   await changeDialog.getByRole("button", { name: "Change ring" }).click();
   await expect(ring).toContainText("Ring 3");
 
@@ -458,12 +506,24 @@ test("manages one event's competitors, ring, and judge count", async ({
   await expect(page).toHaveURL("/events?tournamentId=7");
   const eventCard = page.getByRole("article", { name: title });
   await expect(eventCard.getByText("Ring 3")).toBeVisible();
-  await expect(eventCard.getByText("2", { exact: true })).toBeVisible();
+  await expect(eventCard.getByText("Assignment required")).toBeVisible();
+  await expect(eventCard.getByText("Setup")).toBeVisible();
+  await expect(eventCard.getByText("3", { exact: true })).toBeVisible();
   await eventCard.getByRole("link", { name: `Open ${title}` }).click();
   await expect(page).toHaveURL("/events/12?tournamentId=7");
   await page.reload();
   await expect(heading).toBeVisible();
   await expect(ring).toContainText("Ring 3");
+  await page.getByRole("button", { name: "Assign scorekeeper" }).click();
+  const scorekeeperDialog = page.getByRole("dialog", {
+    name: "Assign scorekeeper",
+  });
+  await scorekeeperDialog.getByRole("radio", { name: "Sam Keeper" }).check();
+  await scorekeeperDialog.getByRole("button", { name: "Update" }).click();
+  await expect(page.getByText("Scorekeeper assignment updated.")).toBeVisible();
+  await back.click();
+  await expect(eventCard.getByText("Sam Keeper")).toBeVisible();
+  await expect(eventCard.getByText("Ready to start")).toBeVisible();
 
   await page.getByRole("link", { name: "Rings", exact: true }).click();
   await expect(page).toHaveURL("/rings?tournamentId=7");
@@ -472,7 +532,7 @@ test("manages one event's competitors, ring, and judge count", async ({
     ringCard("Ring 1").getByText("Unassigned", { exact: true }),
   ).toBeVisible();
   await expect(
-    ringCard("Ring 2").getByText("In Use", { exact: true }),
+    ringCard("Ring 2").getByText("In use", { exact: true }),
   ).toBeVisible();
   await expect(
     ringCard("Ring 3").getByText("Assigned", { exact: true }),

@@ -1,0 +1,12 @@
+.tournaments {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+.tournaments a {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  height: auto;
+}

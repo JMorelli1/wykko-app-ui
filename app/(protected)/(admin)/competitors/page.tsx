@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import {
   QueryBoundary,
   requestMessage,
@@ -30,9 +31,7 @@ export default function CompetitorsRoute() {
       ) : (
         <>
           {fallbackHeader}
-          <p role="alert">
-            Only signed-in administrators can manage competitor registrations.
-          </p>
+          <Alert message="Only signed-in administrators can manage competitor registrations." />
         </>
       )}
     </>

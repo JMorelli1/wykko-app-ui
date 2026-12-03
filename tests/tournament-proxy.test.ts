@@ -11,6 +11,7 @@ import {
 } from "@/app/api/tournaments/[id]/events/[eventId]/entries/route";
 import { DELETE as deleteEntry } from "@/app/api/tournaments/[id]/events/[eventId]/entries/[entryId]/route";
 import { PATCH as assignRing } from "@/app/api/tournaments/[id]/events/assignToRing/route";
+import { GET as availableRings } from "@/app/api/tournaments/[id]/events/[eventId]/available-rings/route";
 import { PATCH as assignScorekeeper } from "@/app/api/tournaments/[id]/events/assignScorekeeper/route";
 import {
   GET as getRings,
@@ -363,6 +364,12 @@ test.each([
     suffix: "/41/entries",
     body: undefined,
     handler: getEntries,
+  },
+  {
+    method: "GET",
+    suffix: "/41/available-rings",
+    body: undefined,
+    handler: availableRings,
   },
   {
     method: "POST",
