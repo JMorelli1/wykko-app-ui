@@ -252,7 +252,7 @@ test("corrected scores are sent to the API", async () => {
   });
 });
 
-test("invalid scores show an error beside the field without saving", async () => {
+test("invalid scores show in the competitor's error summary without saving", async () => {
   render(
     <ScoreEntryGrid
       tournamentId={7}

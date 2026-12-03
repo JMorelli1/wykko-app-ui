@@ -169,7 +169,7 @@ test("competitor score cards wrap on phones and keep scoring keyboard accessible
   await expect(input).toHaveAccessibleDescription(
     /Alex Smith, Judge 1: Enter a score/,
   );
-  await expect(input.locator("..").getByRole("alert")).toBeVisible();
+  await expect(alex.getByRole("alert")).toBeVisible();
   await expect(sofia.getByRole("alert")).toHaveCount(0);
   await expect(page.getByText("In progress", { exact: true })).toBeVisible();
   expect(

@@ -1,4 +1,5 @@
 import { AddEventCompetitorDialog } from "@/components/AddEventCompetitorDialog";
+import { CommonList, CommonListItem } from "@/components/CommonList";
 import { RemoveEventCompetitorDialog } from "@/components/RemoveEventCompetitorDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +11,8 @@ import { eventKeys } from "@/lib/events/queries";
 import { scoreKeys } from "@/lib/scores/queries";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { ChevronRight, CircleAlert } from "lucide-react";
+import { useId, useState } from "react";
 import { AssignAvailableRingDialog } from "../../_components/AssignAvailableRingDialog";
 import styles from "./RingsideSetup.module.css";
 
@@ -26,31 +28,87 @@ export function RingsideSetup({
   const [api] = useState(() => createEventClient(event.tournamentId));
   const setup = event.status === "SETUP";
   const close = () => setDialog(undefined);
+  const id = useId();
+  const count = entries.length;
+  const competitors = `${count} ${count === 1 ? "competitor" : "competitors"}`;
   return (
-    <details
-      className={styles.setup}
-      open={!event.ring || !entries.length || undefined}
-    >
-      <summary>Ring setup and roster</summary>
-      {setup && (
-        <div className={styles.setupActions}>
-          <Button onClick={() => setDialog("ring")}>
-            {event.ring ? "Move ring" : "Assign ring"}
-          </Button>
-          <Button onClick={() => setDialog("add")}>Add competitors</Button>
-        </div>
-      )}
-      {!entries.length && <p>No competitors in this event yet.</p>}
-      <ul className={styles.roster}>
-        {entries.map((entry) => (
-          <li key={entry.eventEntryId}>
-            {entry.firstName} {entry.lastName}
-            <Button variant="outline" onClick={() => setDialog(entry)}>
-              Remove
-            </Button>
-          </li>
-        ))}
-      </ul>
+    <details className={styles.setup} open={!event.ring || !count || undefined}>
+      <summary>
+        <ChevronRight className={styles.chevron} aria-hidden="true" />
+        <span className={styles.title}>Ring setup and roster</span>
+        <span className={styles.meta}>
+          {event.ring ? (
+            <span>{event.ring.name}</span>
+          ) : (
+            <span className={styles.missing}>
+              <CircleAlert aria-hidden="true" />
+              No ring
+            </span>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{competitors}</span>
+        </span>
+      </summary>
+
+      <div className={styles.body}>
+        <section className={styles.section} aria-labelledby={`${id}-ring`}>
+          <div className={styles.sectionHeader}>
+            <div className={styles.sectionText}>
+              <h3 id={`${id}-ring`}>Ring</h3>
+              <p data-empty={!event.ring || undefined}>
+                {event.ring?.name ?? "Not assigned"}
+              </p>
+            </div>
+            {setup && (
+              <Button
+                variant={event.ring ? "outline" : "default"}
+                size="sm"
+                onClick={() => setDialog("ring")}
+              >
+                {event.ring ? "Move ring" : "Assign ring"}
+              </Button>
+            )}
+          </div>
+        </section>
+
+        <section
+          className={styles.section}
+          aria-labelledby={`${id}-competitors`}
+        >
+          <div className={styles.sectionHeader}>
+            <div className={styles.sectionText}>
+              <h3 id={`${id}-competitors`}>Competitors</h3>
+              <p data-empty={!count || undefined}>
+                {count
+                  ? `${competitors} entered`
+                  : "No competitors in this event yet."}
+              </p>
+            </div>
+            {setup && (
+              <Button
+                variant={count ? "outline" : "default"}
+                size="sm"
+                onClick={() => setDialog("add")}
+              >
+                Add competitors
+              </Button>
+            )}
+          </div>
+          {count > 0 && (
+            <CommonList aria-label="Event competitors">
+              {entries.map((entry) => (
+                <CommonListItem
+                  key={entry.eventEntryId}
+                  title={`${entry.firstName} ${entry.lastName}`}
+                  removeLabel="Remove"
+                  onRemove={() => setDialog(entry)}
+                />
+              ))}
+            </CommonList>
+          )}
+        </section>
+      </div>
+
       {dialog === "ring" && (
         <AssignAvailableRingDialog
           event={event}

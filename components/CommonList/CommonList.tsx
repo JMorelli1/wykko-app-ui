@@ -45,7 +45,7 @@ export function CommonListItem({
       {avatar && <div className={styles.avatarFrame}>{avatar}</div>}
       <div className={styles.textBlock}>
         <h1 id={`${id}-title`}>{title}</h1>
-        <h2>{subtitle}</h2>
+        {subtitle && <h2>{subtitle}</h2>}
       </div>
       <div className={styles.buttonBlock}>
         {onEdit && (

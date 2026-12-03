@@ -1,33 +1,150 @@
 .setup {
   composes: card from "@/components/ui/patterns.module.css";
+  padding: 0;
 }
 
+/* Disclosure header: chevron, title and a one-line status */
 .setup summary {
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.setupActions,
-.roster li {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
+  gap: var(--wykko-space-1) var(--wykko-space-3);
+  min-height: 3.25rem;
+  padding: var(--wykko-space-3) var(--wykko-space-4);
+  border-radius: var(--wykko-radius-md);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.setup summary::-webkit-details-marker {
+  display: none;
+}
+
+.setup summary:hover {
+  background: var(--wykko-action-quiet-hover);
+}
+
+.setup summary:focus-visible {
+  outline: var(--wykko-focus-outline);
+  outline-offset: -2px;
+}
+
+.setup[open] summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.chevron {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--wykko-text-muted);
+  transition: transform 150ms ease;
+}
+
+.setup[open] .chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.title {
+  font-weight: 600;
+}
+
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wykko-space-2);
+  margin-inline-start: auto;
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.missing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wykko-space-1);
+  color: var(--wykko-status-warning-foreground);
+  font-weight: 600;
+}
+
+.missing svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+/* Ring and Competitors, divided like the score rows */
+.body {
+  display: grid;
+  padding: 0 var(--wykko-space-4) var(--wykko-space-4);
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+.section {
+  display: grid;
+  gap: var(--wykko-space-3);
+  min-width: 0;
+  padding-block: var(--wykko-space-4);
+}
+
+.section + .section {
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+.section:last-child {
+  padding-block-end: 0;
+}
+
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
   gap: var(--wykko-space-3);
 }
 
-.setupActions {
-  margin-block: var(--wykko-space-4);
+.sectionText {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.roster {
+.sectionText h3 {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.roster li {
-  justify-content: space-between;
-  align-items: center;
-  padding-block: var(--wykko-space-2);
-  border-block-start: 1px solid var(--wykko-border-default);
+.sectionText p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sectionText p[data-empty] {
+  color: var(--wykko-text-muted);
+  font-weight: 400;
+}
+
+/* Below the phone breakpoint the status drops under the title */
+@media (max-width: 480px) {
+  .meta {
+    flex-basis: 100%;
+    margin-inline-start: calc(1.125rem + var(--wykko-space-3));
+  }
+
+  .sectionHeader > button {
+    flex: 1 1 100%;
+  }
 }
