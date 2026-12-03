@@ -1,11 +1,11 @@
 "use client";
 
 import { useSession } from "./Session.provider";
-import SessionLoading from "./SessionLoading";
-import SessionRecovery from "./SessionRecovery";
+import { SessionLoading } from "./SessionLoading";
+import { SessionRecovery } from "./SessionRecovery";
 import type { SessionBoundaryProps } from "./Session.types";
 
-export default function SessionBoundary({
+export function SessionBoundary({
   requiredRole,
   children,
 }: SessionBoundaryProps) {

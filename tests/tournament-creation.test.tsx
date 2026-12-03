@@ -9,9 +9,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import WorkspaceOverview from "@/components/Workspace/WorkspaceOverview";
+import { OverviewWorkspace } from "@/app/(protected)/(admin)/overview/_components/OverviewWorkspace";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { stubLocationReplace } from "./helpers/location";
 
@@ -31,12 +30,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/Session", () => ({
   useSession: () => ({ status: "ready", account: { accountRole: "admin" } }),
-  SessionBoundary: ({ children }: { children: ReactNode }) => children,
-}));
-vi.mock("@/components/PageLayout", () => ({
-  PageLayout: ({ children }: { children: ReactNode }) => (
-    <main>{children}</main>
-  ),
 }));
 vi.mock("@/lib/tournaments/client", async (importOriginal) => {
   const original =
@@ -76,7 +69,7 @@ function setup() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const view = render(<WorkspaceOverview />, {
+  const view = render(<OverviewWorkspace />, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
@@ -206,7 +199,7 @@ test("counts use the selected tournament and the empty message disappears when e
   ).toBeVisible();
 
   mocks.params.set("tournamentId", "8");
-  rerender(<WorkspaceOverview />);
+  rerender(<OverviewWorkspace />);
   expect(
     await screen.findByRole("heading", { name: "Another tournament" }),
   ).toBeVisible();
@@ -350,7 +343,7 @@ test("creation submits once and selects the returned tournament on Overview", as
   expect(mocks.list).toHaveBeenCalledOnce();
 
   mocks.params.set("tournamentId", "7");
-  rerender(<WorkspaceOverview />);
+  rerender(<OverviewWorkspace />);
   expect(
     await screen.findByRole("heading", { name: savedTournament.name }),
   ).toBeVisible();

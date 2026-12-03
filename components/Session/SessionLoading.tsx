@@ -1,5 +1,5 @@
 import { Alert } from "@/components/ui/alert";
-const SessionLoading = () => {
+export function SessionLoading() {
   return (
     <div>
       <main>
@@ -7,6 +7,4 @@ const SessionLoading = () => {
       </main>
     </div>
   );
-};
-
-export default SessionLoading;
+}

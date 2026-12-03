@@ -9,9 +9,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { SessionProvider } from "@/components/Session/Session.provider";
-import SessionBoundary from "@/components/Session/SessionBoundary";
+import { SessionBoundary } from "@/components/Session/SessionBoundary";
 import { PageLayout } from "@/components/PageLayout";
-import SessionRecovery from "@/components/Session/SessionRecovery";
+import { SessionRecovery } from "@/components/Session/SessionRecovery";
 
 import type { CurrentAccount } from "@/lib/auth/types";
 

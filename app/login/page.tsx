@@ -1,4 +1,4 @@
-import LoginForm from "@/components/LoginForm";
+import { LoginForm } from "./_components/LoginForm";
 import { SessionLoading, SessionRecovery } from "@/components/Session";
 import { readSession } from "@/lib/auth/server";
 import { landingPath } from "@/lib/auth/types";
@@ -8,7 +8,8 @@ import { Suspense } from "react";
 /** Redirect existing sessions or pass the request's sign-in status to the form. */
 const LoginContent = async ({ searchParams }: PageProps<"/login">) => {
   const session = await readSession();
-  if (session.status === "authenticated") redirect(landingPath());
+  if (session.status === "authenticated")
+    redirect(landingPath(session.account.accountRole));
   if (session.status === "unavailable" || session.status === "forbidden") {
     return <SessionRecovery reason={session.status} />;
   }

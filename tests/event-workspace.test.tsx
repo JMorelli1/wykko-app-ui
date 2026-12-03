@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { EventDetails } from "@/app/(protected)/(admin)/events/_components/EventDetails";
+import { EventDetails } from "@/app/(protected)/(admin)/events/[eventId]/_components/EventDetails";
 import { EventsList } from "@/app/(protected)/(admin)/events/_components/EventsList";
 import { createEventClient } from "@/lib/events/client";
 import { eventKeys } from "@/lib/events/queries";

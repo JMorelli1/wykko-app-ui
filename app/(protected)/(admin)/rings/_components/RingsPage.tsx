@@ -7,11 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  DisplayCard,
-  type DisplayCardProps,
-} from "@/components/DisplayCard/DisplayCard";
-import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
+import { DisplayCard, type DisplayCardProps } from "@/components/DisplayCard";
+import { DisplayCardGrid } from "@/components/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Button } from "@/components/ui/button";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";

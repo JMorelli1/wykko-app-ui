@@ -8,10 +8,10 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventDetails";
-import { AssignedEventResults } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventResults";
-import { PublishedResults } from "@/components/EventResults/EventResults";
-import { ScoreEntryGrid } from "@/app/(protected)/(scorekeeper)/myevents/_components/ScoreEntryGrid";
+import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/_components/AssignedEventDetails";
+import { AssignedEventResults } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/results/_components/AssignedEventResults";
+import { PublishedResults } from "@/components/EventResults";
+import { ScoreEntryGrid } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/_components/ScoreEntryGrid";
 import { publishedResultsOptions } from "@/lib/scores/queries";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));

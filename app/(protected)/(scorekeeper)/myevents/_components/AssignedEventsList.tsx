@@ -1,8 +1,8 @@
 "use client";
 
-import { AssignmentFlag } from "@/components/AssignmentFlag/AssignmentFlag";
-import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
-import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
+import { AssignmentFlag } from "@/components/AssignmentFlag";
+import { DisplayCard } from "@/components/DisplayCard";
+import { DisplayCardGrid } from "@/components/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
 import { Alert } from "@/components/ui/alert";
@@ -14,22 +14,8 @@ import { tournamentEventsOptions } from "@/lib/tournaments/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { AssignAvailableRingDialog } from "./AssignAvailableRingDialog";
-import { resultsHref, scoringHref } from "./AssignedEventFrame";
-import { AssignedWorkspace } from "@/components/Workspace/AssignedWorkspace";
+import { resultsHref, scoringHref } from "@/lib/events/url";
 
-export function AssignedEventsWorkspace({
-  tournamentId,
-}: {
-  tournamentId: number;
-}) {
-  return (
-    <AssignedWorkspace id={tournamentId}>
-      {(closed) => (
-        <AssignedEventsList tournamentId={tournamentId} closed={closed} />
-      )}
-    </AssignedWorkspace>
-  );
-}
 export function AssignedEventsList({
   tournamentId,
   closed = false,

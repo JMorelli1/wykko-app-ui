@@ -11,12 +11,12 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import WorkspaceOverview from "@/components/Workspace/WorkspaceOverview";
+import { OverviewWorkspace } from "@/app/(protected)/(admin)/overview/_components/OverviewWorkspace";
 import { CompetitorsPage } from "@/app/(protected)/(admin)/competitors/_components/CompetitorsPage";
 import { EventsList } from "@/app/(protected)/(admin)/events/_components/EventsList";
-import { EventDetails } from "@/app/(protected)/(admin)/events/_components/EventDetails";
+import { EventDetails } from "@/app/(protected)/(admin)/events/[eventId]/_components/EventDetails";
 import { RingsPage } from "@/app/(protected)/(admin)/rings/_components/RingsPage";
-import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/_components/AssignedEventDetails";
+import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/_components/AssignedEventDetails";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import type { Tournament } from "@/lib/tournaments/types";
 
@@ -43,12 +43,6 @@ vi.mock("@/components/Session", () => ({
       permissions: ["tournaments:manage", "tournaments:read"],
     },
   }),
-  SessionBoundary: ({ children }: { children: ReactNode }) => children,
-}));
-vi.mock("@/components/PageLayout", () => ({
-  PageLayout: ({ children }: { children: ReactNode }) => (
-    <main>{children}</main>
-  ),
 }));
 vi.mock("@/lib/tournaments/client", async (importOriginal) => {
   const original =
@@ -192,7 +186,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("closing a tournament", () => {
   test("cancelling confirmation leaves the tournament open and sends no close request", async () => {
     const user = userEvent.setup();
-    renderWithQuery(<WorkspaceOverview />);
+    renderWithQuery(<OverviewWorkspace />);
 
     const trigger = await screen.findByRole("button", {
       name: "Close Tournament",
@@ -223,7 +217,7 @@ describe("closing a tournament", () => {
         }),
     );
 
-    const { unmount } = renderWithQuery(<WorkspaceOverview />);
+    const { unmount } = renderWithQuery(<OverviewWorkspace />);
     const trigger = await screen.findByRole("button", {
       name: "Close Tournament",
     });
@@ -271,7 +265,7 @@ describe("closing a tournament", () => {
 
     // Simulate a full browser refresh with a brand-new QueryClient.
     unmount();
-    renderWithQuery(<WorkspaceOverview />, makeClient());
+    renderWithQuery(<OverviewWorkspace />, makeClient());
 
     expect(
       await screen.findByRole("heading", { name: "Pinecrest Fall Tournament" }),
@@ -301,7 +295,7 @@ describe("closing a tournament", () => {
       ),
     );
 
-    renderWithQuery(<WorkspaceOverview />);
+    renderWithQuery(<OverviewWorkspace />);
     await user.click(
       await screen.findByRole("button", { name: "Close Tournament" }),
     );
@@ -329,7 +323,7 @@ describe("closing a tournament", () => {
       .mockRejectedValueOnce(new ApiError("CONNECTION_ERROR"))
       .mockResolvedValueOnce(closedTournament);
 
-    renderWithQuery(<WorkspaceOverview />);
+    renderWithQuery(<OverviewWorkspace />);
     await user.click(
       await screen.findByRole("button", { name: "Close Tournament" }),
     );
@@ -357,7 +351,7 @@ describe("closed tournaments remain viewable and hide or disable mutating action
 
   test("closed tournament overview lets an administrator start a separate tournament", async () => {
     const user = userEvent.setup();
-    renderWithQuery(<WorkspaceOverview />);
+    renderWithQuery(<OverviewWorkspace />);
 
     const create = await screen.findByRole("button", {
       name: "Create New Tournament",

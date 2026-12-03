@@ -93,7 +93,10 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   await expect(card.getByText("Main Ring")).toBeVisible();
   await expect(openEvent).toBeVisible();
 
+  // Overview is admin-only; scorekeepers land on My Events from "/".
   await page.goto("/overview");
+  await expect(page.getByText("Access denied.")).toBeVisible();
+  await page.goto("/");
   await expect(page).toHaveURL("/myevents?tournamentId=42");
   await openEvent.click();
   await expect(page).toHaveURL("/myevents/7?tournamentId=42");

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
-import { SelectionList } from "@/components/SelectionList/SelectionList";
+import { SelectionList } from "@/components/SelectionList";
 
 const options = [
   { id: 1, label: "Sam Rivera", detail: "#101" },

@@ -1,9 +1,8 @@
 "use client";
 
-import { landingPath } from "@/lib/auth/types";
-import { PageLayout } from "../PageLayout";
-import { Alert } from "../ui/alert";
-import { Button } from "../ui/button";
+import { PageLayout } from "@/components/PageLayout";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import type {
   SessionRecoveryProps,
   SessionRecoveryReason,
@@ -26,7 +25,8 @@ const recoveryConfig = {
         "Your account cannot access this area. Contact your tournament administrator if you need access.",
     },
     buttonText: "Return to workspace",
-    defaultAction: () => window.location.replace(landingPath()),
+    // "/" redirects to the landing page for the signed-in role.
+    defaultAction: () => window.location.replace("/"),
   },
 } satisfies Record<
   SessionRecoveryReason,
@@ -40,7 +40,7 @@ const recoveryConfig = {
   }
 >;
 
-export default function SessionRecovery({
+export function SessionRecovery({
   reason,
   onRetry,
   showMenu = false,

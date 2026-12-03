@@ -1,10 +1,10 @@
-import { requestMessage } from "@/components/Query/QueryBoundary";
+import { requestMessage } from "@/components/QueryBoundary";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { Competitor } from "@/lib/competitors/types";
 import { useCompetitor } from "@/lib/competitors/queries";
 import type { RegistrationSelection } from "./CompetitorDialog.types";
-import { Highlight } from "@/components/Highlight/Highlight";
+import { Highlight } from "@/components/Highlight";
 
 export function CompetitorSummary({
   competitor,

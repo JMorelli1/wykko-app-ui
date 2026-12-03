@@ -1,7 +1,7 @@
-import { ScopedEventWorkspace } from "./_components/ScopedEventWorkspace";
+import { EventsWorkspace } from "./_components/EventsWorkspace";
 
 export const metadata = { title: "Tournament Events | RingReady" };
 
 export default function EventsPage() {
-  return <ScopedEventWorkspace />;
+  return <EventsWorkspace />;
 }

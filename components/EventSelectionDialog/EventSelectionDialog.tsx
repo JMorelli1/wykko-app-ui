@@ -5,7 +5,7 @@ import {
 import {
   SelectionList,
   type SelectionOption,
-} from "@/components/SelectionList/SelectionList";
+} from "@/components/SelectionList";
 import { useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";

@@ -3,24 +3,20 @@ import { render, screen } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 
+import RootPage from "@/app/(protected)/page";
+import { landingPath } from "@/lib/auth/types";
+
 // Administrator pages
-import OverviewPage from "@/app/(protected)/overview/page";
 import AdminLayout from "@/app/(protected)/(admin)/layout";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // Scorekeeper pages (read-only view of the same tournaments).
 import ScorekeeperLayout from "@/app/(protected)/(scorekeeper)/layout";
 
 // Importing the pages must not pull in server-only code or need a real session.
 vi.mock("server-only", () => ({}));
+const auth = vi.hoisted(() => ({ readProtectedSession: vi.fn() }));
+vi.mock("@/lib/auth/server", () => auth);
 const session = vi.hoisted(() => ({ role: "scorekeeper" }));
-vi.mock("@/components/PageContentStub", async () => {
-  const { createElement } = await import("react");
-  return {
-    default: ({ title, children }: { title: string; children?: ReactNode }) =>
-      createElement("div", null, createElement("h1", null, title), children),
-  };
-});
 vi.mock("@/components/Session", async () => {
   const { createElement } = await import("react");
   return {
@@ -71,11 +67,25 @@ vi.mock("next/link", async () => {
 const protectedRole = () =>
   screen.getByTestId("protected").getAttribute("data-role");
 
-describe("scorekeeper tournament pages are protected for scorekeepers", () => {
-  test("the scorekeeper home is for scorekeepers and does not point into the administrator area", () => {
-    session.role = "scorekeeper";
-    render(<OverviewPage />);
-    expect(redirect).toHaveBeenCalledWith("/myevents");
+describe("signed-in users land on their role's home page", () => {
+  test.each([
+    ["admin", "/overview"],
+    ["scorekeeper", "/myevents"],
+  ] as const)("%s lands on %s", async (role, path) => {
+    expect(landingPath(role)).toBe(path);
+    auth.readProtectedSession.mockResolvedValue({
+      status: "authenticated",
+      account: { accountRole: role },
+    });
+    await RootPage();
+    expect(redirect).toHaveBeenCalledWith(path);
+  });
+
+  test("the root page leaves session recovery to the protected layout", async () => {
+    vi.mocked(redirect).mockClear();
+    auth.readProtectedSession.mockResolvedValue({ status: "unavailable" });
+    expect(await RootPage()).toBeNull();
+    expect(redirect).not.toHaveBeenCalled();
   });
 });
 
@@ -91,14 +101,4 @@ describe("each area is wrapped for its own role only", () => {
     render(page());
     expect(protectedRole()).toBe(role);
   });
-});
-
-test("administrator Overview uses the administrator boundary", () => {
-  session.role = "admin";
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <OverviewPage />
-    </QueryClientProvider>,
-  );
-  expect(protectedRole()).toBe("admin");
 });

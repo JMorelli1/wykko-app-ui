@@ -17,6 +17,11 @@ Open `http://localhost:3000`. Use an account from your API.
 See [Login and sessions](docs/authentication.md) for configuration, code structure,
 troubleshooting, deployment, and real API checks.
 
+## Project structure
+
+See [Project structure](docs/structure.md) for where routes, route-specific
+components, and shared components live, and the conventions for each.
+
 ## Checks
 
 ```sh

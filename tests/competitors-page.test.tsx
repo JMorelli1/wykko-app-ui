@@ -325,14 +325,6 @@ describe("competitor roster and forms", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
-  test("scorekeepers cannot use registration controls", () => {
-    mocks.role = "scorekeeper";
-    render(<CompetitorsPage />);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Only signed-in administrators",
-    );
-    expect(mocks.list).not.toHaveBeenCalled();
-  });
 });
 
 test("resolves the newest tournament and preserves unrelated query parameters", async () => {

@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 
-import Menu from "../Menu";
-import { useSession } from "../Session/Session.provider";
-import { Alert } from "../ui/alert";
+import { Menu } from "@/components/Menu";
+import { useSession } from "@/components/Session";
+import { Alert } from "@/components/ui/alert";
 import styles from "./PageLayout.module.css";
 
 type PageLayoutProps = {

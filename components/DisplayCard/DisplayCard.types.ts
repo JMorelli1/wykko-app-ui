@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import type { Badge } from "../ui/badge";
+import type { Badge } from "@/components/ui/badge";
 
 export type DisplayCardProps = {
   title: string;

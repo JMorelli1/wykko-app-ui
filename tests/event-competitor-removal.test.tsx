@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { EventDetails } from "@/app/(protected)/(admin)/events/_components/EventDetails";
+import { EventDetails } from "@/app/(protected)/(admin)/events/[eventId]/_components/EventDetails";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { deferred } from "./helpers/location";
 

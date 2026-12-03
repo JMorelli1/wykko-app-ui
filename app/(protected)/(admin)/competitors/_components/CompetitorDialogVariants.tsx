@@ -3,7 +3,7 @@ import {
   type DialogControls,
   type FormDialogProps,
 } from "@/components/ConfiguredDialog";
-import { requestMessage } from "@/components/Query/QueryBoundary";
+import { requestMessage } from "@/components/QueryBoundary";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/ui/form-field";
 import { FormGroup, FormLayout } from "@/components/ui/form-layout";

@@ -1,5 +1,5 @@
 import { CommonList, CommonListItem } from "@/components/CommonList";
-import { requestMessage } from "@/components/Query/QueryBoundary";
+import { requestMessage } from "@/components/QueryBoundary";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

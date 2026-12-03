@@ -1,7 +1,7 @@
 import { clsx } from "cn";
 import { EditIcon, XIcon } from "lucide-react";
 import { Children, useId } from "react";
-import { Button } from "../ui/button";
+import { Button } from "@/components/ui/button";
 import styles from "./CommonList.module.css";
 import { CommonListItemProps, CommonListProps } from "./CommonList.types";
 

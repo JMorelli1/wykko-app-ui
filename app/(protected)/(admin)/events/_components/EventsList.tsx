@@ -1,8 +1,8 @@
 "use client";
 
-import { AssignmentFlag } from "@/components/AssignmentFlag/AssignmentFlag";
-import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
-import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
+import { AssignmentFlag } from "@/components/AssignmentFlag";
+import { DisplayCard } from "@/components/DisplayCard";
+import { DisplayCardGrid } from "@/components/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";

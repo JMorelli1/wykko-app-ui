@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import Menu from "@/components/Menu";
+import { Menu } from "@/components/Menu";
 import { PageLayout } from "@/components/PageLayout";
 import CompetitorsPage from "@/app/(protected)/(admin)/competitors/page";
 
@@ -60,11 +60,9 @@ beforeEach(() => {
 
 test.each([
   ["/overview", "Overview"],
-  ["/admin", "Overview"],
   ["/scorekeepers", "Scorekeepers"],
   ["/scorekeepers/7", "Scorekeepers"],
   ["/competitors", "Competitors"],
-  ["/tournaments/3/competitors", "Competitors"],
   ["/events/4", "Events"],
   ["/rings/2", "Rings"],
 ])("highlights %s as %s", (pathname, label) => {

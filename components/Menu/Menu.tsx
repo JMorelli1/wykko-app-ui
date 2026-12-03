@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { AccountRole } from "@/lib/auth/types";
 import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
-import { useSession } from "../Session";
+import { useSession } from "@/components/Session";
 import { AccountMenu } from "./AccountMenu";
 import { useQuery } from "@tanstack/react-query";
 import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
@@ -71,13 +71,7 @@ function TournamentNavigation({ role }: { role: AccountRole }) {
       }
     >
       {tabs[role].map(({ label, href }) => {
-        const active =
-          pathname === href ||
-          (href === "/overview"
-            ? role === "admin" && pathname === "/admin"
-            : pathname.startsWith(`${href}/`)) ||
-          (href === "/competitors" &&
-            /^\/tournaments\/[^/]+\/competitors\/?$/.test(pathname));
+        const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
@@ -137,7 +131,7 @@ function HeaderTournament({ role }: { role: AccountRole }) {
     <AssignedTournament id={identity.id} />
   );
 }
-export default function Menu() {
+export function Menu() {
   const { account, status } = useSession();
   return (
     <div className={styles.menu}>
