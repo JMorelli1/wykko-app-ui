@@ -114,8 +114,7 @@
   --wykko-chart-4: var(--wykko-amber-800);
   --wykko-chart-5: var(--wykko-red-500);
 
-  /* Logo and photography */
-  --wykko-logo-background: var(--wykko-white);
+  /* Photography */
   --wykko-photo-background: var(--wykko-neutral-950);
   --wykko-photo-foreground: var(--wykko-white);
 }
@@ -235,8 +234,7 @@
   --wykko-chart-4: var(--wykko-amber-300);
   --wykko-chart-5: var(--wykko-rose-300);
 
-  /* Logo and photography */
-  --wykko-logo-background: var(--wykko-white);
+  /* Photography */
   --wykko-photo-background: var(--wykko-neutral-950);
   --wykko-photo-foreground: var(--wykko-white);
 }

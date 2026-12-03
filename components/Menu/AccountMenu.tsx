@@ -17,6 +17,7 @@ export function AccountMenu() {
     (name): name is string => Boolean(name),
   );
   const name = names.join(" ") || account.email;
+  const shortName = names[0] ?? account.email;
   const initials = names.length
     ? names.map((part) => part[0]).join("")
     : account.email.slice(0, 2);
@@ -56,10 +57,7 @@ export function AccountMenu() {
         <span aria-hidden="true" className={styles.avatar}>
           {initials.toUpperCase()}
         </span>
-        <span className={styles.person}>
-          <strong>{name}</strong>
-          <small>{names.length ? account.email : account.accountRole}</small>
-        </span>
+        <span className={styles.person}>{shortName}</span>
         <ChevronsUpDown size={16} aria-hidden="true" />
       </button>
       {open && (

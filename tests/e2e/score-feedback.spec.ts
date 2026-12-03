@@ -380,7 +380,9 @@ test("runs an assigned event from ringside setup through publication", async ({
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: /Autumn Open/ }).click();
-  await expect(page.getByText("Alex Morgan", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Account menu for Alex Morgan" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Open Forms" }).click();
   await page.getByText("Ring setup and roster", { exact: true }).click();
   await page.getByRole("button", { name: "Move ring" }).click();

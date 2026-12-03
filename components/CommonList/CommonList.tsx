@@ -8,6 +8,7 @@ import { CommonListItemProps, CommonListProps } from "./CommonList.types";
 export function CommonList({
   children,
   totalTitle,
+  className,
   ...props
 }: CommonListProps) {
   const total = Children.toArray(children).length;
@@ -20,7 +21,7 @@ export function CommonList({
           </b>
         </p>
       )}
-      <ul className={styles.commonList} {...props}>
+      <ul {...props} className={clsx(styles.commonList, className)}>
         {children}
       </ul>
     </>
@@ -35,11 +36,12 @@ export function CommonListItem({
   removeLabel = "Delete",
   removeDisabled,
   onEdit,
+  className,
   ...props
 }: CommonListItemProps) {
   const id = useId();
   return (
-    <li className={clsx(styles.item, props.className)} {...props}>
+    <li {...props} className={clsx(styles.item, className)}>
       {avatar && <div className={styles.avatarFrame}>{avatar}</div>}
       <div className={styles.textBlock}>
         <h1 id={`${id}-title`}>{title}</h1>

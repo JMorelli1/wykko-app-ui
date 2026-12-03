@@ -79,7 +79,8 @@ not define workflow transitions or permissions. Placements use gold, neutral
 silver, bronze, and indigo. Always show status and placement text as well as color.
 Charts also need labels or patterns; their colors alone do not identify data.
 
-The existing multicolor logo retains a white backing in either mode. Photo
+The logo has no backing. `components/Logo` renders `ring-ready.svg` in light
+mode and `ring-ready-dark.svg` (white wordmark, lighter belt) in dark mode. Photo
 backgrounds, overlays, and text have separate roles from application surfaces.
 
 `tests/unit/app/theme.test.ts` checks alias resolution and text contrast of at least 4.5:1

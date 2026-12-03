@@ -9,12 +9,12 @@ import { tournamentKeys } from "@/lib/tournaments/queries";
 import type { Tournament } from "@/lib/tournaments/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    act,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-    within,
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
@@ -152,6 +152,15 @@ function renderWithQuery(ui: ReactNode, client = makeClient()) {
   return { ...view, client };
 }
 
+/** Close Tournament stays disabled until every event is known to be posted. */
+async function findEnabledClose() {
+  const button = await screen.findByRole("button", {
+    name: "Close Tournament",
+  });
+  await waitFor(() => expect(button).toBeEnabled());
+  return button;
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.params = new URLSearchParams("tournamentId=7");
@@ -188,9 +197,7 @@ describe("closing a tournament", () => {
     const user = userEvent.setup();
     renderWithQuery(<OverviewWorkspace />);
 
-    const trigger = await screen.findByRole("button", {
-      name: "Close Tournament",
-    });
+    const trigger = await findEnabledClose();
     await user.click(trigger);
 
     const dialog = within(
@@ -218,9 +225,7 @@ describe("closing a tournament", () => {
     );
 
     const { unmount } = renderWithQuery(<OverviewWorkspace />);
-    const trigger = await screen.findByRole("button", {
-      name: "Close Tournament",
-    });
+    const trigger = await findEnabledClose();
     fireEvent.click(trigger);
 
     const dialog = within(
@@ -285,6 +290,44 @@ describe("closing a tournament", () => {
     ).toBeVisible();
   });
 
+  test("unposted events disable closing and say why", async () => {
+    mocks.fetch.mockImplementation(async (url) =>
+      url === "/api/tournaments/7/events"
+        ? Response.json([
+            postedEvent,
+            {
+              ...postedEvent,
+              eventId: 42,
+              name: "Weapons",
+              status: "IN_PROGRESS",
+              resultState: "DRAFT",
+            },
+            {
+              ...postedEvent,
+              eventId: 43,
+              name: "Sparring",
+              status: "SETUP",
+              resultState: null,
+            },
+          ])
+        : Response.json([]),
+    );
+    renderWithQuery(<OverviewWorkspace />);
+
+    const trigger = await screen.findByRole("button", {
+      name: "Close Tournament",
+    });
+    expect(
+      await screen.findByText(/2 events have unposted results/),
+    ).toBeVisible();
+    expect(trigger).toBeDisabled();
+    expect(trigger).toHaveAccessibleDescription(
+      /Post results for every event before closing/,
+    );
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   test("un-posted events explain why closure failed and leave the displayed state unchanged", async () => {
     const user = userEvent.setup();
     mocks.close.mockRejectedValueOnce(
@@ -296,9 +339,7 @@ describe("closing a tournament", () => {
     );
 
     renderWithQuery(<OverviewWorkspace />);
-    await user.click(
-      await screen.findByRole("button", { name: "Close Tournament" }),
-    );
+    await user.click(await findEnabledClose());
     const dialog = within(
       screen.getByRole("dialog", { name: "Close tournament?" }),
     );
@@ -324,9 +365,7 @@ describe("closing a tournament", () => {
       .mockResolvedValueOnce(closedTournament);
 
     renderWithQuery(<OverviewWorkspace />);
-    await user.click(
-      await screen.findByRole("button", { name: "Close Tournament" }),
-    );
+    await user.click(await findEnabledClose());
     const dialog = within(
       screen.getByRole("dialog", { name: "Close tournament?" }),
     );

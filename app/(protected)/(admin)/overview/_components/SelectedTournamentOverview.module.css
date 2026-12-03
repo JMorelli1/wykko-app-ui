@@ -4,6 +4,10 @@
   width: 100%;
 }
 
+.closeHint {
+  composes: hint from "@/components/ui/patterns.module.css";
+}
+
 .closedNotice {
   margin-block-end: var(--wykko-space-4);
   padding: var(--wykko-space-3) var(--wykko-space-4);
@@ -60,6 +64,11 @@
   line-height: 1.35;
 }
 
+.eventCount {
+  color: var(--wykko-text-muted);
+  font-weight: 500;
+}
+
 .eventList {
   display: grid;
   gap: var(--wykko-space-3);
@@ -77,7 +86,7 @@
 .eventCardTop {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--wykko-space-3);
 }
 
@@ -86,13 +95,6 @@
   font-size: var(--wykko-font-base);
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-.eventCode {
-  color: var(--wykko-text-muted);
-  font-size: var(--wykko-font-xs);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .eventMeta {

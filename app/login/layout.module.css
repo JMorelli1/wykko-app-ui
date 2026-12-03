@@ -55,11 +55,9 @@
   background: var(--wykko-surface-card);
 }
 
+/* 6.6rem tall gives the original 240px-wide footprint at the mark's true ratio. */
 .logo {
-  flex: none;
-  padding: var(--wykko-space-1);
-  border-radius: var(--wykko-radius-sm);
-  background: var(--wykko-logo-background);
+  --logo-height: 6.6rem;
 }
 
 .footer {

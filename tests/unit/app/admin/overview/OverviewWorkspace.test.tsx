@@ -4,12 +4,12 @@ import { tournamentKeys } from "@/lib/tournaments/queries";
 import { stubLocationReplace } from "@/tests/helpers";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    act,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-    within,
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -130,15 +130,19 @@ test("a selected tournament with no activity shows its details, zero counts and 
   expect(screen.getByText("November 15, 2026").parentElement).toHaveTextContent(
     "November 15, 2026 · Gym",
   );
-  expect(
-    await screen.findByRole("heading", { name: "No Events" }),
-  ).toBeVisible();
+  expect(await screen.findByText("No events are in progress.")).toBeVisible();
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
   ).toEqual(["0", "0", "0"]);
-  for (const name of ["Edit Tournament", "Add event", "Register competitor"]) {
+  for (const name of ["Edit Tournament", "Register competitor"]) {
     expect(screen.getByRole("button", { name })).toBeDisabled();
   }
+  // With no events there is nothing unposted, so the tournament can close.
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Close Tournament" }),
+    ).toBeEnabled(),
+  );
   expect(
     screen.queryByRole("button", { name: "Create Tournament" }),
   ).not.toBeInTheDocument();
@@ -176,7 +180,8 @@ test("counts use the selected tournament and the empty message disappears when e
             name: "Forms",
             judgeCount: 3,
             ring: null,
-            status: "SETUP",
+            status: "IN_PROGRESS",
+            resultState: "DRAFT",
             scorekeeperId: null,
           },
         ]);
@@ -194,22 +199,32 @@ test("counts use the selected tournament and the empty message disappears when e
     }
   });
   const { rerender } = setup();
-  expect(
-    await screen.findByRole("heading", { name: "No Events" }),
-  ).toBeVisible();
+  expect(await screen.findByText("No events are in progress.")).toBeVisible();
 
   mocks.params.set("tournamentId", "8");
   rerender(<OverviewWorkspace />);
   expect(
     await screen.findByRole("heading", { name: "Another tournament" }),
   ).toBeVisible();
-  await screen.findByRole("heading", { name: "Event setup" });
+  await screen.findByRole("heading", { name: "Events in progress (1)" });
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
   ).toEqual(["2", "1", "3"]);
+  expect(screen.queryByText("No events are in progress.")).toBeNull();
+  expect(screen.getByRole("link", { name: "Open Event Forms" })).toBeVisible();
+  const seeAll = new URL(
+    screen
+      .getByRole("link", { name: "See all active events" })
+      .getAttribute("href")!,
+    "http://localhost",
+  );
+  expect(seeAll.pathname).toBe("/events");
+  expect(seeAll.searchParams.get("status")).toBe("in-progress");
+  expect(seeAll.searchParams.get("tournamentId")).toBe("8");
   expect(
-    screen.queryByRole("heading", { name: "No Events" }),
-  ).not.toBeInTheDocument();
+    screen.getByRole("button", { name: "Close Tournament" }),
+  ).toBeDisabled();
+  expect(screen.getByText(/1 event has unposted results/)).toBeVisible();
 });
 
 test("a failed event request offers retry without showing a false empty state", async () => {
@@ -224,16 +239,12 @@ test("a failed event request offers retry without showing a false empty state", 
   setup();
   const error = await screen.findByRole("alert");
   expect(error).toBeVisible();
-  expect(
-    screen.queryByRole("heading", { name: "No Events" }),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText("No events are in progress.")).toBeNull();
   expect(screen.queryByRole("definition")).not.toBeInTheDocument();
 
   eventsUnavailable = false;
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  expect(
-    await screen.findByRole("heading", { name: "No Events" }),
-  ).toBeVisible();
+  expect(await screen.findByText("No events are in progress.")).toBeVisible();
 });
 
 test("the form surfaces validation errors and focuses the first invalid field", async () => {

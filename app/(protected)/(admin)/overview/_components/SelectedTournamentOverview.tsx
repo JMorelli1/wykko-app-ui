@@ -8,20 +8,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { rosterOptions } from "@/lib/competitors/queries";
+import type { SavedEvent } from "@/lib/events/client";
+import { eventStatusBadges } from "@/lib/events/status";
 import {
-    tournamentEventsOptions,
-    tournamentRingsOptions,
-    useTournament,
+  tournamentEventsOptions,
+  tournamentRingsOptions,
+  useTournament,
 } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
 import { tournamentHref } from "@/lib/tournaments/url";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
-import { useSuspenseQueries } from "@tanstack/react-query";
+import { useQuery, useSuspenseQueries } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { CloseTournamentDialog } from "./CloseTournamentDialog";
 import styles from "./SelectedTournamentOverview.module.css";
 import { TournamentCreationDialog } from "./TournamentCreationDialog";
+
+/** How many events the overview shows before linking to the full list. */
+const SAMPLE_SIZE = 3;
 
 const registrationSteps = [
   ["Register for this tournament", "Add the competitor information"],
@@ -43,8 +48,10 @@ export function SelectedTournamentOverview({
   const closeButton = useRef<HTMLButtonElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const closeHintId = useId();
 
   const closed = isTournamentClosed(tournament);
+  const closeBlocker = useCloseBlocker(tournamentId, !closed);
   const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "long",
     timeZone,
@@ -86,10 +93,17 @@ export function SelectedTournamentOverview({
                 ref={closeButton}
                 type="button"
                 variant="destructive"
+                disabled={closeBlocker !== undefined}
+                aria-describedby={closeBlocker ? closeHintId : undefined}
                 onClick={() => setClosing(true)}
               >
                 Close Tournament
               </Button>
+              {closeBlocker && (
+                <p id={closeHintId} className={styles.closeHint}>
+                  {closeBlocker}
+                </p>
+              )}
             </div>
           )
         }
@@ -148,7 +162,7 @@ export function SelectedTournamentOverview({
         />
       )}
 
-      {closing && !closed && (
+      {closing && !closed && !closeBlocker && (
         <CloseTournamentDialog
           tournamentId={tournamentId}
           tournamentName={tournament.name}
@@ -168,6 +182,30 @@ export function SelectedTournamentOverview({
   );
 }
 
+/**
+ * Why the tournament cannot be closed yet, or undefined when it can. Every
+ * event must have posted results first, including events still in setup.
+ */
+function useCloseBlocker(tournamentId: number, enabled: boolean) {
+  const events = useQuery({
+    ...tournamentEventsOptions(tournamentId),
+    enabled,
+  });
+  if (!enabled) return undefined;
+  if (!events.data) {
+    return events.isError
+      ? "Could not check event results. Refresh to try again."
+      : "Checking event results…";
+  }
+  const unposted = events.data.filter(
+    (event) => event.resultState !== "PUBLISHED",
+  ).length;
+  if (unposted === 0) return undefined;
+  return `Post results for every event before closing. ${unposted} ${
+    unposted === 1 ? "event has" : "events have"
+  } unposted results.`;
+}
+
 function TournamentActivity({
   tournamentId,
   closed,
@@ -175,6 +213,7 @@ function TournamentActivity({
   tournamentId: number;
   closed: boolean;
 }) {
+  const params = useSearchParams();
   const [{ data: competitors }, { data: events }, { data: rings }] =
     useSuspenseQueries({
       queries: [
@@ -183,6 +222,30 @@ function TournamentActivity({
         tournamentRingsOptions(tournamentId),
       ],
     });
+
+  // Closed tournaments have nothing running, so show what was posted instead.
+  const list = closed
+    ? {
+        heading: "Posted results",
+        status: "FINISHED",
+        filter: "finished",
+        linkLabel: "See all posted results",
+        empty: "No events were posted for this tournament.",
+      }
+    : {
+        heading: "Events in progress",
+        status: "IN_PROGRESS",
+        filter: "in-progress",
+        linkLabel: "See all active events",
+        empty: "No events are in progress.",
+      };
+  const matching = events.filter((event) => event.status === list.status);
+  const eventsHref = (filter?: string) =>
+    tournamentHref(
+      filter ? `/events?status=${filter}` : "/events",
+      params,
+      tournamentId,
+    );
 
   return (
     <>
@@ -195,59 +258,82 @@ function TournamentActivity({
         <Highlight title={events.length} subtitle="Events" asDefinition />
         <Highlight title={rings.length} subtitle="Rings" asDefinition />
       </dl>
-      <section aria-labelledby="event-setup-heading">
+      <section aria-labelledby="active-events-heading">
         <div className={styles.eventHeader}>
-          <h2 id="event-setup-heading">
-            {closed ? "Events & results" : "Event setup"}
+          <h2 id="active-events-heading">
+            {list.heading}
+            {matching.length > 0 && (
+              <>
+                {" "}
+                <span className={styles.eventCount}>({matching.length})</span>
+              </>
+            )}
           </h2>
-          {!closed && (
-            <Button type="button" variant="outline" disabled>
-              Add event
-            </Button>
+          {matching.length > 0 && (
+            <LinkButton variant="outline" href={eventsHref(list.filter)}>
+              {list.linkLabel}
+            </LinkButton>
           )}
         </div>
-        {events.length === 0 ? (
+        {matching.length === 0 ? (
           <Alert
             tone="empty"
-            title={<h3>No Events</h3>}
-            message={closed ? undefined : "Create a new event to get started"}
+            message={list.empty}
+            action={
+              events.length > 0 ? (
+                <LinkButton variant="link" href={eventsHref()}>
+                  View all events
+                </LinkButton>
+              ) : undefined
+            }
           />
         ) : (
           <ul className={styles.eventList} role="list">
-            {events.map((event) => {
-              const ringLabel = event.ring
-                ? [event.ring.name, event.ring.location]
-                    .filter(Boolean)
-                    .join(" / ")
-                : "Unassigned ring";
-              const entriesLabel =
-                event.entryCount === undefined
-                  ? `${event.judgeCount} judge positions`
-                  : `${event.entryCount} ${event.entryCount === 1 ? "entry" : "entries"}`;
-              return (
-                <li key={event.eventId} className={styles.eventCard}>
-                  <div className={styles.eventCardTop}>
-                    <h3>{event.name}</h3>
-                    <span className={styles.eventCode}>
-                      EV-{String(event.eventId).padStart(3, "0")}
-                    </span>
-                  </div>
-                  <p className={styles.eventMeta}>
-                    {ringLabel} · {entriesLabel}
-                  </p>
-                  <LinkButton
-                    variant="outline"
-                    href={`/events/${event.eventId}?tournamentId=${tournamentId}`}
-                    aria-label={`Open Event ${event.name}`}
-                  >
-                    Open Event
-                  </LinkButton>
-                </li>
-              );
-            })}
+            {matching.slice(0, SAMPLE_SIZE).map((event) => (
+              <EventSummary
+                key={event.eventId}
+                event={event}
+                tournamentId={tournamentId}
+              />
+            ))}
           </ul>
         )}
       </section>
     </>
+  );
+}
+
+function EventSummary({
+  event,
+  tournamentId,
+}: {
+  event: SavedEvent;
+  tournamentId: number;
+}) {
+  const badge = eventStatusBadges[event.status];
+  const ringLabel = event.ring
+    ? [event.ring.name, event.ring.location].filter(Boolean).join(" / ")
+    : "Unassigned ring";
+  const entriesLabel =
+    event.entryCount === undefined
+      ? `${event.judgeCount} judge positions`
+      : `${event.entryCount} ${event.entryCount === 1 ? "entry" : "entries"}`;
+  return (
+    <li className={styles.eventCard}>
+      <div className={styles.eventCardTop}>
+        <h3>{event.name}</h3>
+        <Badge variant={badge.variant}>{badge.label}</Badge>
+      </div>
+      <p className={styles.eventMeta}>
+        {ringLabel} · {entriesLabel}
+      </p>
+      <LinkButton
+        variant="outline"
+        href={`/events/${event.eventId}?tournamentId=${tournamentId}`}
+        aria-label={`Open Event ${event.name}`}
+      >
+        Open Event
+      </LinkButton>
+    </li>
   );
 }

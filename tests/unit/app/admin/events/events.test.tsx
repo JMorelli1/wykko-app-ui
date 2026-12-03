@@ -6,12 +6,12 @@ import { tournamentKeys } from "@/lib/tournaments/queries";
 import { deferred } from "@/tests/helpers";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    act,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-    within,
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -19,8 +19,16 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 const session = vi.hoisted(() => ({
   account: null as null | { accountRole: string; permissions: string[] },
 }));
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  params: new URLSearchParams("tournamentId=7"),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  usePathname: () => "/events",
+  useSearchParams: () => router.params,
+}));
 vi.mock("@/components/Session", () => ({ useSession: () => session }));
 
 const fetchApi = vi.fn<typeof fetch>();
@@ -67,6 +75,8 @@ beforeEach(() => {
     permissions: ["tournaments:manage"],
   };
   router.push.mockClear();
+  router.replace.mockClear();
+  router.params = new URLSearchParams("tournamentId=7");
   fetchApi.mockReset();
   fetchApi.mockImplementation(async (url) => {
     if (url === eventsUrl) return json([sparring, forms]);
@@ -1200,3 +1210,49 @@ test.each(["duplicate", "locked", "uncertain"] as const)(
     }
   },
 );
+
+test("filters events by status from the URL and replaces the URL on change", async () => {
+  router.params = new URLSearchParams("tournamentId=7&status=in-progress");
+  renderWorkspace();
+  await screen.findByRole("link", { name: "Open Forms" });
+
+  const filters = within(
+    screen.getByRole("group", { name: "Filter events by status" }),
+  );
+  expect(
+    filters.getByRole("button", { name: "In progress (1)" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(filters.getByRole("button", { name: "All (2)" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  expect(screen.queryByRole("article", { name: "Sparring" })).toBeNull();
+
+  fireEvent.click(filters.getByRole("button", { name: "Setup (1)" }));
+  const target = new URL(router.replace.mock.calls[0][0], "http://localhost");
+  expect(target.pathname).toBe("/events");
+  expect(target.searchParams.get("status")).toBe("setup");
+  expect(target.searchParams.get("tournamentId")).toBe("7");
+  expect(router.replace.mock.calls[0][1]).toEqual({ scroll: false });
+
+  fireEvent.click(filters.getByRole("button", { name: "All (2)" }));
+  const cleared = new URL(router.replace.mock.calls[1][0], "http://localhost");
+  expect(cleared.searchParams.has("status")).toBe(false);
+});
+
+test("an empty status filter offers a way back to every event", async () => {
+  router.params = new URLSearchParams("tournamentId=7&status=finished");
+  renderWorkspace();
+  expect(
+    await screen.findByText("No events match your search and status filter."),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Show all events" }));
+  const target = new URL(router.replace.mock.calls[0][0], "http://localhost");
+  expect(target.searchParams.has("status")).toBe(false);
+});
+
+test("ignores an unknown status filter", async () => {
+  router.params = new URLSearchParams("tournamentId=7&status=bogus");
+  await list();
+  expect(screen.getByRole("article", { name: "Forms" })).toBeVisible();
+});

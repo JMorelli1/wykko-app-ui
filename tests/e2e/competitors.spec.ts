@@ -35,9 +35,7 @@ for (const viewport of [
     await expect(
       page.getByRole("heading", { name: "Current tournament" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "No Events" }),
-    ).toBeVisible();
+    await expect(page.getByText("No events are in progress.")).toBeVisible();
     await page
       .getByRole("navigation", { name: "Tournament navigation" })
       .getByRole("link", { name: "Competitors" })

@@ -1,7 +1,8 @@
 .account {
   position: relative;
+  flex: none;
   min-width: 0;
-  max-width: 24rem;
+  max-width: 14rem;
   margin-inline-start: auto;
 }
 
@@ -17,10 +18,11 @@
 .accountTrigger {
   display: flex;
   align-items: center;
-  gap: var(--wykko-space-3);
+  gap: var(--wykko-space-2);
   max-width: 100%;
-  padding: var(--wykko-space-2);
-  border-radius: var(--wykko-radius-md);
+  padding: var(--wykko-space-1) var(--wykko-space-2) var(--wykko-space-1)
+    var(--wykko-space-1);
+  border-radius: var(--wykko-radius-full);
   text-align: start;
 }
 
@@ -38,8 +40,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--wykko-radius-full);
   background: var(--wykko-avatar-background);
   color: var(--wykko-avatar-foreground);
@@ -48,17 +50,12 @@
 
 .person {
   min-width: 0;
-}
-
-.person strong,
-.person small {
-  display: block;
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.person small,
 .panelPerson small {
   color: var(--wykko-text-secondary);
   font-size: var(--wykko-font-md);
@@ -135,15 +132,10 @@
 
   .accountTrigger {
     padding: var(--wykko-space-1);
-    border-radius: var(--wykko-radius-full);
   }
 }
 
 @media (max-width: 640px) {
-  .account {
-    max-width: calc(100% - 5.5rem);
-  }
-
   .avatar {
     width: 2rem;
     height: 2rem;

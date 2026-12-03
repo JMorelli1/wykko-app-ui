@@ -1,6 +1,8 @@
 "use client";
 
+import { Logo } from "@/components/Logo";
 import { useSession } from "@/components/Session";
+import { Badge } from "@/components/ui/badge";
 import type { AccountRole } from "@/lib/auth/types";
 import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
 import { formatStart } from "@/lib/tournaments/datetime";
@@ -8,7 +10,6 @@ import { tournamentOptions } from "@/lib/tournaments/queries";
 import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import { useQuery } from "@tanstack/react-query";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
@@ -101,16 +102,20 @@ function TournamentLabel({
   const zone = useBrowserTimeZone();
   return tournament ? (
     <div className={styles.tournament}>
-      <strong>{tournament.name}</strong>
-      <small>
+      <span className={styles.tournamentEyebrow}>Tournament</span>
+      <div className={styles.tournamentLine}>
+        <strong>{tournament.name}</strong>
         <time dateTime={tournament.startTimestamp}>
           {formatStart(tournament.startTimestamp, zone)}
         </time>
-        {tournament.status === "CLOSED" && " · Closed"}
-      </small>
+        {tournament.status === "CLOSED" && (
+          <Badge variant="inactive">Closed</Badge>
+        )}
+      </div>
     </div>
   ) : null;
 }
+
 function AdminTournament({ id }: { id: number }) {
   const { data } = useQuery(tournamentOptions(id));
   return <TournamentLabel tournament={data} />;
@@ -136,15 +141,7 @@ export function Menu() {
   return (
     <div className={styles.menu}>
       <div className={styles.topRow}>
-        <div className={styles.brand}>
-          <Image
-            src="/images/auth/ring-ready.svg"
-            alt="RingReady"
-            width={125}
-            height={55}
-            priority
-          />
-        </div>
+        <Logo eager className={styles.brand} />
         {status === "ready" && (
           <Suspense fallback={null}>
             <HeaderTournament role={account.accountRole} />

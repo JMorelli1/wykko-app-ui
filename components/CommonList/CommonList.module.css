@@ -1,7 +1,5 @@
 .commonList {
   composes: rowList from "@/components/ui/patterns.module.css";
-  flex: 1;
-  max-height: 31.25rem;
 }
 
 .item {

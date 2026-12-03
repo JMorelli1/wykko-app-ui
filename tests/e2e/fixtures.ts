@@ -56,7 +56,7 @@ function stop(child: ChildProcess) {
 export const test = base.extend<{ resetSimulator: void }, { stack: Stack }>({
   stack: [
     async ({}, provide, workerInfo) => {
-      const simport = SIMULATOR_PORT + workerInfo.parallelIndex;
+      const simPort = SIMULATOR_PORT + workerInfo.parallelIndex;
       const appPort = APP_PORT + workerInfo.parallelIndex;
       const simulatorURL = `http://127.0.0.1:${simPort}`;
       const appURL = `http://127.0.0.1:${appPort}`;

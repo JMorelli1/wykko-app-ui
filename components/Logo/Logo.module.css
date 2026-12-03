@@ -1,0 +1,24 @@
+/*
+ * Callers size the mark with --logo-height on their own class; the width
+ * follows the aspect ratio. A variable avoids two modules both setting height.
+ */
+.logo {
+  display: inline-flex;
+  flex: none;
+  height: var(--logo-height, 2.5rem);
+}
+
+.light,
+.dark {
+  width: auto;
+  height: 100%;
+}
+
+.dark,
+:global(.dark) .light {
+  display: none;
+}
+
+:global(.dark) .dark {
+  display: block;
+}

@@ -8,10 +8,17 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { eventNotice } from "@/lib/events/notice";
 import { cacheEvent, eventKeys } from "@/lib/events/queries";
-import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
+import {
+  eventStage,
+  eventStageBadges,
+  eventStages,
+  parseEventStage,
+  type EventStage,
+} from "@/lib/events/status";
 import { isNotFound, redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
@@ -19,10 +26,11 @@ import {
   tournamentOptions,
 } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
+import { tournamentHref } from "@/lib/tournaments/url";
 import { scorekeeperName } from "@/lib/users/client";
 import { scorekeepersOptions } from "@/lib/users/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CreateEventDialog,
@@ -36,6 +44,9 @@ type EventAction =
 
 export function EventsList({ tournamentId }: { tournamentId: number }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const stage = parseEventStage(params);
   const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
   const tournament = useQuery({
@@ -55,9 +66,17 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   const [action, setAction] = useState<EventAction>();
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
+  const stageCounts = new Map<EventStage, number>();
+  for (const event of events.data ?? []) {
+    const key = eventStage(event);
+    stageCounts.set(key, (stageCounts.get(key) ?? 0) + 1);
+  }
   const visibleEvents =
-    events.data?.filter((event) => event.name.toLowerCase().includes(term)) ??
-    [];
+    events.data?.filter(
+      (event) =>
+        event.name.toLowerCase().includes(term) &&
+        (stage === "all" || eventStage(event) === stage),
+    ) ?? [];
   const actionTrigger = useRef<HTMLButtonElement>(null);
   const workspace = useRef<HTMLElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
@@ -66,6 +85,15 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   useEffect(() => {
     [events.error, scorekeepers.error].some(redirectIfSignedOut);
   }, [events.error, scorekeepers.error]);
+
+  function filterBy(next: EventStage | "all") {
+    const query = new URLSearchParams(params.toString());
+    if (next === "all") query.delete("status");
+    else query.set("status", next);
+    router.replace(tournamentHref(pathname, query, tournamentId), {
+      scroll: false,
+    });
+  }
 
   function detailsHref(eventId: number) {
     return `/events/${eventId}?tournamentId=${tournamentId}`;
@@ -164,6 +192,28 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
+              <div className={styles.filters}>
+                <ToggleGroup
+                  aria-label="Filter events by status"
+                  size="sm"
+                  spacing={0}
+                  value={[stage]}
+                  onValueChange={([next]) => {
+                    // Pressing the active filter again would leave none pressed.
+                    if (next) filterBy(next as EventStage | "all");
+                  }}
+                >
+                  <ToggleGroupItem value="all">
+                    All ({events.data?.length ?? 0})
+                  </ToggleGroupItem>
+                  {eventStages.map((key) => (
+                    <ToggleGroupItem key={key} value={key}>
+                      {eventStageBadges[key].label} ({stageCounts.get(key) ?? 0}
+                      )
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
             </>
           )
         }
@@ -186,7 +236,21 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
       {!tournamentMissing &&
         !!events.data?.length &&
         visibleEvents.length === 0 && (
-          <Alert tone="empty" message="No events match your search." />
+          <Alert
+            tone="empty"
+            message={
+              stage === "all"
+                ? "No events match your search."
+                : "No events match your search and status filter."
+            }
+            action={
+              stage === "all" ? undefined : (
+                <Button variant="link" onClick={() => filterBy("all")}>
+                  Show all events
+                </Button>
+              )
+            }
+          />
         )}
       {!tournamentMissing && visibleEvents.length > 0 && (
         <DisplayCardGrid>
@@ -194,13 +258,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
             <DisplayCard
               key={event.eventId}
               title={event.name}
-              badge={
-                event.status === "SETUP" &&
-                event.ring &&
-                event.scorekeeperId !== null
-                  ? readyToStartBadge
-                  : eventStatusBadges[event.status]
-              }
+              badge={eventStageBadges[eventStage(event)]}
               fields={[
                 {
                   id: "ring",

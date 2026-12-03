@@ -29,7 +29,13 @@
 }
 
 .actions {
-  width: 4.75rem;
+  width: 6.5rem;
+}
+
+/* Keep the header on one line; the cell below only holds one icon button. */
+.roster th.actions {
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
 @media (max-width: 480px) {
