@@ -54,6 +54,10 @@
   --wykko-nav-indicator: var(--wykko-indigo-700);
   --wykko-nav-hover-indicator: var(--wykko-indigo-200);
 
+  /* Avatars */
+  --wykko-avatar-background: var(--wykko-neutral-700);
+  --wykko-avatar-foreground: var(--wykko-neutral-50);
+
   /* Brand */
   --wykko-brand-subtle: var(--wykko-violet-200);
   --wykko-brand-subtle-foreground: var(--wykko-indigo-800);
@@ -169,6 +173,11 @@
   --wykko-nav-active-background: var(--wykko-indigo-950);
   --wykko-nav-active-foreground: var(--wykko-indigo-200);
   --wykko-nav-indicator: var(--wykko-indigo-300);
+  --wykko-nav-hover-indicator: var(--wykko-neutral-400);
+
+  /* Avatars */
+  --wykko-avatar-background: var(--wykko-neutral-700);
+  --wykko-avatar-foreground: var(--wykko-neutral-50);
 
   /* Brand */
   --wykko-brand-subtle: var(--wykko-indigo-950);

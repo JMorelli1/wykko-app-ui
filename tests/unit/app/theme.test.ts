@@ -76,6 +76,7 @@ test.each([false, true])("text pairs meet 4.5:1 with dark=%s", (dark) => {
     ["action-danger-hover-foreground", "action-danger-hover"],
   );
   for (const group of [
+    "avatar",
     "brand-subtle",
     "nav-active",
     ...["success", "warning", "error", "info", "inactive"].map(
