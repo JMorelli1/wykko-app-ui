@@ -3,6 +3,7 @@ import { EventSelectionDialog } from "@/components/EventSelectionDialog";
 import { ApiError } from "@/lib/api/errors";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { cacheEvent } from "@/lib/events/queries";
+import { holdsRing } from "@/lib/events/status";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
@@ -31,7 +32,7 @@ export function AssignEventRingDialog({
   const currentRing = listedEvent ? listedEvent.ring : saved.ring;
   const assignedElsewhere = new Set(
     events.data
-      ?.filter((row) => row.eventId !== eventId)
+      ?.filter((row) => row.eventId !== eventId && holdsRing(row))
       .map(({ ring }) => ring?.ringId),
   );
   const ringAction = saved.ring ? "Change ring" : "Assign ring";

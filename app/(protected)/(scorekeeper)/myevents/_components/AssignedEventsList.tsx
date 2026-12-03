@@ -112,7 +112,7 @@ export function AssignedEventsList({
                     >
                       Assign Ring
                     </Button>
-                  ) : null}
+                  ) : 
                   <LinkButton
                     variant="outline"
                     // Posted events open on their results; others on scoring.
@@ -125,6 +125,7 @@ export function AssignedEventsList({
                   >
                     Open
                   </LinkButton>
+                  }
                 </>
               }
             />

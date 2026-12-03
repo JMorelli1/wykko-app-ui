@@ -3,6 +3,7 @@ import { DisplayCardGrid } from "@/components/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { holdsRing } from "@/lib/events/status";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
@@ -148,7 +149,7 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
           {rings.map((ring) => {
             const location = ring.location?.trim();
             const event = events.data?.find(
-              (event) => event.ring?.ringId === ring.ringId,
+              (event) => event.ring?.ringId === ring.ringId && holdsRing(event),
             );
             let badge: DisplayCardProps["badge"] = ringBadges.unassigned;
             if (events.isError) badge = ringBadges.unavailable;
