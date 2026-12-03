@@ -24,7 +24,7 @@ import {
   useAssignedEvent,
 } from "../../_components/AssignedEventFrame";
 import { scoringHref } from "@/lib/events/url";
-import styles from "../../_components/AssignedEventDetails.module.css";
+import styles from "./AssignedEventResults.module.css";
 
 type ResultsProps = { tournamentId: number; routeId: string; closed?: boolean };
 

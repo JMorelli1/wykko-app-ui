@@ -6,87 +6,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 8px 24px 5px;
-}
-
-.topRow > button {
-  flex-shrink: 0;
+  gap: var(--wykko-space-4);
+  padding: var(--wykko-space-2) var(--wykko-space-6) var(--wykko-space-1);
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .brand img {
   display: block;
-  object-fit: contain;
+  padding: var(--wykko-space-1);
+  border-radius: var(--wykko-radius-sm);
   background: var(--wykko-logo-background);
-  border-radius: 4px;
-  padding: 4px;
-  flex-shrink: 0;
-}
-
-.brand small {
-  color: var(--wykko-nav-foreground);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-.tabs {
-  display: flex;
-  overflow-x: auto;
-  white-space: nowrap;
-  padding: 0;
-}
-
-.tabs a {
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--wykko-nav-foreground);
-  padding: 8px 30px;
-  border-bottom: 3px solid transparent;
-  border-radius: 5px 5px 0 0;
-}
-
-.tabs a[aria-current="page"] {
-  border-color: var(--wykko-nav-indicator) !important;
-  color: var(--wykko-nav-active-foreground) !important;
-  background: var(--wykko-nav-active) !important;
-}
-
-.tabs a:focus-visible {
-  background-color: var(--wykko-surface-canvas);
-  outline: 2px solid var(--wykko-control-focus-ring);
-  outline-offset: -2px;
-}
-
-.tabs a:hover {
-  background: var(--wykko-nav-hover-background);
-  border-bottom-color: var(--wykko-nav-hover-indicator);
-}
-
-@media (max-width: 768px) {
-  .topRow {
-    padding-right: 16px;
-    padding-left: 16px;
-  }
-
-  .tabs {
-    padding: 0px;
-  }
-}
-
-@media (max-width: 610px) {
-  .brand small {
-    display: none;
-  }
+  object-fit: contain;
 }
 
 .tournament {
@@ -95,149 +28,68 @@
   color: var(--wykko-text-primary);
   overflow-wrap: anywhere;
 }
-.tournament small,
-.person small {
+
+.tournament small {
   display: block;
   color: var(--wykko-text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--wykko-font-md);
 }
-.account {
-  position: relative;
-  margin-inline-start: auto;
-  min-width: 0;
-  max-width: 24rem;
-}
-.accountTrigger,
-.logout {
-  border: 0;
-  background: transparent;
-  color: var(--wykko-text-primary);
-  cursor: pointer;
-  font: inherit;
-}
-.accountTrigger {
+
+/* Tournament tabs */
+.tabs {
   display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: 0.5rem;
-  max-width: 100%;
-  text-align: start;
-}
-.accountTrigger:hover,
-.accountTrigger[aria-expanded="true"],
-.logout:hover {
-  background: var(--wykko-nav-hover-background);
-}
-.accountTrigger svg,
-.avatar {
-  flex: none;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  background: var(--wykko-neutral-700);
-  color: var(--wykko-neutral-50);
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  font-weight: 650;
-}
-.person {
-  min-width: 0;
-}
-.person strong,
-.person small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-x: auto;
   white-space: nowrap;
 }
-.panel {
-  position: absolute;
-  z-index: 20;
-  inset-inline-end: 0;
-  top: 100%;
-  width: min(17rem, calc(100vw - 2rem));
-  padding: 0.75rem;
-  background: var(--wykko-surface-card);
-  border: 1px solid var(--wykko-border-default);
-  border-radius: 0.65rem;
-  box-shadow: var(--wykko-shadow-card);
-  color: var(--wykko-text-primary);
-}
-.panelPerson {
-  display: grid;
-  gap: 0.15rem;
-  padding-bottom: 0.6rem;
-  margin-bottom: 0.25rem;
-  border-bottom: 1px solid var(--wykko-border-default);
-  overflow-wrap: anywhere;
-}
-.panelPerson small {
-  color: var(--wykko-text-secondary);
-  font-size: 0.875rem;
-}
-.panelPerson .role {
-  margin-top: 0.25rem;
-  font-size: 0.75rem;
+
+.tabs a {
+  padding: var(--wykko-space-2) var(--wykko-space-8);
+  border-block-end: 3px solid transparent;
+  border-radius: var(--wykko-radius-sm) var(--wykko-radius-sm) 0 0;
+  color: var(--wykko-nav-foreground);
+  font-size: var(--wykko-font-base);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-decoration: none;
 }
-.theme,
-.logout {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
+
+.tabs a:hover {
+  border-color: var(--wykko-nav-hover-indicator);
+  background: var(--wykko-nav-hover-background);
 }
-.theme {
-  justify-content: space-between;
+
+/* After :hover so the active tab keeps its indicator while hovered. */
+.tabs a[aria-current="page"] {
+  border-color: var(--wykko-nav-indicator);
+  background: var(--wykko-nav-active-background);
+  color: var(--wykko-nav-active-foreground);
 }
-.theme select {
-  font: inherit;
-  color: inherit;
-  background: var(--wykko-surface-card);
-  border: 1px solid var(--wykko-border-default);
-  border-radius: 0.35rem;
-  padding: 0.35rem;
+
+.tabs a:focus-visible {
+  outline: var(--wykko-focus-outline);
+  outline-offset: -2px;
+  background: var(--wykko-surface-canvas);
 }
-.logout {
-  width: 100%;
-  margin-top: 0.5rem;
-  border-top: 1px solid var(--wykko-border-default);
-}
-/* On narrow screens the trigger shrinks to the avatar; name and email stay in the panel. */
+
 @media (max-width: 768px) {
-  .person,
-  .accountTrigger > svg {
-    display: none;
-  }
-  .accountTrigger {
-    padding: 0.25rem;
-    border-radius: 50%;
+  .topRow {
+    padding-inline: var(--wykko-space-4);
   }
 }
-@media (max-width: 610px) {
+
+@media (max-width: 640px) {
   .topRow {
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--wykko-space-2);
   }
-  .tournament {
-    order: 1;
-    flex: 0 0 100%;
-    padding-block: 0.25rem;
-  }
+
   .brand img {
     width: 5rem;
     height: auto;
   }
-  .account {
-    max-width: calc(100% - 5.5rem);
-  }
-  .avatar {
-    width: 2rem;
-    height: 2rem;
+
+  .tournament {
+    order: 1;
+    flex: 0 0 100%;
+    padding-block: var(--wykko-space-1);
   }
 }

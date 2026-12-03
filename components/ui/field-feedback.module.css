@@ -1,7 +1,7 @@
 .pending,
 .error {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
+  margin: var(--wykko-space-1) 0 0;
+  font-size: var(--wykko-font-md);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }

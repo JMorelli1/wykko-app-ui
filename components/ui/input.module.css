@@ -1,35 +1,41 @@
-.input {
+/* Zero specificity, so a consumer class such as a shorter height always wins. */
+:where(.input) {
   width: 100%;
-  height: 52px;
   min-width: 0;
-  padding: 12px;
+  height: 3.25rem;
+  padding: var(--wykko-space-3);
   border: 1px solid var(--wykko-control-border);
-  border-radius: 4px;
-  color: var(--wykko-text-primary);
+  border-radius: var(--wykko-radius-sm);
   background: var(--wykko-control-background);
+  color: var(--wykko-text-primary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--wykko-font-md);
   line-height: 1.45;
 }
+
 .input::placeholder {
   color: var(--wykko-text-muted);
   opacity: 1;
 }
+
 .input:focus-visible {
-  outline: 2px solid var(--wykko-control-focus-ring);
+  outline: var(--wykko-focus-outline);
   outline-offset: -1px;
 }
+
 .input:disabled {
   background: var(--wykko-action-disabled-background);
   color: var(--wykko-action-disabled-foreground);
   cursor: not-allowed;
 }
+
 .input[aria-invalid="true"] {
   border-color: var(--wykko-status-error-foreground);
 }
 
+/* 16px stops iOS from zooming into the field */
 @media (pointer: coarse) {
-  .input {
-    font-size: 16px;
+  :where(.input) {
+    font-size: var(--wykko-font-base);
   }
 }

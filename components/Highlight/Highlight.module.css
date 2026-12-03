@@ -5,7 +5,7 @@
 }
 
 .title {
-  font-size: 1.3rem;
+  font-size: var(--wykko-font-xl);
   font-weight: 600;
 }
 

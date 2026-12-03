@@ -1,115 +1,96 @@
-.overview {
-  display: grid;
-  gap: 1.75rem;
-}
-
 .headerActions {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--wykko-space-2);
   width: 100%;
 }
 
 .closedNotice {
-  margin-block-end: 1rem;
-  padding: 0.75rem 1rem;
-  background: var(--wykko-surface-card);
+  margin-block-end: var(--wykko-space-4);
+  padding: var(--wykko-space-3) var(--wykko-space-4);
   border: 1px solid var(--wykko-border-default);
-  border-radius: 0.75rem;
+  border-radius: var(--wykko-radius-md);
+  background: var(--wykko-surface-card);
 }
 
-.eyebrow {
-  color: var(--wykko-text-link);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
+.overview {
+  display: grid;
+  gap: var(--wykko-space-6);
 }
 
-.steps p {
-  color: var(--wykko-text-secondary);
-}
-
-.primaryAction {
-  width: 100%;
-}
-
+/* Counts */
 .counts {
-  width: 100%;
   display: flex;
   justify-content: center;
-  gap: 10px;
-}
-
-.counts > div,
-.registration,
-.eventCard {
-  background: var(--wykko-surface-card);
-  border: 1px solid var(--wykko-border-default);
+  gap: var(--wykko-space-3);
+  width: 100%;
 }
 
 .counts > div {
   flex: 1;
-  min-width: 0;
   justify-content: center;
-  gap: 0.25rem;
+  gap: var(--wykko-space-1);
+  min-width: 0;
   min-height: 5.75rem;
-  padding: 0.5rem 0.25rem;
+  padding: var(--wykko-space-2) var(--wykko-space-1);
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-lg);
+  background: var(--wykko-surface-card);
   text-align: center;
-  border-radius: 0.9375rem;
 }
 
 .counts dt {
   color: var(--wykko-text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--wykko-font-xs);
   font-weight: 600;
 }
 
+/* Events */
 .eventHeader {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--wykko-space-3);
 }
 
 .eventHeader h2,
 .registration h2 {
-  font-size: 1.375rem;
-  font-weight: 650;
+  font-size: var(--wykko-font-xl);
+  font-weight: 600;
   line-height: 1.35;
 }
 
 .eventList {
   display: grid;
-  gap: 0.75rem;
-  margin-block-start: 1rem;
+  gap: var(--wykko-space-3);
+  margin-block-start: var(--wykko-space-4);
   padding: 0;
   list-style: none;
 }
 
 .eventCard {
+  composes: card from "@/components/ui/patterns.module.css";
   display: grid;
-  gap: 0.625rem;
-  padding: 1rem;
-  border-radius: 1rem;
+  gap: var(--wykko-space-3);
 }
 
 .eventCardTop {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: var(--wykko-space-3);
 }
 
 .eventCardTop h3 {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--wykko-font-base);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .eventCode {
   color: var(--wykko-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--wykko-font-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -117,25 +98,28 @@
 .eventMeta {
   margin: 0;
   color: var(--wykko-text-secondary);
-  font-size: 0.875rem;
+  font-size: var(--wykko-font-md);
 }
 
-.openEvent {
-  width: 100%;
-}
-
+/* Registration */
 .registration {
-  place-self: center;
-  max-width: 500px;
   display: grid;
-  gap: 1.25rem;
+  place-self: center;
+  gap: var(--wykko-space-5);
+  max-width: 31.25rem;
   padding: clamp(1rem, 5.3vw, 1.5rem);
-  border-radius: 1.25rem;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-xl);
+  background: var(--wykko-surface-card);
+}
+
+.eyebrow {
+  composes: eyebrow from "@/components/ui/patterns.module.css";
 }
 
 .steps {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--wykko-space-5);
   list-style: none;
 }
 
@@ -143,17 +127,21 @@
   display: grid;
   grid-template-columns: 1.875rem minmax(0, 1fr);
   align-items: start;
-  gap: 1.125rem;
+  gap: var(--wykko-space-4);
+}
+
+.steps p {
+  color: var(--wykko-text-secondary);
 }
 
 .stepNumber {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border-radius: 0.375rem;
+  border-radius: var(--wykko-radius-sm);
   background: var(--wykko-surface-subtle);
   color: var(--wykko-text-link);
-  font-size: 1.5rem;
+  font-size: var(--wykko-font-2xl);
   font-weight: 600;
   line-height: 1;
 }

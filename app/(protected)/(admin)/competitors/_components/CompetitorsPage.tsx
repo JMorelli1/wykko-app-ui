@@ -11,7 +11,7 @@ import type { CompetitorInput } from "@/lib/competitors/types";
 import { useTournament } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
 import { useCallback, useEffect, useRef, useState } from "react";
-import styles from "../page.module.css";
+import styles from "./CompetitorsPage.module.css";
 import { CompetitorDialog } from "./CompetitorDialog";
 import type { DialogState } from "./CompetitorDialog.types";
 import { CompetitorsHeader } from "./CompetitorsHeader";
@@ -123,7 +123,6 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
             {!closed && (
               <Button
                 type="button"
-                className={styles.registerButton}
                 ref={registerButton}
                 onClick={(event) =>
                   show({ kind: "register" }, event.currentTarget)

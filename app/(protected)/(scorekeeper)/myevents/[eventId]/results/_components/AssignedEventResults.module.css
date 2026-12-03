@@ -1,0 +1,45 @@
+.page {
+  display: grid;
+  gap: var(--wykko-space-6);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The page grid's gap already spaces the header. */
+.header {
+  margin-block-end: 0;
+}
+
+.panel {
+  composes: card from "@/components/ui/patterns.module.css";
+  display: grid;
+  gap: var(--wykko-space-4);
+}
+
+.panel > h2 {
+  margin: 0;
+  font-size: var(--wykko-font-xl);
+  font-weight: 600;
+}
+
+.panel:focus,
+.panel > h2:focus {
+  outline: var(--wykko-focus-outline);
+  outline-offset: 2px;
+}
+
+.actions {
+  composes: actionRow from "@/components/ui/patterns.module.css";
+}
+
+.confirmation {
+  display: grid;
+  gap: var(--wykko-space-4);
+  margin-block-start: var(--wykko-space-4);
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: var(--wykko-space-4);
+  }
+}

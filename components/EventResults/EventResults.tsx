@@ -116,7 +116,7 @@ function StandingItem({
           ) : (
             <>
               <span aria-hidden="true">—</span>
-              <span className={styles.visuallyHidden}>Unplaced</span>
+              <span className="sr-only">Unplaced</span>
             </>
           )}
         </span>

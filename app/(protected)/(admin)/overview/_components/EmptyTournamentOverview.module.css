@@ -3,29 +3,30 @@
   flex-direction: column;
   align-items: center;
 }
+
 .notice {
-  max-width: 500px;
-  padding: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-  background-color: var(--wykko-surface-card);
-  border-radius: var(--radius-2xl);
-}
-
-.notice h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.notice p {
-  color: var(--wykko-text-muted);
-  font-size: 0.8rem;
+  gap: var(--wykko-space-5);
+  max-width: 31.25rem;
+  padding: var(--wykko-space-5);
+  border-radius: var(--wykko-radius-xl);
+  background: var(--wykko-surface-card);
 }
 
 .noticeHeader {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.notice h2 {
+  font-size: var(--wykko-font-2xl);
+  font-weight: 600;
+}
+
+.notice p {
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-sm);
 }

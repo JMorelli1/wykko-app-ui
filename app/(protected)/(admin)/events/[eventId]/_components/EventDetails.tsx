@@ -21,7 +21,7 @@ import { tournamentKeys, useTournament } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
 import { scorekeeperName } from "@/lib/users/client";
 import { scorekeepersOptions } from "@/lib/users/queries";
-import styles from "../../page.module.css";
+import styles from "./EventDetails.module.css";
 import { AddEventCompetitorDialog } from "@/components/AddEventCompetitorDialog";
 import { AssignEventRingDialog } from "./AssignEventRingDialog";
 import { RemoveEventCompetitorDialog } from "@/components/RemoveEventCompetitorDialog";
@@ -159,8 +159,8 @@ export function EventDetails({
   const back = (
     <LinkButton
       aria-label="Back to events"
-      className={styles.back}
       variant="outline"
+      size="icon"
       href={`/events?tournamentId=${tournamentId}`}
     >
       <ArrowLeft aria-hidden="true" />
@@ -267,7 +267,7 @@ export function EventDetails({
                 className={styles.actionControl}
                 aria-label={`${ringAction} ring`}
                 variant="outline"
-                size="sm"
+                size="xs"
                 disabled={entriesLocked}
                 onClick={(click) => open("ring", click.currentTarget)}
               >
@@ -298,7 +298,7 @@ export function EventDetails({
                 className={styles.actionControl}
                 aria-label={`${scorekeeperAction} scorekeeper`}
                 variant="outline"
-                size="sm"
+                size="xs"
                 disabled={published}
                 onClick={(click) => open("scorekeeper", click.currentTarget)}
               >
@@ -374,7 +374,7 @@ export function EventDetails({
         )}
 
         {!!entries.data?.length && (
-          <div className={styles.roster}>
+          <div>
             <CommonList
               aria-label="Event competitors"
               totalTitle="Total competitors"

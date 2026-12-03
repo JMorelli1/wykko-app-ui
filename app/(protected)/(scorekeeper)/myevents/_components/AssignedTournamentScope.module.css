@@ -1,12 +1,14 @@
 .tournaments {
   display: grid;
-  gap: 0.5rem;
-  min-inline-size: 0;
+  gap: var(--wykko-space-2);
+  min-width: 0;
 }
+
+/* Long tournament names wrap inside their link buttons. */
 .tournaments a {
-  max-inline-size: 100%;
+  max-width: 100%;
+  height: auto;
+  text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
-  text-align: start;
-  height: auto;
 }

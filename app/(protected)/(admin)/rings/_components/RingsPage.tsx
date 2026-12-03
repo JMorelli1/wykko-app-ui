@@ -26,7 +26,7 @@ import {
 } from "@/lib/tournaments/types";
 import { RingDialog } from "./RingDialog";
 import { DeleteRingDialog } from "./DeleteRingDialog";
-import styles from "../page.module.css";
+import styles from "./RingsPage.module.css";
 
 type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
 

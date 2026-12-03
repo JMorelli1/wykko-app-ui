@@ -13,7 +13,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import styles from "../page.module.css";
+import styles from "./ScorekeeperRoster.module.css";
 import { ScorekeeperDialogs } from "./ScorekeeperDialogs";
 
 type SortColumn = "name" | "email";

@@ -2,11 +2,9 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: var(--wykko-space-3);
 }
 
 .hint {
-  margin: 0;
-  color: var(--wykko-text-muted);
-  font-size: 0.8125rem;
+  composes: hint from "./patterns.module.css";
 }

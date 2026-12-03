@@ -1,6 +1,3 @@
 .flag {
-  height: auto;
-  min-height: 1.25rem;
-  max-inline-size: 100%;
-  white-space: normal;
+  composes: wrappingBadge from "@/components/ui/patterns.module.css";
 }

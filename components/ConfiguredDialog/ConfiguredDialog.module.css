@@ -1,28 +1,28 @@
 .content {
   display: grid;
-  gap: 1rem;
-  margin-block-start: 1rem;
-  font-size: 0.875rem;
+  gap: var(--wykko-space-4);
+  margin-block-start: var(--wykko-space-4);
+  font-size: var(--wykko-font-md);
   line-height: 1.5;
 }
 
 .summary {
   display: grid;
-  gap: 0.25rem;
-  padding: 0.875rem 1rem;
+  gap: var(--wykko-space-1);
+  padding: var(--wykko-space-3) var(--wykko-space-4);
+  border-radius: var(--wykko-radius-md);
   background: var(--wykko-brand-subtle);
   color: var(--wykko-brand-subtle-foreground);
-  border-radius: 0.625rem;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.5rem;
-  border-top: 1px solid var(--wykko-border-default);
-  padding-block-start: 1rem;
-  margin-block-start: 1.25rem;
+  gap: var(--wykko-space-2);
+  margin-block-start: var(--wykko-space-5);
+  padding-block-start: var(--wykko-space-4);
+  border-block-start: 1px solid var(--wykko-border-default);
 }
 
 @media (max-width: 480px) {

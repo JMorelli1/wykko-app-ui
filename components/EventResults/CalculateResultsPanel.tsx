@@ -98,7 +98,7 @@ export function CalculateResultsPanel({
               {check.met && <Check />}
             </span>
             <span className={styles.checkLabel}>{check.label}</span>
-            <span className={check.met ? styles.visuallyHidden : styles.notYet}>
+            <span className={check.met ? "sr-only" : styles.notYet}>
               {check.met ? "Done" : "Not yet"}
             </span>
           </li>

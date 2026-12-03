@@ -1,21 +1,22 @@
 .container {
   container-type: inline-size;
-  min-inline-size: 0;
+  min-width: 0;
 }
 
 .grid {
   --columns: 1;
+
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 25rem));
-  gap: 1rem;
-  list-style: none;
+  gap: var(--wykko-space-4);
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 .grid > li {
   display: grid;
-  min-inline-size: 0;
+  min-width: 0;
 }
 
 /* Allow 17rem per column plus the gaps before adding another column. */

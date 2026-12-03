@@ -1,0 +1,33 @@
+.setup {
+  composes: card from "@/components/ui/patterns.module.css";
+}
+
+.setup summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.setupActions,
+.roster li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--wykko-space-3);
+}
+
+.setupActions {
+  margin-block: var(--wykko-space-4);
+}
+
+.roster {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster li {
+  justify-content: space-between;
+  align-items: center;
+  padding-block: var(--wykko-space-2);
+  border-block-start: 1px solid var(--wykko-border-default);
+}

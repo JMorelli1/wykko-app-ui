@@ -23,7 +23,7 @@ import { scorekeepersOptions } from "@/lib/users/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import styles from "../page.module.css";
+import styles from "./EventsList.module.css";
 import {
   CreateEventDialog,
   DeleteEventDialog,

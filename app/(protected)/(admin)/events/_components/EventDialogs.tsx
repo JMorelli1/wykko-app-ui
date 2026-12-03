@@ -15,8 +15,6 @@ import { useEffect, useRef, useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { eventNotice } from "@/lib/events/notice";
 
-import styles from "../page.module.css";
-
 const judgeCountOptions = [3, 5, 7];
 
 type EventDialogProps = DialogControls & {
@@ -316,7 +314,6 @@ function EventForm({
         onChange={(input) => form.change("name", input.target.value)}
       />
       <ToggleGroup
-        className={styles.judgeOpts}
         orientation="vertical"
         spacing={2}
         variant="outline"

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ChevronsUpDown, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSession } from "@/components/Session";
-import styles from "./Menu.module.css";
+import styles from "./AccountMenu.module.css";
 
 export function AccountMenu() {
   const { account, busy, logout } = useSession();

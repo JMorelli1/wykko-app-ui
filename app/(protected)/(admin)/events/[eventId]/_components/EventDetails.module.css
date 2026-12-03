@@ -1,53 +1,34 @@
-.workspace,
 .details {
   display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.splitButtons {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-}
-
-.judgeOpts {
-  width: 100% !important;
-}
-
-.back {
-  padding-inline: 12px;
-}
-
+/* "Edit event" uses the link color for its text and border. */
 .primaryOutline[data-variant="outline"]:not(:disabled) {
-  color: var(--wykko-text-link);
   border-color: var(--wykko-text-link);
+  color: var(--wykko-text-link);
 }
 
+/* Summary cards */
 .summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-block-end: 23px;
+  gap: var(--wykko-space-3);
+  margin-block-end: var(--wykko-space-6);
 }
 
 .summary div {
   position: relative;
-  min-height: 100px;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  min-height: 6.25rem;
   border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-md);
   background: var(--wykko-surface-card);
-  border-radius: var(--radius);
-}
-
-.summary dt,
-.summary dd {
-  width: fit-content;
 }
 
 .summary dt {
@@ -58,37 +39,31 @@
   font-weight: 600;
 }
 
-.summary button.actionControl {
-  min-height: 0;
+.actionControl {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  height: 20px;
-  padding: 10px 8px;
+  inset-block-start: var(--wykko-space-2);
+  inset-inline-end: var(--wykko-space-2);
+}
+
+/* Competitors */
+.competitors {
+  display: grid;
+  gap: var(--wykko-space-4);
 }
 
 .competitorHeader {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
   justify-content: space-between;
-}
-
-.competitors {
-  display: grid;
-  gap: 16px;
+  align-items: center;
+  gap: var(--wykko-space-2) var(--wykko-space-4);
 }
 
 .hint {
-  color: var(--wykko-text-muted);
+  composes: hint from "@/components/ui/patterns.module.css";
 }
 
-.roster li {
-  max-height: none;
-}
-
-@media (max-width: 610px) {
+@media (max-width: 640px) {
   .summary {
     flex-direction: column;
   }

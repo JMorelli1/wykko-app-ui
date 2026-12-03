@@ -12,10 +12,9 @@ export function CommonList({
 }: CommonListProps) {
   const total = Children.toArray(children).length;
   return (
-    // <div className={styles.listWindow}>
     <>
       {totalTitle && (
-        <p className={styles.count}>
+        <p>
           <b>
             {totalTitle}: {total}
           </b>
@@ -24,7 +23,6 @@ export function CommonList({
       <ul className={styles.commonList} {...props}>
         {children}
       </ul>
-      {/* </div> */}
     </>
   );
 }
@@ -50,9 +48,9 @@ export function CommonListItem({
       <div className={styles.buttonBlock}>
         {onEdit && (
           <Button
-            className={styles.button}
             type="button"
             variant="outline"
+            size="icon-sm"
             aria-labelledby={`${id}-edit ${id}-title`}
             onClick={onEdit}
           >
@@ -64,9 +62,9 @@ export function CommonListItem({
         )}
         {onRemove && (
           <Button
-            className={styles.button}
             type="button"
             variant="destructive"
+            size="icon-sm"
             disabled={removeDisabled}
             aria-labelledby={`${id}-delete ${id}-title`}
             onClick={onRemove}

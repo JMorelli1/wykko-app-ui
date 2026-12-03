@@ -1,0 +1,3 @@
+.splitButtons {
+  composes: buttonPair from "@/components/ui/patterns.module.css";
+}

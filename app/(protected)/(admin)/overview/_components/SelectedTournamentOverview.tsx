@@ -129,7 +129,7 @@ export function SelectedTournamentOverview({
                 </li>
               ))}
             </ol>
-            <Button type="button" className={styles.primaryAction} disabled>
+            <Button type="button" disabled>
               Register competitor
             </Button>
           </section>
@@ -237,7 +237,6 @@ function TournamentActivity({
                   </p>
                   <LinkButton
                     variant="outline"
-                    className={styles.openEvent}
                     href={`/events/${event.eventId}?tournamentId=${tournamentId}`}
                     aria-label={`Open Event ${event.name}`}
                   >
