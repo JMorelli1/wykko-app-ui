@@ -129,8 +129,8 @@ test("tournament pages and Competitors share responsive header typography", asyn
     await signIn(page, "admin@example.com");
     await signIn(scorekeeper, "scorekeeper@example.com");
 
-    for (const width of [1280, 611, 610, 390]) {
-      const fontSize = width <= 610 ? "24px" : "32px";
+    for (const width of [1280, 641, 640, 390]) {
+      const fontSize = width <= 640 ? "24px" : "32px";
       for (const [routePage, path, title] of [
         [page, "/overview?tournamentId=42", tournament.name],
         [page, "/competitors?tournamentId=42", "Competitors"],
@@ -169,7 +169,7 @@ test("tournament pages and Competitors share responsive header typography", asyn
                 refresh.boundingBox(),
               ]);
               if (!titleBox || !refreshBox) return false;
-              return width > 610
+              return width > 640
                 ? refreshBox.x > titleBox.x
                 : refreshBox.y > titleBox.y + titleBox.height &&
                     Math.abs(refreshBox.x - titleBox.x) < 1;
