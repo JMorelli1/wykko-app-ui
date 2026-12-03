@@ -176,10 +176,38 @@ test("counts use the selected tournament and the empty message disappears when e
             tournamentId: 8,
             name: "Forms",
             judgeCount: 3,
-            ring: null,
+            entryCount: 2,
+            ring: {
+              ringId: 1,
+              tournamentId: 8,
+              name: "Ring 1",
+              location: null,
+            },
             status: "IN_PROGRESS",
             resultState: "DRAFT",
-            scorekeeperId: null,
+            scorekeeperId: 5,
+          },
+        ]);
+      case "/api/tournaments/8/events/1/scores":
+        return Response.json(
+          [1, 2, 3, 1].map((judgeChairNumber, index) => ({
+            eventId: 1,
+            eventEntryId: index < 3 ? 1 : 2,
+            registrationId: index < 3 ? 1 : 2,
+            judgeChairNumber,
+            score: 9,
+          })),
+        );
+      case "/api/users":
+        return Response.json([
+          {
+            id: 5,
+            firstName: "Sam",
+            lastName: "Keeper",
+            email: "sam@example.com",
+            accountRole: "scorekeeper",
+            permissions: [],
+            createdAt: "2026-01-01T00:00:00Z",
           },
         ]);
       case "/api/tournaments/8/rings":
@@ -203,12 +231,17 @@ test("counts use the selected tournament and the empty message disappears when e
   expect(
     await screen.findByRole("heading", { name: "Another tournament" }),
   ).toBeVisible();
-  await screen.findByRole("heading", { name: "Events in progress (1)" });
+  await screen.findByRole("heading", { name: "Events in progress" });
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
   ).toEqual(["2", "1", "3"]);
   expect(screen.queryByText("No events are in progress.")).toBeNull();
-  expect(screen.getByRole("link", { name: "Open Event Forms" })).toBeVisible();
+  const forms = screen.getByRole("link", { name: "Open Event Forms" });
+  expect(forms).toBeVisible();
+  expect(await within(forms).findByText("4 / 6 scores")).toBeVisible();
+  expect(forms).toHaveAccessibleDescription(
+    "Ring 1, Sam Keeper, 2 competitors 4 / 6 scores",
+  );
   const seeAll = new URL(
     screen
       .getByRole("link", { name: "See all active events" })

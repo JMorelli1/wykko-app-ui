@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { rosterOptions } from "@/lib/competitors/queries";
 import type { SavedEvent } from "@/lib/events/client";
-import { eventStatusBadges } from "@/lib/events/status";
+import type { SavedScore } from "@/lib/scores/client";
 import {
   tournamentEventsOptions,
   tournamentRingsOptions,
@@ -18,9 +18,18 @@ import {
 import { isTournamentClosed } from "@/lib/tournaments/types";
 import { tournamentHref } from "@/lib/tournaments/url";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
-import { useQuery, useSuspenseQueries } from "@tanstack/react-query";
+import { scorekeeperName } from "@/lib/users/client";
+import { scorekeepersOptions } from "@/lib/users/queries";
+import { scoreOptions } from "@/lib/scores/queries";
+import {
+  useQueries,
+  useQuery,
+  useSuspenseQueries,
+} from "@tanstack/react-query";
+import { CircleCheck, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import { CloseTournamentDialog } from "./CloseTournamentDialog";
 import styles from "./SelectedTournamentOverview.module.css";
 import { TournamentCreationDialog } from "./TournamentCreationDialog";
@@ -208,12 +217,29 @@ function TournamentActivity({
         empty: "No events are in progress.",
       };
   const matching = events.filter((event) => event.status === list.status);
+  const sample = matching.slice(0, SAMPLE_SIZE);
   const eventsHref = (filter?: string) =>
     tournamentHref(
       filter ? `/events?status=${filter}` : "/events",
       params,
       tournamentId,
     );
+
+  // Names and progress are extras: rows render without them while loading or
+  // if a request fails.
+  const scorekeepers = useQuery({
+    ...scorekeepersOptions(),
+    enabled: sample.some((event) => event.scorekeeperId !== null),
+  });
+  const names = new Map(
+    scorekeepers.data?.map((user) => [user.id, scorekeeperName(user)]),
+  );
+  const scores = useQueries({
+    queries: sample.map((event) => ({
+      ...scoreOptions(tournamentId, event.eventId),
+      enabled: !closed,
+    })),
+  });
 
   return (
     <>
@@ -226,20 +252,27 @@ function TournamentActivity({
         <Highlight title={events.length} subtitle="Events" asDefinition />
         <Highlight title={rings.length} subtitle="Rings" asDefinition />
       </dl>
-      <section aria-labelledby="active-events-heading">
+      <section
+        className={styles.events}
+        aria-labelledby="active-events-heading"
+      >
         <div className={styles.eventHeader}>
-          <h2 id="active-events-heading">
-            {list.heading}
-            {matching.length > 0 && (
-              <>
-                {" "}
-                <span className={styles.eventCount}>({matching.length})</span>
-              </>
+          <div className={styles.eventHeading}>
+            <h2 id="active-events-heading">{list.heading}</h2>
+            {matching.length > sample.length && (
+              <p className={styles.hint}>
+                Showing {sample.length} of {matching.length}
+              </p>
             )}
-          </h2>
+          </div>
           {matching.length > 0 && (
-            <LinkButton variant="outline" href={eventsHref(list.filter)}>
-              {list.linkLabel}
+            <LinkButton
+              variant="link"
+              href={eventsHref(list.filter)}
+              aria-label={list.linkLabel}
+            >
+              See all {matching.length}
+              <ChevronRight aria-hidden="true" />
             </LinkButton>
           )}
         </div>
@@ -257,11 +290,18 @@ function TournamentActivity({
           />
         ) : (
           <ul className={styles.eventList} role="list">
-            {matching.slice(0, SAMPLE_SIZE).map((event) => (
+            {sample.map((event, index) => (
               <EventSummary
                 key={event.eventId}
                 event={event}
                 tournamentId={tournamentId}
+                posted={closed}
+                scorekeeper={
+                  event.scorekeeperId === null
+                    ? null
+                    : names.get(event.scorekeeperId)
+                }
+                scores={scores[index]?.data}
               />
             ))}
           </ul>
@@ -274,34 +314,102 @@ function TournamentActivity({
 function EventSummary({
   event,
   tournamentId,
+  posted,
+  scorekeeper,
+  scores,
 }: {
   event: SavedEvent;
   tournamentId: number;
+  posted: boolean;
+  /** null when unassigned; undefined while the name is unknown. */
+  scorekeeper: string | null | undefined;
+  scores?: SavedScore[];
 }) {
-  const badge = eventStatusBadges[event.status];
-  const ringLabel = event.ring
-    ? [event.ring.name, event.ring.location].filter(Boolean).join(" / ")
-    : "Unassigned ring";
-  const entriesLabel =
+  const expected =
     event.entryCount === undefined
-      ? `${event.judgeCount} judge positions`
-      : `${event.entryCount} ${event.entryCount === 1 ? "entry" : "entries"}`;
+      ? undefined
+      : event.entryCount * event.judgeCount;
+  const scored = scores?.filter(
+    (score) => score.judgeChairNumber <= event.judgeCount,
+  ).length;
+  const progress =
+    !posted && expected && scored !== undefined
+      ? { scored: Math.min(scored, expected), expected }
+      : undefined;
+  const complete = progress && progress.scored === progress.expected;
+  const detailsId = useId();
+  const details = [
+    event.ring ? (
+      event.ring.name
+    ) : (
+      <span className={styles.missing}>No ring</span>
+    ),
+    scorekeeper === null ? (
+      <span className={styles.missing}>No scorekeeper</span>
+    ) : (
+      scorekeeper
+    ),
+    event.entryCount !== undefined &&
+      `${event.entryCount} ${event.entryCount === 1 ? "competitor" : "competitors"}`,
+  ].filter(Boolean);
+
   return (
-    <li className={styles.eventCard}>
-      <div className={styles.eventCardTop}>
-        <h3>{event.name}</h3>
-        <Badge variant={badge.variant}>{badge.label}</Badge>
-      </div>
-      <p className={styles.eventMeta}>
-        {ringLabel} · {entriesLabel}
-      </p>
-      <LinkButton
-        variant="outline"
+    <li>
+      <Link
+        className={styles.eventRow}
         href={`/events/${event.eventId}?tournamentId=${tournamentId}`}
         aria-label={`Open Event ${event.name}`}
+        aria-describedby={`${detailsId} ${detailsId}-status`}
       >
-        Open Event
-      </LinkButton>
+        <span className={styles.eventMain}>
+          <span className={styles.eventName}>{event.name}</span>
+          <span id={detailsId} className={styles.eventMeta}>
+            {details.map((detail, index) => (
+              <Fragment key={index}>
+                {index > 0 && (
+                  <>
+                    <span className={styles.dot} aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="sr-only">,</span>{" "}
+                  </>
+                )}
+                {detail}
+              </Fragment>
+            ))}
+          </span>
+        </span>
+
+        {posted ? (
+          <span id={`${detailsId}-status`} className={styles.done}>
+            <CircleCheck aria-hidden="true" />
+            Posted
+          </span>
+        ) : (
+          progress && (
+            <span
+              className={styles.progress}
+              data-complete={complete || undefined}
+            >
+              <span id={`${detailsId}-status`} className={styles.progressLabel}>
+                {complete && <CircleCheck aria-hidden="true" />}
+                {complete
+                  ? "Ready for results"
+                  : `${progress.scored} / ${progress.expected} scores`}
+              </span>
+              <span className={styles.bar} aria-hidden="true">
+                <span
+                  style={{
+                    inlineSize: `${(progress.scored / progress.expected) * 100}%`,
+                  }}
+                />
+              </span>
+            </span>
+          )
+        )}
+
+        <ChevronRight className={styles.chevron} aria-hidden="true" />
+      </Link>
     </li>
   );
 }

@@ -55,101 +55,170 @@
 }
 
 /* Events */
+.events {
+  display: grid;
+  gap: var(--wykko-space-3);
+  min-width: 0;
+}
+
 .eventHeader {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: var(--wykko-space-3);
+  align-items: flex-end;
+  gap: var(--wykko-space-2) var(--wykko-space-4);
 }
 
-.eventHeader h2,
-.registration h2 {
+.eventHeading {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.eventHeading h2 {
+  margin: 0;
   font-size: var(--wykko-font-xl);
   font-weight: 600;
   line-height: 1.35;
 }
 
-.eventCount {
-  color: var(--wykko-text-muted);
-  font-weight: 500;
+.hint {
+  composes: hint from "@/components/ui/patterns.module.css";
 }
 
+/* One bordered list with divided rows; each row is a single link */
 .eventList {
-  display: grid;
-  gap: var(--wykko-space-3);
-  margin-block-start: var(--wykko-space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.eventCard {
-  composes: card from "@/components/ui/patterns.module.css";
-  display: grid;
-  gap: var(--wykko-space-3);
-}
-
-.eventCardTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--wykko-space-3);
-}
-
-.eventCardTop h3 {
   margin: 0;
-  font-size: var(--wykko-font-base);
+  padding: 0;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-lg);
+  background: var(--wykko-surface-card);
+  list-style: none;
+  overflow: hidden;
+}
+
+.eventList > li + li {
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+.eventRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--wykko-space-2) var(--wykko-space-5);
+  min-height: 4rem;
+  padding: var(--wykko-space-3) var(--wykko-space-4);
+  color: var(--wykko-text-primary);
+  text-decoration: none;
+}
+
+.eventRow:hover {
+  background: var(--wykko-action-quiet-hover);
+}
+
+.eventRow:focus-visible {
+  outline: var(--wykko-focus-outline);
+  outline-offset: -2px;
+}
+
+.eventMain {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.eventName {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .eventMeta {
-  margin: 0;
-  color: var(--wykko-text-secondary);
-  font-size: var(--wykko-font-md);
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-sm);
 }
 
-/* Registration */
-.registration {
-  display: grid;
-  place-self: center;
-  gap: var(--wykko-space-5);
-  max-width: 31.25rem;
-  padding: clamp(1rem, 5.3vw, 1.5rem);
-  border: 1px solid var(--wykko-border-default);
-  border-radius: var(--wykko-radius-xl);
-  background: var(--wykko-surface-card);
+/* A space follows the dot in the markup, so pad only its start. */
+.dot {
+  margin-inline-start: var(--wykko-space-2);
 }
 
-.eyebrow {
-  composes: eyebrow from "@/components/ui/patterns.module.css";
-}
-
-.steps {
-  display: grid;
-  gap: var(--wykko-space-5);
-  list-style: none;
-}
-
-.steps li {
-  display: grid;
-  grid-template-columns: 1.875rem minmax(0, 1fr);
-  align-items: start;
-  gap: var(--wykko-space-4);
-}
-
-.steps p {
-  color: var(--wykko-text-secondary);
-}
-
-.stepNumber {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: var(--wykko-radius-sm);
-  background: var(--wykko-surface-subtle);
-  color: var(--wykko-text-link);
-  font-size: var(--wykko-font-2xl);
+.missing {
+  color: var(--wykko-status-warning-foreground);
   font-weight: 600;
-  line-height: 1;
+}
+
+/* Scoring progress */
+.progress {
+  display: grid;
+  justify-items: end;
+  gap: var(--wykko-space-1);
+  inline-size: 9rem;
+}
+
+.progressLabel,
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wykko-space-1);
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.progress[data-complete] .progressLabel,
+.done {
+  color: var(--wykko-status-success-foreground);
+}
+
+.progressLabel svg,
+.done svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.bar {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.25rem;
+  border-radius: var(--wykko-radius-full);
+  background: var(--wykko-border-default);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--wykko-text-link);
+}
+
+.progress[data-complete] .bar > span {
+  background: var(--wykko-status-success-foreground);
+}
+
+.chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--wykko-text-muted);
+}
+
+/* Phones: progress drops under the details, chevron stays top-right */
+@media (max-width: 640px) {
+  .eventRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .chevron {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .progress {
+    grid-column: 1 / -1;
+    justify-items: start;
+    inline-size: 100%;
+  }
 }
