@@ -2,11 +2,11 @@ import ScorekeepersPage from "@/app/(protected)/(admin)/scorekeepers/page";
 import { ApiError } from "@/lib/api/errors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-    within,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -53,19 +53,24 @@ function showRoster() {
 async function editAlex() {
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Edit scorekeeper: Alex Rivera",
+      name: "Edit Alex Rivera",
     }),
   );
   await screen.findByDisplayValue("Alex");
   return within(screen.getByRole("dialog"));
 }
 
-test("loads the roster and filters and sorts by account fields", async () => {
+test("loads the roster sorted by name and filters by account fields", async () => {
   showRoster();
   expect(screen.getByText("Loading scorekeepers…")).toBeInTheDocument();
   await screen.findByText("Alex Rivera");
-  fireEvent.click(screen.getByRole("button", { name: "Email" }));
-  expect(screen.getAllByRole("row")[1]).toHaveTextContent("Jordan Rivera");
+  const rows = within(
+    screen.getByRole("list", { name: "Scorekeeper roster" }),
+  ).getAllByRole("listitem");
+  expect(rows.map((row) => row.querySelector("h1")?.textContent)).toEqual([
+    "Alex Rivera",
+    "Jordan Rivera",
+  ]);
   fireEvent.change(screen.getByRole("searchbox"), {
     target: { value: "Z@example" },
   });
@@ -230,7 +235,7 @@ test("loads current details and disables account actions when it is gone", async
   showRoster();
   fireEvent.click(
     await screen.findByRole("button", {
-      name: "Edit scorekeeper: Alex Rivera",
+      name: "Edit Alex Rivera",
     }),
   );
   const dialog = within(screen.getByRole("dialog"));

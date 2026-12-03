@@ -34,8 +34,8 @@
   justify-content: center;
   gap: var(--wykko-space-1);
   min-width: 0;
-  min-height: 5.75rem;
-  padding: var(--wykko-space-2) var(--wykko-space-1);
+  min-height: 6.5rem;
+  padding: var(--wykko-space-3) var(--wykko-space-1);
   border: 1px solid var(--wykko-border-default);
   border-radius: var(--wykko-radius-lg);
   background: var(--wykko-surface-card);
@@ -44,8 +44,14 @@
 
 .counts dt {
   color: var(--wykko-text-secondary);
-  font-size: var(--wykko-font-xs);
+  font-size: var(--wykko-font-md);
   font-weight: 600;
+}
+
+/* Beats Highlight's own title size, which other pages keep. */
+.counts dd {
+  font-size: var(--wykko-font-3xl);
+  line-height: 1.15;
 }
 
 /* Events */

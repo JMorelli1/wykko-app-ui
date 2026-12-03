@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { cacheEvent, eventEntriesOptions } from "@/lib/events/queries";
 import { eventStatusBadges } from "@/lib/events/status";
-import { resultsHref } from "@/lib/events/url";
+import { myEventsHref, resultsHref } from "@/lib/events/url";
 import { scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,9 +16,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import styles from "./AssignedEventDetails.module.css";
 import {
-    AssignedEventUnavailable,
-    BackLink,
-    useAssignedEvent,
+  AssignedEventUnavailable,
+  BackLink,
+  useAssignedEvent,
 } from "./AssignedEventFrame";
 import { RingsideSetup } from "./RingsideSetup";
 import { ScoreEntryGrid } from "./ScoreEntryGrid";
@@ -56,9 +56,7 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
   }, [event.error, entries.error, scores.error]);
 
   const backLink = (
-    <BackLink href={`/myevents?tournamentId=${tournamentId}`}>
-      Back to My Events
-    </BackLink>
+    <BackLink href={myEventsHref(tournamentId)}>Back to My Events</BackLink>
   );
 
   if (!state.valid || !saved) {

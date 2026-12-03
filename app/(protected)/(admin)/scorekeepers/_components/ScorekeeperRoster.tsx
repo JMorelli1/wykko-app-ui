@@ -1,22 +1,20 @@
 "use client";
 
+import { CommonList, CommonListItem } from "@/components/CommonList";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-    scorekeeperKeys,
-    scorekeeperName,
-    type createScorekeeperClient,
-    type Scorekeeper,
+  scorekeeperKeys,
+  scorekeeperName,
+  type createScorekeeperClient,
+  type Scorekeeper,
 } from "@/lib/scorekeepers/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { ScorekeeperDialogs } from "./ScorekeeperDialogs";
 import styles from "./ScorekeeperRoster.module.css";
-
-type SortColumn = "name" | "email";
 
 export function ScorekeeperRoster({
   api,
@@ -29,12 +27,6 @@ export function ScorekeeperRoster({
 }) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<{ column: SortColumn; descending: boolean }>(
-    {
-      column: "name",
-      descending: false,
-    },
-  );
   const [selection, setSelection] = useState<"create" | number>();
   const [notice, setNotice] = useState("");
   const addButton = useRef<HTMLButtonElement>(null);
@@ -47,13 +39,11 @@ export function ScorekeeperRoster({
         value.toLowerCase().includes(term),
       ),
     )
-    .sort((left, right) => {
-      const value = (account: Scorekeeper) =>
-        sort.column === "name" ? scorekeeperName(account) : account.email;
-      const order =
-        value(left).localeCompare(value(right)) || left.id - right.id;
-      return sort.descending ? -order : order;
-    });
+    .sort(
+      (left, right) =>
+        scorekeeperName(left).localeCompare(scorekeeperName(right)) ||
+        left.id - right.id,
+    );
 
   function open(next: "create" | number, button: HTMLButtonElement) {
     trigger.current = button;
@@ -136,67 +126,19 @@ export function ScorekeeperRoster({
           {visibleAccounts.length === 0 ? (
             <Alert tone="empty" message="No scorekeepers match your search." />
           ) : (
-            <table className={styles.roster} aria-label="Scorekeeper roster">
-              <thead>
-                <tr>
-                  {(["name", "email"] as const).map((column) => (
-                    <th
-                      key={column}
-                      scope="col"
-                      aria-sort={
-                        sort.column === column
-                          ? sort.descending
-                            ? "descending"
-                            : "ascending"
-                          : undefined
-                      }
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSort({
-                            column,
-                            descending:
-                              sort.column === column && !sort.descending,
-                          })
-                        }
-                      >
-                        {column === "name" ? "Name" : "Email"}
-                        {sort.column === column && (
-                          <span aria-hidden="true">
-                            {" "}
-                            {sort.descending ? "↓" : "↑"}
-                          </span>
-                        )}
-                      </button>
-                    </th>
-                  ))}
-                  <th scope="col" className={styles.actions}>
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleAccounts.map((account) => (
-                  <tr key={account.id}>
-                    <td>{scorekeeperName(account) || "Unnamed scorekeeper"}</td>
-                    <td>{account.email}</td>
-                    <td>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Edit scorekeeper: ${scorekeeperName(account) || account.email}`}
-                        onClick={(event) =>
-                          open(account.id, event.currentTarget)
-                        }
-                      >
-                        <Pencil aria-hidden="true" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <CommonList
+              totalTitle="Total scorekeepers"
+              aria-label="Scorekeeper roster"
+            >
+              {visibleAccounts.map((account) => (
+                <CommonListItem
+                  key={account.id}
+                  title={scorekeeperName(account) || "Unnamed scorekeeper"}
+                  subtitle={account.email}
+                  onEdit={(event) => open(account.id, event.currentTarget)}
+                />
+              ))}
+            </CommonList>
           )}
         </>
       )}

@@ -3,10 +3,10 @@ import { Menu } from "@/components/Menu";
 import { PageLayout } from "@/components/PageLayout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    fireEvent,
-    render as rtlRender,
-    screen,
-    within,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -150,8 +150,11 @@ test("shows the account email when a display name is unavailable", () => {
 });
 test("lists the account details in the account menu", () => {
   render(<Menu />);
-  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
-  const panel = screen.getByRole("button", { name: "Sign out" }).parentElement!;
+  const trigger = screen.getByRole("button", { name: /Account menu/ });
+  fireEvent.click(trigger);
+  const panel = document.getElementById(
+    trigger.getAttribute("aria-controls")!,
+  )!;
   expect(within(panel).getByText("alex@example.com")).toBeInTheDocument();
   expect(within(panel).getByText("Administrator")).toBeInTheDocument();
 });

@@ -2,9 +2,9 @@ import { AddEventCompetitorDialog } from "@/components/AddEventCompetitorDialog"
 import { RemoveEventCompetitorDialog } from "@/components/RemoveEventCompetitorDialog";
 import { Button } from "@/components/ui/button";
 import {
-    createEventClient,
-    type EventEntry,
-    type SavedEvent,
+  createEventClient,
+  type EventEntry,
+  type SavedEvent,
 } from "@/lib/events/client";
 import { eventKeys } from "@/lib/events/queries";
 import { scoreKeys } from "@/lib/scores/queries";

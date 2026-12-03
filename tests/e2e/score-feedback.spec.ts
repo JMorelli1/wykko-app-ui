@@ -384,6 +384,8 @@ test("runs an assigned event from ringside setup through publication", async ({
     page.getByRole("button", { name: "Account menu for Alex Morgan" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Open Forms" }).click();
+  await expect(page).toHaveURL(/\/myevents\/\d+\?/);
+  const scoringURL = page.url();
   await page.getByText("Ring setup and roster", { exact: true }).click();
   await page.getByRole("button", { name: "Move ring" }).click();
   const dialog = page.getByRole("dialog");
@@ -412,7 +414,9 @@ test("runs an assigned event from ringside setup through publication", async ({
   await expect(
     page.getByRole("group", { name: "Published standings" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Back to scoring" }).click();
+  await page.getByRole("link", { name: "Back to My Events" }).click();
+  await expect(page).toHaveURL(/\/myevents\?tournamentId=\d+$/);
+  await page.goto(scoringURL);
   await expect(page.getByRole("link", { name: "View results" })).toBeVisible();
   await expect(input).toHaveCount(0);
 });

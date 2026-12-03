@@ -5,12 +5,12 @@ import { PublishedResults } from "@/components/EventResults";
 import { publishedResultsOptions } from "@/lib/scores/queries";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    act,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-    within,
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -572,6 +572,18 @@ test("a rejected post shows the API error and keeps the draft under review", asy
   expect(postingRequests()).toHaveLength(1);
   fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(screen.getByRole("region", { name: "Results review" })).toBeVisible();
+});
+
+test("published results link back to My Events instead of scoring", async () => {
+  renderDetails({ page: "results", event: posted });
+
+  await screen.findByRole("button", { name: "Unpost results" });
+  expect(
+    screen.getByRole("link", { name: "Back to My Events" }),
+  ).toHaveAttribute("href", "/myevents?tournamentId=7");
+  expect(
+    screen.queryByRole("link", { name: "Back to scoring" }),
+  ).not.toBeInTheDocument();
 });
 
 test("unposting asks for confirmation, then returns to score entry", async () => {

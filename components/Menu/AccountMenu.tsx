@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "@/components/Session";
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "./AccountMenu.module.css";
@@ -63,34 +63,46 @@ export function AccountMenu() {
       {open && (
         <div id={id} className={styles.panel}>
           <div className={styles.panelPerson}>
-            <strong>{name}</strong>
-            {names.length > 0 && <small>{account.email}</small>}
-            <small className={styles.role}>
-              {account.accountRole === "admin"
-                ? "Administrator"
-                : "Scorekeeper"}
-            </small>
+            <span aria-hidden="true" className={styles.avatar}>
+              {initials.toUpperCase()}
+            </span>
+            <div className={styles.identity}>
+              <small className={styles.role}>
+                {account.accountRole === "admin"
+                  ? "Administrator"
+                  : "Scorekeeper"}
+              </small>
+              <strong>{name}</strong>
+              {names.length > 0 && <small>{account.email}</small>}
+            </div>
           </div>
-          <label className={styles.theme}>
-            Theme
-            <select
-              value={theme ?? "light"}
-              onChange={(e) => setTheme(e.target.value)}
+          <div className={styles.section}>
+            <label className={styles.theme}>
+              Theme
+              <span className={styles.selectFrame}>
+                <select
+                  value={theme ?? "light"}
+                  onChange={(e) => setTheme(e.target.value)}
+                >
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                  <option value="system">System</option>
+                </select>
+                <ChevronDown size={16} aria-hidden="true" />
+              </span>
+            </label>
+          </div>
+          <div className={styles.section}>
+            <button
+              type="button"
+              className={styles.logout}
+              disabled={busy}
+              onClick={() => void logout()}
             >
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-              <option value="system">System</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className={styles.logout}
-            disabled={busy}
-            onClick={() => void logout()}
-          >
-            <LogOut size={16} aria-hidden="true" />
-            {busy ? "Signing out…" : "Sign out"}
-          </button>
+              <LogOut size={16} aria-hidden="true" />
+              {busy ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
         </div>
       )}
     </div>

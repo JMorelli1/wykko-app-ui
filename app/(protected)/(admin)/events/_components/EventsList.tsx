@@ -187,6 +187,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
               )}
               <Input
                 type="search"
+                className={styles.searchBar}
                 aria-label="Search events"
                 placeholder="Search events"
                 value={search}

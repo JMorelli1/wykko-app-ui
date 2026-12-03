@@ -14,3 +14,7 @@
   min-width: 0;
   overflow-x: auto;
 }
+
+.searchBar {
+  height: 2.5rem;
+}
