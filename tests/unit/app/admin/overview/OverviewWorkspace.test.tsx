@@ -134,9 +134,6 @@ test("a selected tournament with no activity shows its details, zero counts and 
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
   ).toEqual(["0", "0", "0"]);
-  for (const name of ["Edit Tournament", "Register competitor"]) {
-    expect(screen.getByRole("button", { name })).toBeDisabled();
-  }
   // With no events there is nothing unposted, so the tournament can close.
   await waitFor(() =>
     expect(

@@ -28,12 +28,6 @@ import { TournamentCreationDialog } from "./TournamentCreationDialog";
 /** How many events the overview shows before linking to the full list. */
 const SAMPLE_SIZE = 3;
 
-const registrationSteps = [
-  ["Register for this tournament", "Add the competitor information"],
-  ["Choose their events", "Enter them into one or more events"],
-  ["Assign their matches", "Set a match for their events"],
-];
-
 export function SelectedTournamentOverview({
   tournamentId,
 }: {
@@ -122,32 +116,6 @@ export function SelectedTournamentOverview({
         <QueryBoundary loading="Loading tournament counts…">
           <TournamentActivity tournamentId={tournamentId} closed={closed} />
         </QueryBoundary>
-
-        {!closed && (
-          <section
-            className={styles.registration}
-            aria-labelledby="registration-heading"
-          >
-            <p className={styles.eyebrow}>Registration</p>
-            <h2 id="registration-heading">Ready for the next competitor</h2>
-            <ol className={styles.steps} role="list">
-              {registrationSteps.map(([title, description], index) => (
-                <li key={title}>
-                  <span className={styles.stepNumber} aria-hidden="true">
-                    {index + 1}
-                  </span>
-                  <div>
-                    <strong>{title}</strong>
-                    <p>{description}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <Button type="button" disabled>
-              Register competitor
-            </Button>
-          </section>
-        )}
       </div>
 
       {creating && closed && (
