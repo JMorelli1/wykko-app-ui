@@ -69,6 +69,7 @@ test("scorekeepers can open assigned events from My Events and old tournament li
     return route.fulfill({ json: assignedEvent });
   });
   await signIn(page, "scorekeeper@example.com");
+  await expect(page).toHaveURL(/\/myevents/);
 
   await page.goto("/scorekeeper/tournaments/42?created=1");
   await expect(page).toHaveURL(
@@ -106,12 +107,12 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   await expect(page).toHaveURL("/myevents?tournamentId=42");
   await expect(openEvent).toBeVisible();
   await openEvent.click();
+  await expect(page).toHaveURL("/myevents/7?tournamentId=42");
   const nav = page.getByRole("navigation", { name: "Scorekeeper navigation" });
   await expect(nav.getByRole("link", { name: "My Events" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await expect(openEvent).toBeVisible();
 });
 
 test("tournament pages and Competitors share responsive header typography", async ({
