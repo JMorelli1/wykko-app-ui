@@ -60,7 +60,9 @@ test("opens events for the selected tournament and returns to its Overview", asy
   await eventsTab.click();
   await expect(page).toHaveURL("/events?tournamentId=42");
   await expect(eventsTab).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Current tournament event")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Current tournament event" }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Create event" }).click();
   await expect(
@@ -70,14 +72,19 @@ test("opens events for the selected tournament and returns to its Overview", asy
     window.history.pushState(null, "", "/events?tournamentId=7"),
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("Earlier tournament event")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Earlier tournament event" }),
+  ).toBeVisible();
   await page
     .getByRole("navigation", { name: "Tournament navigation" })
     .getByRole("link", { name: "Overview", exact: true })
     .click();
   await expect(page).toHaveURL("/overview?tournamentId=7");
   await expect(
-    page.getByRole("heading", { name: "Earlier tournament" }),
+    page.getByRole("heading", {
+      name: "Earlier tournament",
+      exact: true,
+    }),
   ).toBeVisible();
 
   await page.route("**/api/auth/me", async (route) => {
@@ -89,7 +96,9 @@ test("opens events for the selected tournament and returns to its Overview", asy
   });
   await page.goto("/events");
   await expect(page).toHaveURL("/events?tournamentId=42");
-  await expect(page.getByText("Current tournament event")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Current tournament event" }),
+  ).toBeVisible();
   await expect(page).toHaveTitle("Tournament Events | RingReady");
 });
 

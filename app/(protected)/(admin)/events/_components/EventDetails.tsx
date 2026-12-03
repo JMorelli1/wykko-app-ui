@@ -18,6 +18,7 @@ import {
 } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentKeys, useTournament } from "@/lib/tournaments/queries";
+import { isTournamentClosed } from "@/lib/tournaments/types";
 import { scorekeeperName } from "@/lib/users/client";
 import { scorekeepersOptions } from "@/lib/users/queries";
 import styles from "../page.module.css";
@@ -46,6 +47,7 @@ export function EventDetails({
   const [client] = useState(() => createEventClient(tournamentId));
 
   const { data: tournament } = useTournament(tournamentId);
+  const closed = isTournamentClosed(tournament);
 
   const [action, setAction] = useState<Action>();
   const [notice, setNotice] = useState("");
@@ -166,7 +168,7 @@ export function EventDetails({
   );
 
   const header = {
-    eyebrow: "Event Setup",
+    eyebrow: closed ? "Tournament Closed" : "Event Setup",
     inlineActions: true,
     extraActions: back,
   };
@@ -205,7 +207,8 @@ export function EventDetails({
   }
 
   const published = saved.resultState === "PUBLISHED";
-  const entriesLocked = published || saved.status === "FINISHED";
+  const locked = published || closed;
+  const entriesLocked = locked || saved.status === "FINISHED";
   const ringAction = saved.ring == null ? "Assign" : "Update";
   const assignedScorekeeper = scorekeepers.data?.find(
     ({ id }) => id === saved.scorekeeperId,
@@ -226,14 +229,16 @@ export function EventDetails({
         titleRef={heading}
         description={tournament.name}
         actionBar={
-          <Button
-            className={styles.primaryOutline}
-            variant="outline"
-            disabled={entriesLocked}
-            onClick={(click) => open("edit", click.currentTarget)}
-          >
-            Edit event
-          </Button>
+          closed ? undefined : (
+            <Button
+              className={styles.primaryOutline}
+              variant="outline"
+              disabled={entriesLocked}
+              onClick={(click) => open("edit", click.currentTarget)}
+            >
+              Edit event
+            </Button>
+          )
         }
       />
 
@@ -257,16 +262,18 @@ export function EventDetails({
           <dd>
             <span>{saved.ring?.name ?? "Unassigned"}</span>
 
-            <Button
-              className={styles.actionControl}
-              aria-label={`${ringAction} ring`}
-              variant="outline"
-              size="sm"
-              disabled={entriesLocked}
-              onClick={(click) => open("ring", click.currentTarget)}
-            >
-              {ringAction}
-            </Button>
+            {!closed && (
+              <Button
+                className={styles.actionControl}
+                aria-label={`${ringAction} ring`}
+                variant="outline"
+                size="sm"
+                disabled={entriesLocked}
+                onClick={(click) => open("ring", click.currentTarget)}
+              >
+                {ringAction}
+              </Button>
+            )}
           </dd>
         </div>
 
@@ -286,16 +293,18 @@ export function EventDetails({
                   ? "Unassigned"
                   : `Scorekeeper #${saved.scorekeeperId}`}
             </span>
-            <Button
-              className={styles.actionControl}
-              aria-label={`${scorekeeperAction} scorekeeper`}
-              variant="outline"
-              size="sm"
-              disabled={published}
-              onClick={(click) => open("scorekeeper", click.currentTarget)}
-            >
-              {scorekeeperAction}
-            </Button>
+            {!closed && (
+              <Button
+                className={styles.actionControl}
+                aria-label={`${scorekeeperAction} scorekeeper`}
+                variant="outline"
+                size="sm"
+                disabled={published}
+                onClick={(click) => open("scorekeeper", click.currentTarget)}
+              >
+                {scorekeeperAction}
+              </Button>
+            )}
           </dd>
         </div>
       </dl>
@@ -307,27 +316,36 @@ export function EventDetails({
         <div className={styles.competitorHeader}>
           <h2 id="event-competitors-heading">Competitors</h2>
 
-          <Button
-            type="button"
-            disabled={
-              published ||
-              saved.status !== "SETUP" ||
-              !entries.data ||
-              entries.isError
-            }
-            onClick={(click) => open("add", click.currentTarget)}
-          >
-            Add competitors
-          </Button>
+          {!closed && (
+            <Button
+              type="button"
+              disabled={
+                published ||
+                saved.status !== "SETUP" ||
+                !entries.data ||
+                entries.isError
+              }
+              onClick={(click) => open("add", click.currentTarget)}
+            >
+              Add competitors
+            </Button>
+          )}
         </div>
 
-        {saved.status !== "SETUP" && (
+        {closed && (
+          <p className={styles.hint}>
+            This tournament is closed, so event settings and competitors are
+            read-only.
+          </p>
+        )}
+
+        {!closed && saved.status !== "SETUP" && (
           <p className={styles.hint}>
             Competitors can be added while the event is in setup.
           </p>
         )}
 
-        {published && (
+        {!closed && published && (
           <p className={styles.hint}>
             Results have been posted, so competitors cannot be removed.
           </p>
@@ -368,7 +386,11 @@ export function EventDetails({
                   subtitle={`Entry #${entry.eventEntryId}`}
                   removeLabel="Remove"
                   removeDisabled={entriesLocked}
-                  onRemove={(click) => openRemove(entry, click.currentTarget)}
+                  onRemove={
+                    closed
+                      ? undefined
+                      : (click) => openRemove(entry, click.currentTarget)
+                  }
                 />
               ))}
             </CommonList>
@@ -393,7 +415,7 @@ export function EventDetails({
         />
       )}
 
-      {!published && action === "add" && entries.data && (
+      {!locked && action === "add" && entries.data && (
         <AddEventCompetitorDialog
           {...dialogControls}
           event={saved}
@@ -408,7 +430,7 @@ export function EventDetails({
         />
       )}
 
-      {action === "remove" && removing && (
+      {!closed && action === "remove" && removing && (
         <RemoveEventCompetitorDialog
           {...dialogControls}
           locked={entriesLocked}
@@ -426,7 +448,7 @@ export function EventDetails({
         />
       )}
 
-      {!published && action === "scorekeeper" && (
+      {!locked && action === "scorekeeper" && (
         <EventSelectionDialog
           {...dialogControls}
           title={`${scorekeeperAction} scorekeeper`}

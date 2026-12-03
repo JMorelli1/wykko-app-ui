@@ -15,7 +15,9 @@ import { isNotFound, redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
   tournamentKeys,
+  tournamentOptions,
 } from "@/lib/tournaments/queries";
+import { isTournamentClosed } from "@/lib/tournaments/types";
 import { scorekeeperName } from "@/lib/users/client";
 import { scorekeepersOptions } from "@/lib/users/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,6 +38,11 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [client] = useState(() => createEventClient(tournamentId));
+  const tournament = useQuery({
+    ...tournamentOptions(tournamentId),
+    enabled: false,
+  });
+  const closed = isTournamentClosed(tournament.data);
   const events = useQuery(tournamentEventsOptions(tournamentId));
   const scorekeepers = useQuery({
     ...scorekeepersOptions(),
@@ -131,19 +138,25 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
       <PageContentHeader
         title="Events"
         titleId="events-heading"
-        eyebrow="Tournament Setup"
-        description="Manage event creation and view their current status in the tournament."
+        eyebrow={closed ? "Tournament Closed" : "Tournament Setup"}
+        description={
+          closed
+            ? "This tournament is closed. Events and published results remain viewable."
+            : "Manage event creation and view their current status in the tournament."
+        }
         actionBar={
           !tournamentMissing && (
             <>
-              <Button
-                ref={createButton}
-                onClick={(click) =>
-                  openAction({ mode: "create" }, click.currentTarget)
-                }
-              >
-                Create event
-              </Button>
+              {!closed && (
+                <Button
+                  ref={createButton}
+                  onClick={(click) =>
+                    openAction({ mode: "create" }, click.currentTarget)
+                  }
+                >
+                  Create event
+                </Button>
+              )}
               <Input
                 type="search"
                 aria-label="Search events"
@@ -228,40 +241,45 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
                   >
                     Open
                   </LinkButton>
-                  <div className={styles.splitButtons}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      aria-label={`Edit ${event.name}`}
-                      disabled={event.resultState === "PUBLISHED"}
-                      onClick={(click) =>
-                        openAction({ mode: "edit", event }, click.currentTarget)
-                      }
-                    >
-                      Edit Event
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      aria-label={`Delete ${event.name}`}
-                      disabled={event.resultState === "PUBLISHED"}
-                      onClick={(click) =>
-                        openAction(
-                          { mode: "delete", event },
-                          click.currentTarget,
-                        )
-                      }
-                    >
-                      Delete
-                    </Button>
-                  </div>
+                  {!closed && (
+                    <div className={styles.splitButtons}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={`Edit ${event.name}`}
+                        disabled={event.resultState === "PUBLISHED"}
+                        onClick={(click) =>
+                          openAction(
+                            { mode: "edit", event },
+                            click.currentTarget,
+                          )
+                        }
+                      >
+                        Edit Event
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        aria-label={`Delete ${event.name}`}
+                        disabled={event.resultState === "PUBLISHED"}
+                        onClick={(click) =>
+                          openAction(
+                            { mode: "delete", event },
+                            click.currentTarget,
+                          )
+                        }
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  )}
                 </>
               }
             />
           ))}
         </DisplayCardGrid>
       )}
-      {!tournamentMissing && action?.mode === "create" && (
+      {!tournamentMissing && !closed && action?.mode === "create" && (
         <CreateEventDialog
           {...controls}
           onCreate={async (name, judgeCount) =>
@@ -269,7 +287,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
           }
         />
       )}
-      {!tournamentMissing && action?.mode === "edit" && (
+      {!tournamentMissing && !closed && action?.mode === "edit" && (
         <EditEventDialog
           {...savedEventDialogProps}
           event={action.event}
@@ -278,7 +296,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
           }
         />
       )}
-      {!tournamentMissing && action?.mode === "delete" && (
+      {!tournamentMissing && !closed && action?.mode === "delete" && (
         <DeleteEventDialog
           {...savedEventDialogProps}
           event={action.event}

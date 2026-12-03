@@ -61,6 +61,7 @@ const publicTournament = (t) => ({
   name: t.name,
   venue: t.venue,
   startTimestamp: asUtc(t.startMs),
+  ...(t.status ? { status: t.status } : {}),
 });
 
 createServer(async (request, response) => {
@@ -376,15 +377,20 @@ createServer(async (request, response) => {
     const isRead = request.method === "GET";
     const isCreate =
       request.method === "POST" && tournamentRoute === "collection";
+    const isClose =
+      request.method === "POST" &&
+      tournamentRoute === "item" &&
+      collection === "close" &&
+      rest.length === 0;
     const isRingWrite =
       collection === "rings" &&
       ((request.method === "POST" && rest.length === 0) ||
         (["PATCH", "DELETE"].includes(request.method) && rest.length === 1));
-    if (!isRead && !isCreate && !isRingWrite)
+    if (!isRead && !isCreate && !isClose && !isRingWrite)
       return fail(response, 403, "FORBIDDEN");
     // Like the live security chain: CSRF for writes, then sign-in, then permission.
     if (
-      (isCreate || isRingWrite) &&
+      (isCreate || isClose || isRingWrite) &&
       (!session ||
         request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf)
     )
@@ -525,6 +531,10 @@ createServer(async (request, response) => {
       return fail(response, 400, "INVALID_ID");
     const found = tournaments.find((t) => t.id === Number(idText));
     if (!found) return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+    if (isClose) {
+      found.status = "CLOSED";
+      return json(response, 200, publicTournament(found));
+    }
     if (collection === "events") return json(response, 200, []);
     if (collection !== undefined) return fail(response, 400, "INVALID_ID");
     return json(response, 200, publicTournament(found));

@@ -70,7 +70,8 @@ export function proxyTournaments(
 export function proxyTournamentById(
   request: Request,
   id: string,
-  resource?: { collection: "events" | "rings"; itemId?: string },
+  resource?:
+    { collection: "events" | "rings"; itemId?: string } | { action: "close" },
 ): Promise<Response> | Response {
   // Only numeric IDs may form part of the upstream path.
   if (!/^\d{1,18}$/.test(id)) {
@@ -81,6 +82,9 @@ export function proxyTournamentById(
       },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
+  }
+  if (resource && "action" in resource) {
+    return proxyTournaments(request, `/tournaments/${id}/${resource.action}`);
   }
   const itemId = resource?.itemId;
   if (itemId !== undefined && !/^[1-9]\d{0,17}$/.test(itemId)) {

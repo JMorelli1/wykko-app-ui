@@ -294,4 +294,61 @@ describe("tournament API client", () => {
     ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
+
+  test("closes a tournament with CSRF and verifies the returned CLOSED status", async () => {
+    const closed = { ...saved, status: "CLOSED" as const };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(Response.json(closed, { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(createTournamentClient().close(7)).resolves.toEqual(closed);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      "/api/auth/csrf",
+      "/api/tournaments/7/close",
+    ]);
+    expect(fetch.mock.calls[1][1]).toMatchObject({
+      method: "POST",
+      headers: { "X-CSRF-TOKEN": "masked-token" },
+    });
+  });
+
+  test("rejects a close response that does not report CLOSED for the requested tournament", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(csrf())
+        .mockResolvedValueOnce(
+          Response.json({ ...saved, status: "ACTIVE" }, { status: 200 }),
+        ),
+    );
+    await expect(createTournamentClient().close(7)).rejects.toMatchObject({
+      code: "INVALID_RESPONSE",
+    });
+  });
+
+  test("reports un-posted events conflict when closing a tournament", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(csrf())
+        .mockResolvedValueOnce(
+          Response.json(
+            {
+              code: "TOURNAMENT_EVENTS_NOT_POSTED",
+              message:
+                "Post the results for every event before closing the tournament.",
+            },
+            { status: 409 },
+          ),
+        ),
+    );
+    await expect(createTournamentClient().close(7)).rejects.toMatchObject({
+      code: "TOURNAMENT_EVENTS_NOT_POSTED",
+      status: 409,
+    });
+  });
 });

@@ -9,6 +9,7 @@ import {
 } from "@/lib/competitors/queries";
 import type { CompetitorInput } from "@/lib/competitors/types";
 import { useTournament } from "@/lib/tournaments/queries";
+import { isTournamentClosed } from "@/lib/tournaments/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "../page.module.css";
 import { CompetitorDialog } from "./CompetitorDialog";
@@ -17,6 +18,7 @@ import { CompetitorsHeader } from "./CompetitorsHeader";
 
 export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
   const tournament = useTournament(tournamentId);
+  const closed = isTournamentClosed(tournament.data);
   const roster = useCompetitors(tournamentId);
   const mutations = useCompetitorMutations(tournamentId);
   const [search, setSearch] = useState("");
@@ -118,16 +120,18 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
         }
         actionBar={
           <>
-            <Button
-              type="button"
-              className={styles.registerButton}
-              ref={registerButton}
-              onClick={(event) =>
-                show({ kind: "register" }, event.currentTarget)
-              }
-            >
-              Register Competitor
-            </Button>
+            {!closed && (
+              <Button
+                type="button"
+                className={styles.registerButton}
+                ref={registerButton}
+                onClick={(event) =>
+                  show({ kind: "register" }, event.currentTarget)
+                }
+              >
+                Register Competitor
+              </Button>
+            )}
             <Input
               className={styles.searchBar}
               aria-label="Search competitors"
@@ -163,7 +167,11 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
       {roster.isSuccess && roster.data.length === 0 && (
         <Alert
           tone="empty"
-          message="No competitors registered yet. Add the first competitor above."
+          message={
+            closed
+              ? "No competitors were registered for this tournament."
+              : "No competitors registered yet. Add the first competitor above."
+          }
         />
       )}
       {roster.data.length > 0 && filtered.length === 0 && (
@@ -179,40 +187,48 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
               </span>
             }
             title={`${entry.firstName} ${entry.lastName}`}
-            onEdit={(event) =>
-              handleOnClick({
-                dialogContext: {
-                  kind: "edit",
-                  registrationId: entry.registrationId,
-                  tournamentId,
-                },
-                button: event.currentTarget,
-              })
+            onEdit={
+              closed
+                ? undefined
+                : (event) =>
+                    handleOnClick({
+                      dialogContext: {
+                        kind: "edit",
+                        registrationId: entry.registrationId,
+                        tournamentId,
+                      },
+                      button: event.currentTarget,
+                    })
             }
-            onRemove={(event) =>
-              handleOnClick({
-                dialogContext: {
-                  kind: "delete",
-                  registrationId: entry.registrationId,
-                  tournamentId,
-                },
-                button: event.currentTarget,
-              })
+            onRemove={
+              closed
+                ? undefined
+                : (event) =>
+                    handleOnClick({
+                      dialogContext: {
+                        kind: "delete",
+                        registrationId: entry.registrationId,
+                        tournamentId,
+                      },
+                      button: event.currentTarget,
+                    })
             }
           />
         ))}
       </CommonList>
-      <CompetitorDialog
-        dialog={dialog}
-        tournamentName={tournament.data.name}
-        onSave={save}
-        onClose={close}
-        onEdit={(current) => show({ ...current, kind: "edit" })}
-        onDelete={() => void remove()}
-        finalFocus={finalFocus}
-        deleting={mutations.remove.isPending}
-        deleteError={mutations.remove.error}
-      />
+      {!closed && (
+        <CompetitorDialog
+          dialog={dialog}
+          tournamentName={tournament.data.name}
+          onSave={save}
+          onClose={close}
+          onEdit={(current) => show({ ...current, kind: "edit" })}
+          onDelete={() => void remove()}
+          finalFocus={finalFocus}
+          deleting={mutations.remove.isPending}
+          deleteError={mutations.remove.error}
+        />
+      )}
     </section>
   );
 }

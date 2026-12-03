@@ -22,7 +22,11 @@ import {
   useSaveRing,
   useTournament,
 } from "@/lib/tournaments/queries";
-import type { Ring, RingInput } from "@/lib/tournaments/types";
+import {
+  isTournamentClosed,
+  type Ring,
+  type RingInput,
+} from "@/lib/tournaments/types";
 import { RingDialog } from "./RingDialog";
 import { DeleteRingDialog } from "./DeleteRingDialog";
 import styles from "../page.module.css";
@@ -37,12 +41,20 @@ const ringBadges = {
   unavailable: { label: "Status unavailable", variant: "inactive" },
 } satisfies Record<string, NonNullable<DisplayCardProps["badge"]>>;
 
-export function RingsHeader({ actionBar }: { actionBar?: ReactNode }) {
+export function RingsHeader({
+  actionBar,
+  closed = false,
+}: {
+  actionBar?: ReactNode;
+  closed?: boolean;
+}) {
   return (
     <PageContentHeader
       title="Rings"
-      eyebrow="Tournament setup"
-      description="Manage competition spaces"
+      eyebrow={closed ? "Tournament Closed" : "Tournament setup"}
+      description={
+        closed ? "Competition spaces (read-only)" : "Manage competition spaces"
+      }
       actionBar={actionBar}
     />
   );
@@ -50,6 +62,7 @@ export function RingsHeader({ actionBar }: { actionBar?: ReactNode }) {
 
 export function RingsPage({ tournamentId }: { tournamentId: number }) {
   const { data: tournament } = useTournament(tournamentId);
+  const closed = isTournamentClosed(tournament);
   const { data: rings } = useSuspenseQuery(
     tournamentRingsOptions(tournamentId),
   );
@@ -109,14 +122,17 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   return (
     <>
       <RingsHeader
+        closed={closed}
         actionBar={
-          <Button
-            type="button"
-            ref={addButton}
-            onClick={(event) => open({ mode: "add" }, event.currentTarget)}
-          >
-            Add ring
-          </Button>
+          closed ? undefined : (
+            <Button
+              type="button"
+              ref={addButton}
+              onClick={(event) => open({ mode: "add" }, event.currentTarget)}
+            >
+              Add ring
+            </Button>
+          )
         }
       />
 
@@ -124,7 +140,11 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
       {rings.length === 0 ? (
         <Alert
           tone="empty"
-          message="No rings yet. Add the first ring to get started."
+          message={
+            closed
+              ? "No rings were configured for this tournament."
+              : "No rings yet. Add the first ring to get started."
+          }
         />
       ) : (
         <DisplayCardGrid>
@@ -149,35 +169,37 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
                     : undefined
                 }
                 actions={
-                  <div className={styles.splitButtons}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      aria-label={`Edit ring: ${ring.name}`}
-                      onClick={(event) =>
-                        open({ mode: "edit", ring }, event.currentTarget)
-                      }
-                    >
-                      Edit ring
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      aria-label={`Delete ring: ${ring.name}`}
-                      onClick={(event) =>
-                        open({ mode: "delete", ring }, event.currentTarget)
-                      }
-                    >
-                      Delete ring
-                    </Button>
-                  </div>
+                  closed ? undefined : (
+                    <div className={styles.splitButtons}>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-label={`Edit ring: ${ring.name}`}
+                        onClick={(event) =>
+                          open({ mode: "edit", ring }, event.currentTarget)
+                        }
+                      >
+                        Edit ring
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        aria-label={`Delete ring: ${ring.name}`}
+                        onClick={(event) =>
+                          open({ mode: "delete", ring }, event.currentTarget)
+                        }
+                      >
+                        Delete ring
+                      </Button>
+                    </div>
+                  )
                 }
               />
             );
           })}
         </DisplayCardGrid>
       )}
-      {selection?.mode === "delete" && (
+      {!closed && selection?.mode === "delete" && (
         <DeleteRingDialog
           ringName={selection.ring.name}
           onDelete={() => remove(selection.ring.ringId)}
@@ -185,7 +207,7 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
           finalFocus={finalFocus}
         />
       )}
-      {selection && selection.mode !== "delete" && (
+      {!closed && selection && selection.mode !== "delete" && (
         <RingDialog
           tournamentName={tournament.name}
           ring={selection.mode === "edit" ? selection.ring : undefined}
