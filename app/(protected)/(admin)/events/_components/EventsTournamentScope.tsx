@@ -4,8 +4,8 @@ import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import Link from "next/link";
 import {
-  TournamentScope,
-  type ScopeChildren,
+    TournamentScope,
+    type ScopeChildren,
 } from "../../_components/TournamentScope";
 
 /** TournamentScope with the events pages' fallback header and empty state. */

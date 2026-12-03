@@ -1,18 +1,18 @@
-import {
-  fireEvent,
-  act,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/_components/AssignedEventDetails";
+import { ScoreEntryGrid } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/_components/ScoreEntryGrid";
 import { AssignedEventResults } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/results/_components/AssignedEventResults";
 import { PublishedResults } from "@/components/EventResults";
-import { ScoreEntryGrid } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/_components/ScoreEntryGrid";
 import { publishedResultsOptions } from "@/lib/scores/queries";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));

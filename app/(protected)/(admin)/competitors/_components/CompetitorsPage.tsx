@@ -11,10 +11,10 @@ import type { CompetitorInput } from "@/lib/competitors/types";
 import { useTournament } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
 import { useCallback, useEffect, useRef, useState } from "react";
-import styles from "./CompetitorsPage.module.css";
 import { CompetitorDialog } from "./CompetitorDialog";
 import type { DialogState } from "./CompetitorDialog.types";
 import { CompetitorsHeader } from "./CompetitorsHeader";
+import styles from "./CompetitorsPage.module.css";
 
 export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
   const tournament = useTournament(tournamentId);

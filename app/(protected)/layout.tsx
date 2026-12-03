@@ -1,7 +1,7 @@
 import {
-  SessionLoading,
-  SessionProvider,
-  SessionRecovery,
+    SessionLoading,
+    SessionProvider,
+    SessionRecovery,
 } from "@/components/Session";
 import { readProtectedSession } from "@/lib/auth/server";
 import { redirect } from "next/navigation";

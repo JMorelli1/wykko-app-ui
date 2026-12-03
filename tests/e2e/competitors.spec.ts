@@ -1,4 +1,4 @@
-import { expect, test, simulatorURL } from "./fixtures";
+import { expect, simulatorURL, test } from "./fixtures";
 
 for (const viewport of [
   { width: 1280, height: 800 },

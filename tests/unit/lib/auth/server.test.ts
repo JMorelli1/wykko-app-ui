@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readProtectedSession, readSession } from "@/lib/auth/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
@@ -9,7 +10,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
 vi.mock("next/server", () => ({ connection: mocks.connection }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-import { readSession, readProtectedSession } from "@/lib/auth/server";
 beforeEach(() => {
   mocks.headers.mockReset();
   mocks.connection.mockReset().mockResolvedValue(undefined);

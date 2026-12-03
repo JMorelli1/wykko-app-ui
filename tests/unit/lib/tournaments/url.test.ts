@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
 import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
+import { expect, test } from "vitest";
 
 test.each(["", "other=value"])("missing tournament identity: %s", (query) => {
   expect(parseTournamentId(new URLSearchParams(query))).toEqual({

@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
 import { cn } from "cn";
+import * as React from "react";
 import type { ButtonProps } from "./button";
 import buttonStyles from "./button.module.css";
 import styles from "./toggle-group.module.css";

@@ -1,21 +1,21 @@
-import { ApiError } from "@/lib/api/errors";
 import { FormField } from "@/components/ui/form-field";
 import { FormHint, FormLayout } from "@/components/ui/form-layout";
+import { ApiError } from "@/lib/api/errors";
 import type { AuthNotice } from "@/lib/auth/errors";
 import { timeZoneLabel } from "@/lib/tournaments/datetime";
 import {
-  redirectIfSignedOut,
-  tournamentNotice,
+    redirectIfSignedOut,
+    tournamentNotice,
 } from "@/lib/tournaments/errors";
 import {
-  FORM_FIELD_ORDER,
-  MAX_TEXT_LENGTH,
-  selectedInstantMs,
-  tournamentApiFieldErrors,
-  validateTournamentForm,
-  type TournamentFormErrors,
-  type TournamentFormField,
-  type TournamentFormValues,
+    FORM_FIELD_ORDER,
+    MAX_TEXT_LENGTH,
+    selectedInstantMs,
+    tournamentApiFieldErrors,
+    validateTournamentForm,
+    type TournamentFormErrors,
+    type TournamentFormField,
+    type TournamentFormValues,
 } from "@/lib/tournaments/form";
 import { useCreateTournament } from "@/lib/tournaments/queries";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";

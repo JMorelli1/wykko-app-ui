@@ -1,9 +1,9 @@
-import { LoginForm } from "./_components/LoginForm";
 import { SessionLoading, SessionRecovery } from "@/components/Session";
 import { readSession } from "@/lib/auth/server";
 import { landingPath } from "@/lib/auth/types";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { LoginForm } from "./_components/LoginForm";
 
 /** Redirect existing sessions or pass the request's sign-in status to the form. */
 const LoginContent = async ({ searchParams }: PageProps<"/login">) => {

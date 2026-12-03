@@ -1,13 +1,13 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-vi.mock("server-only", () => ({}));
 import { POST as calculateScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/calculate/route";
 import { POST as postScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/post/route";
-import { POST as unpostScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/unpost/route";
 import { GET as publishedScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/published/route";
 import { PUT as saveScore } from "@/app/api/tournaments/[id]/events/[eventId]/scores/route";
-import { proxyAuth } from "@/lib/server/api-proxy";
+import { POST as unpostScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/unpost/route";
 import { getSessionCookie } from "@/lib/server/api";
+import { proxyAuth } from "@/lib/server/api-proxy";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "http://localhost:8000");

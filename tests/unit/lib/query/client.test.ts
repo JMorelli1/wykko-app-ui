@@ -1,6 +1,6 @@
-import { expect, test } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { queryRetry } from "@/lib/query/client";
+import { expect, test } from "vitest";
 
 test.each([400, 401, 403, 404, 409, 422])(
   "does not retry HTTP %s",

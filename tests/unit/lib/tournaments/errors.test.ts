@@ -1,11 +1,11 @@
 import { ApiError } from "@/lib/api/errors";
-import { afterEach, expect, test, vi } from "vitest";
 import {
   isNotFound,
   redirectIfSignedOut,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import { stubLocationReplace } from "@/tests/helpers";
+import { afterEach, expect, test, vi } from "vitest";
 
 afterEach(() => vi.unstubAllGlobals());
 

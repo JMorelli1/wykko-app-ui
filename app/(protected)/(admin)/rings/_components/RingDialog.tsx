@@ -1,15 +1,15 @@
-import { ApiError } from "@/lib/api/errors";
-import { useState } from "react";
 import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/ui/form-field";
 import { FormLayout } from "@/components/ui/form-layout";
+import { ApiError } from "@/lib/api/errors";
 import { useForm } from "@/lib/forms/useForm";
 import {
   redirectIfSignedOut,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import type { Ring, RingInput } from "@/lib/tournaments/types";
+import { useState } from "react";
 
 function ringTextError(value: string, label: string) {
   if (value.length > 255) return `${label} must be at most 255 characters.`;

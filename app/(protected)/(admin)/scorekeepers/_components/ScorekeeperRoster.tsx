@@ -5,16 +5,16 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  scorekeeperKeys,
-  scorekeeperName,
-  type createScorekeeperClient,
-  type Scorekeeper,
+    scorekeeperKeys,
+    scorekeeperName,
+    type createScorekeeperClient,
+    type Scorekeeper,
 } from "@/lib/scorekeepers/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import styles from "./ScorekeeperRoster.module.css";
 import { ScorekeeperDialogs } from "./ScorekeeperDialogs";
+import styles from "./ScorekeeperRoster.module.css";
 
 type SortColumn = "name" | "email";
 

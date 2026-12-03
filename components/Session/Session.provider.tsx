@@ -1,25 +1,25 @@
 "use client";
 
 import { ApiError } from "@/lib/api/errors";
-import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@/lib/query/client";
+import { QueryClientProvider } from "@tanstack/react-query";
 
 import { announceSessionChange, createAuthClient } from "@/lib/auth/client";
 import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
 import {
-  Fragment,
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
+    Fragment,
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useRef,
+    useState,
 } from "react";
 import type {
-  SessionContextValue,
-  SessionProviderProps,
-  SessionStatus,
+    SessionContextValue,
+    SessionProviderProps,
+    SessionStatus,
 } from "./Session.types";
 
 const SessionContext = createContext<SessionContextValue | null>(null);

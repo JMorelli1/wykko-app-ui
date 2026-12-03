@@ -1,6 +1,6 @@
+import { FormField } from "@/components/ui/form-field";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { FormField } from "@/components/ui/form-field";
 
 test("fields have labels and accept input changes", () => {
   render(

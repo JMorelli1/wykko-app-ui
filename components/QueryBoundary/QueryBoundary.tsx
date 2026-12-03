@@ -3,9 +3,9 @@
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
-import { Component, Suspense, type ReactNode } from "react";
 import { tournamentNotice } from "@/lib/tournaments/errors";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
+import { Component, Suspense, type ReactNode } from "react";
 
 export function requestMessage(error: unknown) {
   if (

@@ -4,8 +4,8 @@ import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
-  createScorekeeperClient,
-  scorekeeperKeys,
+    createScorekeeperClient,
+    scorekeeperKeys,
 } from "@/lib/scorekeepers/client";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useQuery } from "@tanstack/react-query";

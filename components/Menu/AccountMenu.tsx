@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useSession } from "@/components/Session";
 import { ChevronsUpDown, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useSession } from "@/components/Session";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./AccountMenu.module.css";
 
 export function AccountMenu() {

@@ -1,14 +1,14 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import type { ReactNode } from "react";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { ApiError } from "@/lib/api/errors";
 import { eventOptions } from "@/lib/events/queries";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import styles from "./AssignedEventDetails.module.css";
 
 /** Parses the route id and loads the assigned event it names. */

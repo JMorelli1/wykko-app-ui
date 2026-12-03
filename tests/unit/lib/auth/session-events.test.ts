@@ -1,5 +1,5 @@
-import { afterEach, expect, test, vi } from "vitest";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
+import { afterEach, expect, test, vi } from "vitest";
 
 afterEach(() => vi.unstubAllGlobals());
 

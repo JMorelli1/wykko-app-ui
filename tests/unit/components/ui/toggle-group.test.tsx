@@ -1,8 +1,8 @@
+import buttonStyles from "@/components/ui/button.module.css";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import buttonStyles from "@/components/ui/button.module.css";
 
 test("a vertical toggle group moves focus with the up and down keys", async () => {
   const user = userEvent.setup();

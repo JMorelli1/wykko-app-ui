@@ -1,15 +1,15 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import {
-  fireEvent,
-  render as rtlRender,
-  screen,
-  within,
-} from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import CompetitorsPage from "@/app/(protected)/(admin)/competitors/page";
 import { Menu } from "@/components/Menu";
 import { PageLayout } from "@/components/PageLayout";
-import CompetitorsPage from "@/app/(protected)/(admin)/competitors/page";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+    fireEvent,
+    render as rtlRender,
+    screen,
+    within,
+} from "@testing-library/react";
+import type { ReactNode } from "react";
+import { beforeEach, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/overview",

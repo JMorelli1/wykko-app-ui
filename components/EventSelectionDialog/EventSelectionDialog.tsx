@@ -1,18 +1,18 @@
 import {
-  ConfiguredDialog,
-  type DialogControls,
+    ConfiguredDialog,
+    type DialogControls,
 } from "@/components/ConfiguredDialog";
 import {
-  SelectionList,
-  type SelectionOption,
+    SelectionList,
+    type SelectionOption,
 } from "@/components/SelectionList";
-import { useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormLayout } from "@/components/ui/form-layout";
+import { eventNotice } from "@/lib/events/notice";
 import { useForm } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import { eventNotice } from "@/lib/events/notice";
+import { useState, type ReactNode } from "react";
 
 type SaveResult = {
   remaining: number[];

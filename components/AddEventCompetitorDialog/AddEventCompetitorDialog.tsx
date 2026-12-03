@@ -1,22 +1,22 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { type DialogControls } from "@/components/ConfiguredDialog";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
 import {
-  createEventClient,
-  type SavedEvent,
-  type EventEntry,
-} from "@/lib/events/client";
-import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import {
-  eligibleCompetitorsOptions,
-  rosterOptions,
+    eligibleCompetitorsOptions,
+    rosterOptions,
 } from "@/lib/competitors/queries";
+import {
+    createEventClient,
+    type EventEntry,
+    type SavedEvent,
+} from "@/lib/events/client";
 import { eventEntriesOptions, eventOptions } from "@/lib/events/queries";
+import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
-import { EventSelectionDialog } from "@/components/EventSelectionDialog";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 export function AddEventCompetitorDialog({
   event: saved,

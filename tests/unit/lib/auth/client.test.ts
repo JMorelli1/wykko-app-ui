@@ -1,5 +1,5 @@
-import { afterEach, expect, test, vi } from "vitest";
 import { createAuthClient } from "@/lib/auth/client";
+import { afterEach, expect, test, vi } from "vitest";
 
 const account = {
   id: "1",

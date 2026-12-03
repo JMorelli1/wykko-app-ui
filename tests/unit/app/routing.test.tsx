@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
 import { render, screen } from "@testing-library/react";
+import { redirect } from "next/navigation";
 import { type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 

@@ -1,7 +1,7 @@
-import type { ComponentProps, ReactNode } from "react";
-import type { Dialog } from "@/components/ui/dialog";
 import type { Button } from "@/components/ui/button";
+import type { Dialog } from "@/components/ui/dialog";
 import type { FormState } from "@/lib/forms/useForm";
+import type { ComponentProps, ReactNode } from "react";
 
 type ActionAppearance = {
   id: string;

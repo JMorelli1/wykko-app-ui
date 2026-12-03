@@ -1,7 +1,7 @@
-import { StrictMode } from "react";
-import { act, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Alert } from "@/components/ui/alert";
+import { act, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

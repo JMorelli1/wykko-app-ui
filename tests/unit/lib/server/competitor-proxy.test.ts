@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { proxyCompetitorApi } from "@/lib/server/competitor-proxy";
 import { readSession } from "@/lib/auth/server";
+import { proxyCompetitorApi } from "@/lib/server/competitor-proxy";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/server", () => ({ readSession: vi.fn() }));

@@ -1,24 +1,24 @@
-import { ApiError } from "@/lib/api/errors";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { OverviewWorkspace } from "@/app/(protected)/(admin)/overview/_components/OverviewWorkspace";
 import { CompetitorsPage } from "@/app/(protected)/(admin)/competitors/_components/CompetitorsPage";
-import { EventsList } from "@/app/(protected)/(admin)/events/_components/EventsList";
 import { EventDetails } from "@/app/(protected)/(admin)/events/[eventId]/_components/EventDetails";
+import { EventsList } from "@/app/(protected)/(admin)/events/_components/EventsList";
+import { OverviewWorkspace } from "@/app/(protected)/(admin)/overview/_components/OverviewWorkspace";
 import { RingsPage } from "@/app/(protected)/(admin)/rings/_components/RingsPage";
 import { AssignedEventDetails } from "@/app/(protected)/(scorekeeper)/myevents/[eventId]/_components/AssignedEventDetails";
+import { ApiError } from "@/lib/api/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import type { Tournament } from "@/lib/tournaments/types";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Suspense, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   close: vi.fn(),

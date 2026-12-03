@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import * as roster from "@/app/api/scorekeepers/route";
-import * as detail from "@/app/api/scorekeepers/[id]/route";
 import { POST as replacePassword } from "@/app/api/scorekeepers/[id]/password/route";
+import * as detail from "@/app/api/scorekeepers/[id]/route";
+import * as roster from "@/app/api/scorekeepers/route";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 

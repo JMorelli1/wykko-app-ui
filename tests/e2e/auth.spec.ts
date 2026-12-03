@@ -1,14 +1,14 @@
-import {
-  test,
-  expect,
-  type Page,
-  type BrowserContext,
-  type APIRequestContext,
-  simulatorURL,
-} from "./fixtures";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+    type APIRequestContext,
+    type BrowserContext,
+    expect,
+    type Page,
+    simulatorURL,
+    test,
+} from "./fixtures";
 
 async function signIn(page: Page, email = "admin@example.com") {
   await page.goto("/login");

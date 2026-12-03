@@ -1,7 +1,7 @@
+import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 
 test("renders custom form content and invokes configured actions", async () => {
   const action = vi.fn();

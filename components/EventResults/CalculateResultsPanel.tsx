@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, Trophy } from "lucide-react";
-import type { Ref } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Check, ChevronDown, ChevronRight, Trophy } from "lucide-react";
+import type { Ref } from "react";
 import styles from "./CalculateResultsPanel.module.css";
 
 /*

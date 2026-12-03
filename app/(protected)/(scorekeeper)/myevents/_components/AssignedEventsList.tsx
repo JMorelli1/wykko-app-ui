@@ -4,17 +4,17 @@ import { AssignmentFlag } from "@/components/AssignmentFlag";
 import { DisplayCard } from "@/components/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
-import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import type { SavedEvent } from "@/lib/events/client";
+import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
+import { resultsHref, scoringHref } from "@/lib/events/url";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { tournamentEventsOptions } from "@/lib/tournaments/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { AssignAvailableRingDialog } from "./AssignAvailableRingDialog";
-import { resultsHref, scoringHref } from "@/lib/events/url";
 
 export function AssignedEventsList({
   tournamentId,

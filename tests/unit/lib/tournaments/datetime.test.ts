@@ -1,4 +1,3 @@
-import { describe, expect, test } from "vitest";
 import {
   formatOffset,
   formatStart,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/tournaments/form";
 import { tournamentSchema } from "@/lib/tournaments/types";
 import { plain } from "@/tests/helpers";
+import { describe, expect, test } from "vitest";
 
 const form = (
   date: string,

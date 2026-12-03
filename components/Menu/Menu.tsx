@@ -1,18 +1,18 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
+import { useSession } from "@/components/Session";
+import type { AccountRole } from "@/lib/auth/types";
+import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
+import { formatStart } from "@/lib/tournaments/datetime";
+import { tournamentOptions } from "@/lib/tournaments/queries";
+import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
+import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { AccountRole } from "@/lib/auth/types";
-import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
-import { useSession } from "@/components/Session";
+import { Suspense, useEffect, useRef } from "react";
 import { AccountMenu } from "./AccountMenu";
-import { useQuery } from "@tanstack/react-query";
-import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
-import { tournamentOptions } from "@/lib/tournaments/queries";
-import { formatStart } from "@/lib/tournaments/datetime";
-import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 
 import styles from "./Menu.module.css";
 

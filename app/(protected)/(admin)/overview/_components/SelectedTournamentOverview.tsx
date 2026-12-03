@@ -1,8 +1,5 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useSuspenseQueries } from "@tanstack/react-query";
 import { Highlight } from "@/components/Highlight";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { QueryBoundary } from "@/components/QueryBoundary";
@@ -12,16 +9,19 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { rosterOptions } from "@/lib/competitors/queries";
 import {
-  tournamentEventsOptions,
-  tournamentRingsOptions,
-  useTournament,
+    tournamentEventsOptions,
+    tournamentRingsOptions,
+    useTournament,
 } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
-import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
-import { CloseTournamentDialog } from "./CloseTournamentDialog";
-import { TournamentCreationDialog } from "./TournamentCreationDialog";
 import { tournamentHref } from "@/lib/tournaments/url";
+import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
+import { useSuspenseQueries } from "@tanstack/react-query";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
+import { CloseTournamentDialog } from "./CloseTournamentDialog";
 import styles from "./SelectedTournamentOverview.module.css";
+import { TournamentCreationDialog } from "./TournamentCreationDialog";
 
 const registrationSteps = [
   ["Register for this tournament", "Add the competitor information"],

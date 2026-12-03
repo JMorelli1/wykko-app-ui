@@ -1,6 +1,6 @@
+import { DisplayCard } from "@/components/DisplayCard";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { DisplayCard } from "@/components/DisplayCard";
 
 test("renders caller-defined fields, badge, and actions under a named heading", () => {
   const onClick = vi.fn();

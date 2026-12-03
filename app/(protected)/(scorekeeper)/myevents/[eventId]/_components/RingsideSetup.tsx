@@ -1,18 +1,18 @@
-import styles from "./RingsideSetup.module.css";
-import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  createEventClient,
-  type SavedEvent,
-  type EventEntry,
-} from "@/lib/events/client";
-import { eventKeys } from "@/lib/events/queries";
-import { tournamentKeys } from "@/lib/tournaments/queries";
-import { scoreKeys } from "@/lib/scores/queries";
-import { Button } from "@/components/ui/button";
-import { AssignAvailableRingDialog } from "../../_components/AssignAvailableRingDialog";
 import { AddEventCompetitorDialog } from "@/components/AddEventCompetitorDialog";
 import { RemoveEventCompetitorDialog } from "@/components/RemoveEventCompetitorDialog";
+import { Button } from "@/components/ui/button";
+import {
+    createEventClient,
+    type EventEntry,
+    type SavedEvent,
+} from "@/lib/events/client";
+import { eventKeys } from "@/lib/events/queries";
+import { scoreKeys } from "@/lib/scores/queries";
+import { tournamentKeys } from "@/lib/tournaments/queries";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { AssignAvailableRingDialog } from "../../_components/AssignAvailableRingDialog";
+import styles from "./RingsideSetup.module.css";
 
 export function RingsideSetup({
   event,

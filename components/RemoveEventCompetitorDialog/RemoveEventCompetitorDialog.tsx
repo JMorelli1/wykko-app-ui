@@ -1,11 +1,11 @@
-import { useRef, useState } from "react";
 import {
-  ConfiguredDialog,
-  type DialogControls,
+    ConfiguredDialog,
+    type DialogControls,
 } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
-import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { eventNotice } from "@/lib/events/notice";
+import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { useRef, useState } from "react";
 
 export function RemoveEventCompetitorDialog({
   locked,

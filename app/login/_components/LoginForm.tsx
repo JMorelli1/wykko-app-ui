@@ -1,16 +1,16 @@
 "use client";
 
-import { ApiError } from "@/lib/api/errors";
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
+import { ApiError } from "@/lib/api/errors";
 import { announceSessionChange, createAuthClient } from "@/lib/auth/client";
 import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
 import { landingPath } from "@/lib/auth/types";
-import type { LoginFormProps } from "./LoginForm.types";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import styles from "./LoginForm.module.css";
+import type { LoginFormProps } from "./LoginForm.types";
 
 /** Choose the initial message, giving a service outage priority over the redirect reason. */
 const initialNotice = ({

@@ -1,7 +1,7 @@
+import { LoginForm } from "@/app/login/_components/LoginForm";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { LoginForm } from "@/app/login/_components/LoginForm";
 
 vi.mock("next/image", () => ({
   default: ({ alt, src }: { alt: string; src: string }) => (

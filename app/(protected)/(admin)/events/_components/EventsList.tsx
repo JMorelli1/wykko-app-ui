@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
+import { eventNotice } from "@/lib/events/notice";
 import { cacheEvent, eventKeys } from "@/lib/events/queries";
 import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
 import { isNotFound, redirectIfSignedOut } from "@/lib/tournaments/errors";
@@ -23,13 +24,12 @@ import { scorekeepersOptions } from "@/lib/users/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import styles from "./EventsList.module.css";
 import {
   CreateEventDialog,
   DeleteEventDialog,
   EditEventDialog,
 } from "./EventDialogs";
-import { eventNotice } from "@/lib/events/notice";
+import styles from "./EventsList.module.css";
 
 type EventAction =
   { mode: "create" } | { mode: "edit" | "delete"; event: SavedEvent };

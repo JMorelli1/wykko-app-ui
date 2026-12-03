@@ -1,8 +1,8 @@
-import Link from "next/link";
+import { PageContentHeader } from "@/components/PageContentHeader";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import Link from "next/link";
 import { expect, test, vi } from "vitest";
-import { PageContentHeader } from "@/components/PageContentHeader";
 
 test("renders the page title as a level-one heading without optional content", () => {
   render(<PageContentHeader title="Competitors" />);

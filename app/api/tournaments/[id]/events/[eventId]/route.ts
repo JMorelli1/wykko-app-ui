@@ -8,4 +8,5 @@ async function event(
   return proxyEvents(request, id, { eventId });
 }
 
-export { event as GET, event as PATCH, event as DELETE };
+export { event as DELETE, event as GET, event as PATCH };
+

@@ -1,8 +1,5 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Undo2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +13,9 @@ import {
 } from "@/lib/scores/client";
 import { publishedResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, ChevronDown, Undo2 } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./EventResults.module.css";
 
 type Standing = EventResults["standings"][number];

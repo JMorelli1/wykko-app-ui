@@ -1,9 +1,9 @@
 "use client";
 
+import { useSession } from "@/components/Session";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { useSession } from "@/components/Session";
 import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
 import { formatStart } from "@/lib/tournaments/datetime";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";

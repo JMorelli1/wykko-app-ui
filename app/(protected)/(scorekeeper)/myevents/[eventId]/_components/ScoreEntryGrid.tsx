@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Input } from "@/components/ui/input";
 import styles from "@/components/ui/field-feedback.module.css";
+import { Input } from "@/components/ui/input";
 import type { EventEntry } from "@/lib/events/client";
 import { createScoreClient, type SavedScore } from "@/lib/scores/client";
+import { useEffect, useState } from "react";
 import gridStyles from "./ScoreEntryGrid.module.css";
 
 type ScoreEntryGridProps = {

@@ -1,15 +1,15 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { type DialogControls } from "@/components/ConfiguredDialog";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog";
 import { ApiError } from "@/lib/api/errors";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
-import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { cacheEvent } from "@/lib/events/queries";
+import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
   tournamentRingsOptions,
 } from "@/lib/tournaments/queries";
-import { EventSelectionDialog } from "@/components/EventSelectionDialog";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 export function AssignEventRingDialog({
   event: saved,

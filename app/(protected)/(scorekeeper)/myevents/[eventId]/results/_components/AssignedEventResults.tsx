@@ -1,12 +1,8 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CalculateResultsPanel } from "@/components/EventResults";
 import {
-  PublishedResults,
-  ResultsLeaderboard,
+    CalculateResultsPanel, PublishedResults,
+    ResultsLeaderboard
 } from "@/components/EventResults";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
@@ -15,15 +11,18 @@ import { Dialog } from "@/components/ui/dialog";
 import { LinkButton } from "@/components/ui/link-button";
 import type { SavedEvent } from "@/lib/events/client";
 import { cacheEvent, eventEntriesOptions } from "@/lib/events/queries";
+import { scoringHref } from "@/lib/events/url";
 import { createScoreClient } from "@/lib/scores/client";
 import { publishedResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  AssignedEventUnavailable,
-  BackLink,
-  useAssignedEvent,
+    AssignedEventUnavailable,
+    BackLink,
+    useAssignedEvent,
 } from "../../_components/AssignedEventFrame";
-import { scoringHref } from "@/lib/events/url";
 import styles from "./AssignedEventResults.module.css";
 
 type ResultsProps = { tournamentId: number; routeId: string; closed?: boolean };

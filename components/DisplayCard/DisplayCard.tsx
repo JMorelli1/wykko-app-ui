@@ -1,5 +1,5 @@
-import { useId } from "react";
 import { Badge } from "@/components/ui/badge";
+import { useId } from "react";
 import styles from "./DisplayCard.module.css";
 import type { DisplayCardProps } from "./DisplayCard.types";
 

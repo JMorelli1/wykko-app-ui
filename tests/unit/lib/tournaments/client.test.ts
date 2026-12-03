@@ -1,5 +1,5 @@
-import { afterEach, expect, test, vi } from "vitest";
 import { createTournamentClient } from "@/lib/tournaments/client";
+import { afterEach, expect, test, vi } from "vitest";
 
 const csrf = (token = "masked-token") =>
   Response.json({ token, headerName: "X-CSRF-TOKEN" });

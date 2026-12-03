@@ -1,9 +1,9 @@
 "use client";
 
 import { useSession } from "./Session.provider";
+import type { SessionBoundaryProps } from "./Session.types";
 import { SessionLoading } from "./SessionLoading";
 import { SessionRecovery } from "./SessionRecovery";
-import type { SessionBoundaryProps } from "./Session.types";
 
 export function SessionBoundary({
   requiredRole,

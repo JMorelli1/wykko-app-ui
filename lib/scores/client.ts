@@ -1,5 +1,5 @@
-import { z } from "zod";
 import { createApiClient } from "@/lib/api/client";
+import { z } from "zod";
 
 const scoreSchema = z.object({
   eventId: z.number().int().positive(),

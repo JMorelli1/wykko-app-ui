@@ -1,17 +1,17 @@
-import { ApiError } from "@/lib/api/errors";
-import { useEffect } from "react";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { PageLayout } from "@/components/PageLayout";
 import { SessionProvider } from "@/components/Session/Session.provider";
 import { SessionBoundary } from "@/components/Session/SessionBoundary";
-import { PageLayout } from "@/components/PageLayout";
 import { SessionRecovery } from "@/components/Session/SessionRecovery";
+import { ApiError } from "@/lib/api/errors";
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@testing-library/react";
+import { useEffect } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { CurrentAccount } from "@/lib/auth/types";
 

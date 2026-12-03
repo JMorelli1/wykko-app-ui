@@ -1,16 +1,17 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AddEventCompetitorDialog } from "@/components/AddEventCompetitorDialog";
 import { CommonList, CommonListItem } from "@/components/CommonList";
 import { PublishedResults } from "@/components/EventResults";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog";
 import { PageContentHeader } from "@/components/PageContentHeader";
+import { RemoveEventCompetitorDialog } from "@/components/RemoveEventCompetitorDialog";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { ApiError } from "@/lib/api/errors";
 import { createEventClient, type EventEntry } from "@/lib/events/client";
+import { eventNotice } from "@/lib/events/notice";
 import {
   cacheEvent,
   eventEntriesOptions,
@@ -21,13 +22,12 @@ import { tournamentKeys, useTournament } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
 import { scorekeeperName } from "@/lib/users/client";
 import { scorekeepersOptions } from "@/lib/users/queries";
-import styles from "./EventDetails.module.css";
-import { AddEventCompetitorDialog } from "@/components/AddEventCompetitorDialog";
-import { AssignEventRingDialog } from "./AssignEventRingDialog";
-import { RemoveEventCompetitorDialog } from "@/components/RemoveEventCompetitorDialog";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EditEventDialog } from "../../_components/EventDialogs";
-import { EventSelectionDialog } from "@/components/EventSelectionDialog";
-import { eventNotice } from "@/lib/events/notice";
+import { AssignEventRingDialog } from "./AssignEventRingDialog";
+import styles from "./EventDetails.module.css";
 
 type Action = "edit" | "add" | "ring" | "remove" | "scorekeeper";
 

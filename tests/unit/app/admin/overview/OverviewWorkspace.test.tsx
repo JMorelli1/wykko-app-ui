@@ -1,18 +1,18 @@
-import { ApiError } from "@/lib/api/errors";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OverviewWorkspace } from "@/app/(protected)/(admin)/overview/_components/OverviewWorkspace";
+import { ApiError } from "@/lib/api/errors";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { stubLocationReplace } from "@/tests/helpers";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),

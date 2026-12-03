@@ -1,7 +1,7 @@
 "use client";
 
-import { AssignedEventResults } from "./AssignedEventResults";
 import { AssignedTournamentScope } from "../../../_components/AssignedTournamentScope";
+import { AssignedEventResults } from "./AssignedEventResults";
 
 export function AssignedEventResultsWorkspace({
   eventId,

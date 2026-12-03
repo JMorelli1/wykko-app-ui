@@ -1,6 +1,6 @@
+import { Button } from "@/components/ui/button";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { Button } from "@/components/ui/button";
 
 test("enabled button calls its action", () => {
   const onClick = vi.fn();

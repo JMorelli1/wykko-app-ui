@@ -1,20 +1,20 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { EventDetails } from "@/app/(protected)/(admin)/events/[eventId]/_components/EventDetails";
 import { EventsList } from "@/app/(protected)/(admin)/events/_components/EventsList";
 import { createEventClient } from "@/lib/events/client";
 import { eventKeys } from "@/lib/events/queries";
 import { tournamentKeys } from "@/lib/tournaments/queries";
 import { deferred } from "@/tests/helpers";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const session = vi.hoisted(() => ({
   account: null as null | { accountRole: string; permissions: string[] },

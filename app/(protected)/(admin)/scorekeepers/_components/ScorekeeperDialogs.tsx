@@ -1,24 +1,24 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
-import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import type {
-  DialogAction,
-  DialogControls,
+    DialogAction,
+    DialogControls,
 } from "@/components/ConfiguredDialog";
+import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/ui/form-field";
 import { FormLayout } from "@/components/ui/form-layout";
 import { ApiError } from "@/lib/api/errors";
 import { useForm } from "@/lib/forms/useForm";
-import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
-  scorekeeperKeys,
-  scorekeeperName,
-  type createScorekeeperClient,
-  type Profile,
-  type Scorekeeper,
+    scorekeeperKeys,
+    scorekeeperName,
+    type createScorekeeperClient,
+    type Profile,
+    type Scorekeeper,
 } from "@/lib/scorekeepers/client";
+import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { z } from "zod";
 
 type DialogProps = DialogControls & {
   api: ReturnType<typeof createScorekeeperClient>;

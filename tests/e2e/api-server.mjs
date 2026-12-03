@@ -1,6 +1,6 @@
 // Test-only contract simulator. Never imported by the application.
-import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 
 const PORT = Number(process.env.SIM_PORT ?? 8001);
 const sessions = new Map();

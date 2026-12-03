@@ -1,6 +1,5 @@
 "use client";
 
-import { RingsideSetup } from "./RingsideSetup";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -8,20 +7,21 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { cacheEvent, eventEntriesOptions } from "@/lib/events/queries";
 import { eventStatusBadges } from "@/lib/events/status";
+import { resultsHref } from "@/lib/events/url";
 import { scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  AssignedEventUnavailable,
-  BackLink,
-  useAssignedEvent,
-} from "./AssignedEventFrame";
-import { resultsHref } from "@/lib/events/url";
-import { ScoreEntryGrid } from "./ScoreEntryGrid";
 import styles from "./AssignedEventDetails.module.css";
+import {
+    AssignedEventUnavailable,
+    BackLink,
+    useAssignedEvent,
+} from "./AssignedEventFrame";
+import { RingsideSetup } from "./RingsideSetup";
+import { ScoreEntryGrid } from "./ScoreEntryGrid";
 
 type EventProps = { tournamentId: number; routeId: string; closed?: boolean };
 export function AssignedEventDetails(props: EventProps) {

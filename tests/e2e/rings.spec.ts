@@ -1,9 +1,9 @@
 import {
   expect,
+  simulatorURL,
   test,
   type APIRequestContext,
   type Page,
-  simulatorURL,
 } from "./fixtures";
 
 async function seedTournaments(request: APIRequestContext) {

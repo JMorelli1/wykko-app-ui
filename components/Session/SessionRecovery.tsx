@@ -4,8 +4,8 @@ import { PageLayout } from "@/components/PageLayout";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type {
-  SessionRecoveryProps,
-  SessionRecoveryReason,
+    SessionRecoveryProps,
+    SessionRecoveryReason,
 } from "./Session.types";
 
 const recoveryConfig = {

@@ -65,7 +65,7 @@ Non-component helpers, such as route URL builders, go in `lib/<domain>/` (for ex
 
 ### File conventions
 
-| Location              | Layout                                                           | Exports                            | Import as                                                           |
+| Location              | Layout                                                           | Exports                            | import as                                                           |
 | --------------------- | ---------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------- |
 | `components/ui/`      | `button.tsx`, `button.module.css`                                | named                              | `@/components/ui/button`                                            |
 | `components/<Name>/`  | `<Name>.tsx`, `<Name>.module.css`, `<Name>.types.ts`, `index.ts` | named, re-exported from `index.ts` | `@/components/<Name>`                                               |
@@ -112,4 +112,4 @@ Put it at the source file's path under `tests/unit/`, with these simplifications
 - Use `test`, not `it`.
 - Write each title as a present-tense sentence about the behaviour a user or caller sees: `"a failed save keeps the entered value visible"`, not `"save error"`.
 - Use `describe` only to group scenarios inside a file, such as `"closing a tournament"`. Don't wrap a whole file in a `describe` that repeats its name.
-- Import the module under test from its real path through `@/`, never `../`.
+- import the module under test from its real path through `@/`, never `../`.

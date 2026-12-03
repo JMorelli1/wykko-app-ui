@@ -1,14 +1,14 @@
 "use client";
-import { Alert } from "@/components/ui/alert";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { useSession } from "@/components/Session";
 import { QueryBoundary } from "@/components/QueryBoundary";
+import { useSession } from "@/components/Session";
+import { Alert } from "@/components/ui/alert";
 import { useTournament, useTournaments } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
-import { useTournamentId } from "@/lib/tournaments/useTournamentId";
 import { tournamentHref } from "@/lib/tournaments/url";
+import { useTournamentId } from "@/lib/tournaments/useTournamentId";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 /** Render children for the resolved tournament; the render prop receives its id and closed state. */
 export type ScopeChildren =

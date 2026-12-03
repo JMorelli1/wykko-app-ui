@@ -1,14 +1,14 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
 import ScorekeepersPage from "@/app/(protected)/(admin)/scorekeepers/page";
 import { ApiError } from "@/lib/api/errors";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),

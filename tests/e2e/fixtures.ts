@@ -1,5 +1,5 @@
+import { test as base, expect } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { expect, test as base } from "@playwright/test";
 
 export { expect } from "@playwright/test";
 export type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
@@ -56,7 +56,7 @@ function stop(child: ChildProcess) {
 export const test = base.extend<{ resetSimulator: void }, { stack: Stack }>({
   stack: [
     async ({}, provide, workerInfo) => {
-      const simPort = SIMULATOR_PORT + workerInfo.parallelIndex;
+      const simport = SIMULATOR_PORT + workerInfo.parallelIndex;
       const appPort = APP_PORT + workerInfo.parallelIndex;
       const simulatorURL = `http://127.0.0.1:${simPort}`;
       const appURL = `http://127.0.0.1:${appPort}`;

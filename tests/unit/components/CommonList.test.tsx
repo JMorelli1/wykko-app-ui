@@ -1,8 +1,8 @@
+import { CommonList, CommonListItem } from "@/components/CommonList";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
 import { expect, test, vi } from "vitest";
-import { CommonList, CommonListItem } from "@/components/CommonList";
 
 test("renders items in order and displays caller-provided row content", () => {
   render(

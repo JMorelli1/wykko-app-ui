@@ -1,15 +1,7 @@
-import { Alert } from "@/components/ui/alert";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
 import { DisplayCard, type DisplayCardProps } from "@/components/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
@@ -24,8 +16,16 @@ import {
   type Ring,
   type RingInput,
 } from "@/lib/tournaments/types";
-import { RingDialog } from "./RingDialog";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { DeleteRingDialog } from "./DeleteRingDialog";
+import { RingDialog } from "./RingDialog";
 import styles from "./RingsPage.module.css";
 
 type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
