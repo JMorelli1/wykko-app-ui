@@ -73,4 +73,43 @@ Non-component helpers, such as route URL builders, go in `lib/<domain>/` (for ex
 
 - Inside `components/`, import other components through `@/components/...`, not `../`.
 - Keep a component's helpers in the same file until another file needs them.
-- Tests live in `tests/` and import the module under test from its real path.
+
+## Tests
+
+```
+tests/
+├── setup.ts                 Vitest setup (jest-dom matchers, cleanup)
+├── helpers/                 Shared unit-test helpers, imported as `@/tests/helpers`
+├── e2e/                     Playwright specs, fixtures and the contract simulator
+└── unit/                    Vitest; mirrors the source tree
+    ├── app/
+    │   ├── api/             Route handlers, one file per API area (tournaments.test.ts)
+    │   ├── login/
+    │   ├── admin/<route>/   Tests for app/(protected)/(admin)/<route>/**
+    │   └── scorekeeper/<route>/
+    ├── components/          components/<Name> → <Name>.test.tsx, ui/<name> → ui/<name>.test.tsx
+    └── lib/<domain>/        lib/<domain>/<file>.ts → lib/<domain>/<file>.test.ts
+```
+
+### Where does a unit test go?
+
+Put it at the source file's path under `tests/unit/`, with these simplifications for `app/`:
+
+- Drop `(protected)` and the parentheses from role groups: `(admin)` becomes `admin`, `(scorekeeper)` becomes `scorekeeper`.
+- Drop `_components/` and fold dynamic segments into their route: tests for `events/[eventId]/_components/EventDetails.tsx` go in `admin/events/`.
+
+### Naming
+
+- **Name the file after the module under test**, matching its casing: `EventDetails.test.tsx`, `datetime.test.ts`, `ui/alert.test.tsx`.
+- **One module per file.** When a file would cover two unrelated modules, split it.
+- **A large flow of one module** gets a suffix: `EventDetails.competitor-removal.test.tsx`.
+- **Several components of one route** that are tested together are named after the route: `admin/events/events.test.tsx`, `scorekeeper/myevents/scoring.test.tsx`.
+- **Behaviour that spans routes** is named after the feature and lives at the nearest shared folder: `app/tournament-close.test.tsx`, `app/routing.test.tsx`.
+- Workspaces are tested through `page.tsx` or the workspace and named after the workspace: `CompetitorsWorkspace.test.tsx`.
+
+### Writing tests
+
+- Use `test`, not `it`.
+- Write each title as a present-tense sentence about the behaviour a user or caller sees: `"a failed save keeps the entered value visible"`, not `"save error"`.
+- Use `describe` only to group scenarios inside a file, such as `"closing a tournament"`. Don't wrap a whole file in a `describe` that repeats its name.
+- Import the module under test from its real path through `@/`, never `../`.

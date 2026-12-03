@@ -12,7 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OverviewWorkspace } from "@/app/(protected)/(admin)/overview/_components/OverviewWorkspace";
 import { tournamentKeys } from "@/lib/tournaments/queries";
-import { stubLocationReplace } from "./helpers/location";
+import { stubLocationReplace } from "@/tests/helpers";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),

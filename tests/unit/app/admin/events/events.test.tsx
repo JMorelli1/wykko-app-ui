@@ -14,7 +14,7 @@ import { EventsList } from "@/app/(protected)/(admin)/events/_components/EventsL
 import { createEventClient } from "@/lib/events/client";
 import { eventKeys } from "@/lib/events/queries";
 import { tournamentKeys } from "@/lib/tournaments/queries";
-import { deferred } from "./helpers/location";
+import { deferred } from "@/tests/helpers";
 
 const session = vi.hoisted(() => ({
   account: null as null | { accountRole: string; permissions: string[] },

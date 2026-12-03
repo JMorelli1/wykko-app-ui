@@ -80,7 +80,7 @@ Charts also need labels or patterns; their colors alone do not identify data.
 The existing multicolor logo retains a white backing in either mode. Photo
 backgrounds, overlays, and text have separate roles from application surfaces.
 
-`tests/theme.test.ts` checks alias resolution and text contrast of at least 4.5:1
+`tests/unit/app/theme.test.ts` checks alias resolution and text contrast of at least 4.5:1
 for the defined pairs in both modes, plus control border/focus contrast of at
 least 3:1 against their intended surfaces. These checks cover token pairs, not
 every possible arrangement of colors in a screen.

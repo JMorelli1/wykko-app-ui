@@ -1,7 +1,5 @@
-import { ApiError } from "@/lib/api/errors";
 import { expect, test } from "vitest";
 import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
-import { queryRetry } from "@/lib/query/client";
 
 test.each(["", "other=value"])("missing tournament identity: %s", (query) => {
   expect(parseTournamentId(new URLSearchParams(query))).toEqual({
@@ -33,17 +31,4 @@ test("workspace URLs preserve repeated query values, destination parameters and 
       7,
     ),
   ).toBe("/competitors?filter=a&filter=b&tournamentId=7&view=compact#roster");
-});
-test.each([400, 401, 403, 404, 409, 422])(
-  "does not retry HTTP %s",
-  (status) => {
-    expect(
-      queryRetry(0, new ApiError("REQUEST_FAILED", status, "Rejected")),
-    ).toBe(false);
-  },
-);
-test("retries transient reads once", () => {
-  const error = new ApiError("NETWORK_ERROR", 0, "Offline");
-  expect(queryRetry(0, error)).toBe(true);
-  expect(queryRetry(1, error)).toBe(false);
 });

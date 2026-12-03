@@ -10,7 +10,7 @@ import {
   validateTournamentForm,
 } from "@/lib/tournaments/form";
 import { tournamentSchema } from "@/lib/tournaments/types";
-import { plain } from "./helpers/location";
+import { plain } from "@/tests/helpers";
 
 const form = (
   date: string,
