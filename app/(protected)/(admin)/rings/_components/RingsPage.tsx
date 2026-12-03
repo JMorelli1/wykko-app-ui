@@ -1,3 +1,4 @@
+import { Alert } from "@/components/ui/alert";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
   useCallback,
@@ -35,17 +36,15 @@ type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
 const ringBadges = {
   unassigned: { label: "Unassigned", variant: "inactive" },
   assigned: { label: "Assigned", variant: "success" },
-  inUse: { label: "In Use", variant: "info" },
+  inUse: { label: "In use", variant: "info" },
   loading: { label: "Loading status…", variant: "inactive" },
   unavailable: { label: "Status unavailable", variant: "inactive" },
 } satisfies Record<string, NonNullable<DisplayCardProps["badge"]>>;
 
 export function RingsHeader({
-  tournamentName,
   actionBar,
   closed = false,
 }: {
-  tournamentName?: string;
   actionBar?: ReactNode;
   closed?: boolean;
 }) {
@@ -54,10 +53,7 @@ export function RingsHeader({
       title="Rings"
       eyebrow={closed ? "Tournament Closed" : "Tournament setup"}
       description={
-        tournamentName &&
-        (closed
-          ? `${tournamentName} · Competition spaces (read-only)`
-          : `${tournamentName} · Manage competition spaces`)
+        closed ? "Competition spaces (read-only)" : "Manage competition spaces"
       }
       actionBar={actionBar}
     />
@@ -126,7 +122,6 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
   return (
     <>
       <RingsHeader
-        tournamentName={tournament.name}
         closed={closed}
         actionBar={
           closed ? undefined : (
@@ -141,15 +136,16 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
         }
       />
 
-      <p role="status" className={styles.notice}>
-        {notice}
-      </p>
+      <Alert tone="success" message={notice} />
       {rings.length === 0 ? (
-        <p className={styles.empty}>
-          {closed
-            ? "No rings were configured for this tournament."
-            : "No rings yet. Add the first ring to get started."}
-        </p>
+        <Alert
+          tone="empty"
+          message={
+            closed
+              ? "No rings were configured for this tournament."
+              : "No rings yet. Add the first ring to get started."
+          }
+        />
       ) : (
         <DisplayCardGrid>
           {rings.map((ring) => {

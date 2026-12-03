@@ -4,19 +4,28 @@ import { Suspense, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import type { AccountRole } from "@/lib/auth/types";
 import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
 import { useSession } from "../Session";
-import { Button } from "../ui/button";
+import { AccountMenu } from "./AccountMenu";
+import { useQuery } from "@tanstack/react-query";
+import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
+import { tournamentOptions } from "@/lib/tournaments/queries";
+import { formatStart } from "@/lib/tournaments/datetime";
+import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 
 import styles from "./Menu.module.css";
 
-const tabs = [
-  { label: "Overview", href: "/overview" },
-  { label: "Scorekeepers", href: "/scorekeepers" },
-  { label: "Competitors", href: "/competitors" },
-  { label: "Events", href: "/events" },
-  { label: "Rings", href: "/rings" },
-];
+const tabs = {
+  admin: [
+    { label: "Overview", href: "/overview" },
+    { label: "Scorekeepers", href: "/scorekeepers" },
+    { label: "Competitors", href: "/competitors" },
+    { label: "Events", href: "/events" },
+    { label: "Rings", href: "/rings" },
+  ],
+  scorekeeper: [{ label: "My Events", href: "/myevents" }],
+};
 
 function centerActiveTab(nav: HTMLElement | null) {
   if (
@@ -43,7 +52,7 @@ function centerActiveTab(nav: HTMLElement | null) {
   });
 }
 
-function TournamentNavigation() {
+function TournamentNavigation({ role }: { role: AccountRole }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const identity = parseTournamentId(params);
@@ -57,13 +66,15 @@ function TournamentNavigation() {
     <nav
       ref={navigation}
       className={styles.tabs}
-      aria-label="Tournament navigation"
+      aria-label={
+        role === "admin" ? "Tournament navigation" : "Scorekeeper navigation"
+      }
     >
-      {tabs.map(({ label, href }) => {
+      {tabs[role].map(({ label, href }) => {
         const active =
           pathname === href ||
           (href === "/overview"
-            ? pathname === "/admin"
+            ? role === "admin" && pathname === "/admin"
             : pathname.startsWith(`${href}/`)) ||
           (href === "/competitors" &&
             /^\/tournaments\/[^/]+\/competitors\/?$/.test(pathname));
@@ -88,9 +99,46 @@ function TournamentNavigation() {
   );
 }
 
+function TournamentLabel({
+  tournament,
+}: {
+  tournament?: { name: string; startTimestamp: string; status?: string };
+}) {
+  const zone = useBrowserTimeZone();
+  return tournament ? (
+    <div className={styles.tournament}>
+      <strong>{tournament.name}</strong>
+      <small>
+        <time dateTime={tournament.startTimestamp}>
+          {formatStart(tournament.startTimestamp, zone)}
+        </time>
+        {tournament.status === "CLOSED" && " · Closed"}
+      </small>
+    </div>
+  ) : null;
+}
+function AdminTournament({ id }: { id: number }) {
+  const { data } = useQuery(tournamentOptions(id));
+  return <TournamentLabel tournament={data} />;
+}
+function AssignedTournament({ id }: { id: number }) {
+  const { account } = useSession();
+  const { data } = useQuery(assignedTournamentsOptions(account.id));
+  return (
+    <TournamentLabel tournament={data?.find((t) => t.tournamentId === id)} />
+  );
+}
+function HeaderTournament({ role }: { role: AccountRole }) {
+  const identity = parseTournamentId(useSearchParams());
+  if (identity.status !== "valid") return null;
+  return role === "admin" ? (
+    <AdminTournament id={identity.id} />
+  ) : (
+    <AssignedTournament id={identity.id} />
+  );
+}
 export default function Menu() {
-  const { account, status, busy, logout } = useSession();
-  const admin = status === "ready" && account.accountRole === "admin";
+  const { account, status } = useSession();
   return (
     <div className={styles.menu}>
       <div className={styles.topRow}>
@@ -103,13 +151,16 @@ export default function Menu() {
             priority
           />
         </div>
-        <Button disabled={busy} onClick={() => void logout()}>
-          {busy ? "Signing out…" : "Sign out"}
-        </Button>
+        {status === "ready" && (
+          <Suspense fallback={null}>
+            <HeaderTournament role={account.accountRole} />
+          </Suspense>
+        )}
+        <AccountMenu />
       </div>
-      {admin && (
+      {status === "ready" && (
         <Suspense fallback={null}>
-          <TournamentNavigation />
+          <TournamentNavigation role={account.accountRole} />
         </Suspense>
       )}
     </div>

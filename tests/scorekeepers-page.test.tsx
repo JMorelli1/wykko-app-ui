@@ -167,8 +167,10 @@ test("retries a failed roster request and shows the empty state", async () => {
   api.list.mockRejectedValueOnce(new ApiError("CONNECTION_ERROR"));
   api.list.mockResolvedValue([]);
   showRoster();
-  const alert = await screen.findByRole("alert");
-  fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Could not load scorekeepers.",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("No scorekeepers yet.")).toBeInTheDocument();
 });
 

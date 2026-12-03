@@ -7,7 +7,6 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { createTournamentClient } from "@/lib/tournaments/client";
 import { formatStart } from "@/lib/tournaments/datetime";
 import {
@@ -80,23 +79,31 @@ const TournamentList = () => {
       />
 
       {state.status === "loading" && (
-        <StatusMessage>Loading tournaments…</StatusMessage>
+        <Alert tone="loading" message="Loading tournaments…" />
       )}
 
       {state.status === "error" && (
-        <div className={styles.stack}>
-          <Alert {...tournamentNotice(state.error, "list")} />
-          <Button variant="outline" onClick={retry}>
-            Try again
-          </Button>
-        </div>
+        <Alert
+          {...tournamentNotice(state.error, "list")}
+          action={
+            <Button variant="outline" onClick={retry}>
+              Try again
+            </Button>
+          }
+        />
       )}
 
       {isEmpty && (
-        <div className={styles.empty}>
-          <p>No tournaments have been created yet.</p>
-          {createAction || <p>An administrator can create the first one.</p>}
-        </div>
+        <Alert
+          tone="empty"
+          message={
+            <>
+              <p>No tournaments have been created yet.</p>
+              {!canCreate && <p>An administrator can create the first one.</p>}
+            </>
+          }
+          action={createAction}
+        />
       )}
 
       {state.status === "ready" && state.tournaments.length > 0 && (

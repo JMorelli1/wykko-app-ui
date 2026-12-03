@@ -1,17 +1,16 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AssignmentFlag } from "@/components/AssignmentFlag/AssignmentFlag";
 import { DisplayCard } from "@/components/DisplayCard/DisplayCard";
 import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { cacheEvent, eventKeys } from "@/lib/events/queries";
+import { eventStatusBadges, readyToStartBadge } from "@/lib/events/status";
 import { isNotFound, redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
@@ -19,23 +18,21 @@ import {
   tournamentOptions,
 } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
+import { scorekeeperName } from "@/lib/users/client";
+import { scorekeepersOptions } from "@/lib/users/queries";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "../page.module.css";
 import {
   CreateEventDialog,
   DeleteEventDialog,
   EditEventDialog,
 } from "./EventDialogs";
-import { eventNotice } from "./eventNotice";
+import { eventNotice } from "@/lib/events/notice";
 
 type EventAction =
-  | { mode: "create" }
-  | { mode: "edit" | "delete"; event: SavedEvent };
-
-const statusBadges = {
-  SETUP: { label: "Setup", variant: "inactive" },
-  IN_PROGRESS: { label: "In progress", variant: "info" },
-  FINISHED: { label: "Finished", variant: "success" },
-} as const;
+  { mode: "create" } | { mode: "edit" | "delete"; event: SavedEvent };
 
 export function EventsList({ tournamentId }: { tournamentId: number }) {
   const router = useRouter();
@@ -47,15 +44,28 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   });
   const closed = isTournamentClosed(tournament.data);
   const events = useQuery(tournamentEventsOptions(tournamentId));
+  const scorekeepers = useQuery({
+    ...scorekeepersOptions(),
+    enabled:
+      events.data?.some((event) => event.scorekeeperId !== null) ?? false,
+  });
+  const scorekeeperNames = new Map(
+    scorekeepers.data?.map((user) => [user.id, scorekeeperName(user)]),
+  );
   const [action, setAction] = useState<EventAction>();
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  const visibleEvents =
+    events.data?.filter((event) => event.name.toLowerCase().includes(term)) ??
+    [];
   const actionTrigger = useRef<HTMLButtonElement>(null);
   const workspace = useRef<HTMLElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const focusTarget = useRef<"trigger" | "create">("trigger");
 
   useEffect(() => {
-    redirectIfSignedOut(events.error);
-  }, [events.error]);
+    [events.error, scorekeepers.error].some(redirectIfSignedOut);
+  }, [events.error, scorekeepers.error]);
 
   function detailsHref(eventId: number) {
     return `/events/${eventId}?tournamentId=${tournamentId}`;
@@ -112,7 +122,11 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   };
   const tournamentMissing = isNotFound(events.error);
   const listError = events.isError
-    ? eventNotice(events.error, "Unable to load events.", "Tournament")
+    ? eventNotice(
+        events.error,
+        events.data ? "Could not refresh events." : "Unable to load events.",
+        "Tournament",
+      )
     : undefined;
 
   return (
@@ -131,58 +145,91 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
             : "Manage event creation and view their current status in the tournament."
         }
         actionBar={
-          !tournamentMissing &&
-          !closed && (
-            <Button
-              ref={createButton}
-              onClick={(click) =>
-                openAction({ mode: "create" }, click.currentTarget)
-              }
-            >
-              Create event
-            </Button>
+          !tournamentMissing && (
+            <>
+              {!closed && (
+                <Button
+                  ref={createButton}
+                  onClick={(click) =>
+                    openAction({ mode: "create" }, click.currentTarget)
+                  }
+                >
+                  Create event
+                </Button>
+              )}
+              <Input
+                type="search"
+                aria-label="Search events"
+                placeholder="Search events"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </>
           )
         }
       />
       {listError && (
         <Alert
           title={listError.title}
-          message={
-            <>
-              {listError.message}{" "}
-              <Button variant="link" onClick={() => void events.refetch()}>
-                Try again
-              </Button>
-            </>
+          message={listError.message}
+          action={
+            <Button variant="link" onClick={() => void events.refetch()}>
+              Try again
+            </Button>
           }
         />
       )}
-      {events.isPending && <StatusMessage>Loading events…</StatusMessage>}
-      {events.data?.length === 0 && (
-        <StatusMessage>No events yet.</StatusMessage>
+      {events.isPending && <Alert tone="loading" message="Loading events…" />}
+      {events.isSuccess && events.data.length === 0 && (
+        <Alert tone="empty" message="No events yet." />
       )}
-      {!tournamentMissing && !!events.data?.length && (
+      {!tournamentMissing &&
+        !!events.data?.length &&
+        visibleEvents.length === 0 && (
+          <Alert tone="empty" message="No events match your search." />
+        )}
+      {!tournamentMissing && visibleEvents.length > 0 && (
         <DisplayCardGrid>
-          {events.data.map((event) => (
+          {visibleEvents.map((event) => (
             <DisplayCard
               key={event.eventId}
               title={event.name}
-              badge={statusBadges[event.status]}
+              badge={
+                event.status === "SETUP" &&
+                event.ring &&
+                event.scorekeeperId !== null
+                  ? readyToStartBadge
+                  : eventStatusBadges[event.status]
+              }
               fields={[
                 {
                   id: "ring",
-                  label: "Current Ring",
-                  value: event.ring?.name ?? "Not assigned",
+                  label: "Ring",
+                  value: <AssignmentFlag name={event.ring?.name ?? null} />,
                 },
                 {
-                  id: "competitors",
-                  label: "Competitors Registered",
-                  value: event.entryCount ?? "Unavailable",
+                  id: "scorekeeper",
+                  label: "Scorekeeper",
+                  value: (
+                    <AssignmentFlag
+                      name={
+                        event.scorekeeperId === null
+                          ? null
+                          : (scorekeeperNames.get(event.scorekeeperId) ??
+                            `Scorekeeper #${event.scorekeeperId}`)
+                      }
+                    />
+                  ),
                 },
                 {
                   id: "judges",
                   label: "Judge Positions",
                   value: event.judgeCount,
+                },
+                {
+                  id: "competitors",
+                  label: "Competitors Registered",
+                  value: event.entryCount ?? "Unavailable",
                 },
               ]}
               actions={

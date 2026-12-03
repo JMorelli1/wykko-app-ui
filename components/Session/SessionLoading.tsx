@@ -1,8 +1,9 @@
+import { Alert } from "@/components/ui/alert";
 const SessionLoading = () => {
   return (
     <div>
       <main>
-        <p role="status">Checking your session…</p>
+        <Alert tone="loading" message="Checking your session…" />
       </main>
     </div>
   );

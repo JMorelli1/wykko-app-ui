@@ -10,6 +10,7 @@ type PageContentHeaderProps = {
   description?: ReactNode;
   extraActions?: ReactNode;
   actionBar?: ReactNode;
+  className?: string;
 };
 
 export function PageContentHeader({
@@ -21,9 +22,16 @@ export function PageContentHeader({
   description,
   extraActions,
   actionBar,
+  className,
 }: PageContentHeaderProps) {
   return (
-    <div className={styles.pageContentHeader}>
+    <div
+      className={
+        className
+          ? `${styles.pageContentHeader} ${className}`
+          : styles.pageContentHeader
+      }
+    >
       <div
         className={styles.header}
         data-inline-actions={inlineActions || undefined}

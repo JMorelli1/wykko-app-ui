@@ -15,6 +15,10 @@ const usersSchema = z.array(userSchema);
 
 export type UserAccount = z.infer<typeof userSchema>;
 
+export function scorekeeperName({ firstName, lastName, email }: UserAccount) {
+  return firstName && lastName ? `${firstName} ${lastName}` : email;
+}
+
 export function createUserClient() {
   const api = createApiClient();
 

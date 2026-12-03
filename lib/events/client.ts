@@ -1,6 +1,6 @@
-import { refine, z } from "zod";
+import { z } from "zod";
 import { createApiClient } from "@/lib/api/client";
-import { ringSchema } from "../tournaments/types";
+import { ringListSchema, ringSchema } from "../tournaments/types";
 
 const eventSchema = z
   .object({
@@ -50,6 +50,13 @@ export function createEventClient(tournamentId: number) {
     scopedEvent.refine((event) => event.eventId === eventId);
 
   return {
+    listAvailableRings: (eventId: number) =>
+      api.request(
+        `${item(eventId)}/available-rings`,
+        ringListSchema.refine((rings) =>
+          rings.every((ring) => ring.tournamentId === tournamentId),
+        ),
+      ),
     list: () =>
       api.request(
         base,

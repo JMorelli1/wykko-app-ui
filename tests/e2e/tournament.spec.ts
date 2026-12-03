@@ -21,7 +21,9 @@ async function signIn(page: Page, email = "admin@example.com") {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/overview(?:\?|$)/);
+  await expect(page).toHaveURL(
+    email.startsWith("scorekeeper") ? "/myevents" : /\/overview(?:\?|$)/,
+  );
 }
 
 async function fillTournament(page: Page, name = "Sunshine Classic") {
@@ -136,7 +138,7 @@ test("a scorekeeper cannot see or use the tournament workflow", async ({
 }) => {
   await signIn(page, "scorekeeper@example.com");
   await expect(
-    page.getByRole("heading", { name: "Scorekeeper Overview Page" }),
+    page.getByText("No events are assigned to you yet."),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create Tournament" }),

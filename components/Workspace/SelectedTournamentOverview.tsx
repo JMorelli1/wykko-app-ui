@@ -6,10 +6,10 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import { Highlight } from "@/components/Highlight/Highlight";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { QueryBoundary } from "@/components/Query/QueryBoundary";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { StatusMessage } from "@/components/ui/status-message";
 import { rosterOptions } from "@/lib/competitors/queries";
 import {
   tournamentEventsOptions,
@@ -97,10 +97,10 @@ export default function SelectedTournamentOverview({
 
       {closed && (
         <div className={styles.closedNotice}>
-          <StatusMessage>
-            This tournament is closed. Data and results remain viewable, and no
-            further changes can be made.
-          </StatusMessage>
+          <Alert
+            tone="info"
+            message="This tournament is closed. Data and results remain viewable, and no further changes can be made."
+          />
         </div>
       )}
 
@@ -207,10 +207,11 @@ function TournamentActivity({
           )}
         </div>
         {events.length === 0 ? (
-          <div className={styles.noEvents}>
-            <h3>No Events</h3>
-            {!closed && <p>Create a new event to get started</p>}
-          </div>
+          <Alert
+            tone="empty"
+            title={<h3>No Events</h3>}
+            message={closed ? undefined : "Create a new event to get started"}
+          />
         ) : (
           <ul className={styles.eventList} role="list">
             {events.map((event) => {

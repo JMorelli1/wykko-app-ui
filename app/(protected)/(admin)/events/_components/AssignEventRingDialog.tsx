@@ -9,7 +9,7 @@ import {
   tournamentEventsOptions,
   tournamentRingsOptions,
 } from "@/lib/tournaments/queries";
-import { EventSelectionDialog } from "./EventSelectionDialog";
+import { EventSelectionDialog } from "@/components/EventSelectionDialog/EventSelectionDialog";
 
 export function AssignEventRingDialog({
   event: saved,
@@ -63,6 +63,7 @@ export function AssignEventRingDialog({
       title={ringAction}
       eventName={saved.name}
       label="Ring"
+      mode="single"
       options={(rings.data ?? [])
         .filter(
           ({ ringId }) =>
@@ -78,7 +79,7 @@ export function AssignEventRingDialog({
       }
       loadError={rings.error ?? events.error}
       onRetry={() => void refreshRingChoices()}
-      onSave={assignRing}
+      onSave={([ringId]) => assignRing(ringId)}
     />
   );
 }

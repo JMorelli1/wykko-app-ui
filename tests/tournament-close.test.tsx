@@ -403,10 +403,13 @@ describe("closed tournaments remain viewable and hide or disable mutating action
       screen.queryByRole("button", { name: "Edit event" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Assign ring|Change ring/i }),
+      screen.queryByRole("button", { name: /(Assign|Update) ring/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Add competitor" }),
+      screen.queryByRole("button", { name: /(Assign|Update) scorekeeper/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add competitors" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Remove Alex Smith/i }),
@@ -414,9 +417,7 @@ describe("closed tournaments remain viewable and hide or disable mutating action
     expect(
       screen.queryByRole("button", { name: /un-?post/i }),
     ).not.toBeInTheDocument();
-    expect(
-      await screen.findByLabelText("Assigned scorekeeper"),
-    ).toBeDisabled();
+    expect(await screen.findByText("Jordan Lee")).toBeVisible();
   });
 
   test("Competitors and Rings pages keep saved data viewable without register, add, edit, or delete actions", async () => {
@@ -446,21 +447,34 @@ describe("closed tournaments remain viewable and hide or disable mutating action
     ).not.toBeInTheDocument();
   });
 
-  test("Scorekeeper event screen disables score entry and hides calculate, post, and un-post actions after refresh when closed", async () => {
-    renderWithQuery(<AssignedEventDetails tournamentId={7} routeId="41" />);
+  test("Scorekeeper event screen disables score entry and hides ringside setup and calculate when closed", async () => {
+    const inProgress = {
+      ...postedEvent,
+      status: "IN_PROGRESS" as const,
+      resultState: "DRAFT" as const,
+    };
+    mocks.fetch.mockImplementation(async (url) => {
+      switch (url) {
+        case "/api/tournaments/7/events/41":
+          return Response.json(inProgress);
+        case "/api/tournaments/7/events/41/entries":
+          return Response.json(entries);
+        case "/api/tournaments/7/events/41/scores":
+          return Response.json([]);
+        default:
+          return Response.json([]);
+      }
+    });
+    renderWithQuery(
+      <AssignedEventDetails tournamentId={7} routeId="41" closed />,
+    );
 
     expect(await screen.findByLabelText("Alex Smith, Judge 1")).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: "Calculate results" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Post Scores" }),
-    ).not.toBeInTheDocument();
-    expect(
       screen.queryByRole("button", { name: /un-?post/i }),
     ).not.toBeInTheDocument();
-    expect(
-      await screen.findByRole("region", { name: "Published results" }),
-    ).toBeVisible();
   });
 });

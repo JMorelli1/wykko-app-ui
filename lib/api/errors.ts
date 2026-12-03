@@ -19,7 +19,7 @@ const errorResponseSchema = z.object({
 const messages = new Map([
   [
     "CONNECTION_ERROR",
-    "Unable to reach the service. Check the API and try again.",
+    "Unable to reach the service. Check your connection and try again.",
   ],
   ["INVALID_RESPONSE", "The server returned details we couldn’t read."],
   ["CSRF_REFRESH_FAILED", "Unable to prepare your request."],

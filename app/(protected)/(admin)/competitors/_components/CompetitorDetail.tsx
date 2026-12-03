@@ -37,19 +37,17 @@ export function useCompetitorDetail(
           ? "Could not refresh competitor details."
           : "Could not load competitor details."
       }
-      message={
-        <>
-          <p>{requestMessage(error)}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy || isFetching}
-            onClick={() => void refetch()}
-          >
-            Try again
-          </Button>
-        </>
+      message={requestMessage(error)}
+      action={
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy || isFetching}
+          onClick={() => void refetch()}
+        >
+          Try again
+        </Button>
       }
     />
   );
@@ -58,7 +56,7 @@ export function useCompetitorDetail(
     competitor: data,
     loading:
       !data && isFetching ? (
-        <p role="status">Loading competitor details…</p>
+        <Alert tone="loading" message="Loading competitor details…" />
       ) : null,
     feedback,
   };

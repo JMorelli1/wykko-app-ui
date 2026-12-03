@@ -1,6 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render as rtlRender,
+  screen,
+  within,
+} from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import Menu from "@/components/Menu";
 import { PageLayout } from "@/components/PageLayout";
@@ -10,7 +15,11 @@ const mocks = vi.hoisted(() => ({
   pathname: "/overview",
   params: new URLSearchParams(),
   session: {
-    account: { accountRole: "admin" },
+    account: {
+      accountRole: "admin",
+      firstName: "Alex",
+      email: "alex@example.com",
+    },
     status: "ready",
     busy: false,
     logout: vi.fn(),
@@ -92,7 +101,6 @@ test.each(["/admin/tournaments", "/events-other", "/tournaments/3"])(
 );
 
 test.each([
-  ["scorekeeper", "ready"],
   ["admin", "checking"],
   ["admin", "unavailable"],
   ["admin", "forbidden"],
@@ -101,6 +109,7 @@ test.each([
   mocks.session.status = status;
   render(<Menu />);
   expect(screen.getByRole("img", { name: "RingReady" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
   expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   expect(
@@ -108,12 +117,55 @@ test.each([
   ).not.toBeInTheDocument();
 });
 
+test.each([
+  ["/overview", "", "", false],
+  ["/myevents", "", "", true],
+  ["/myevents", "tournamentId=7", "?tournamentId=7", true],
+  ["/myevents/4", "tournamentId=7", "?tournamentId=7", true],
+  ["/overview", "tournamentId=bad", "", false],
+])(
+  "links scorekeepers to assigned work from %s with query %s",
+  (pathname, params, query, active) => {
+    mocks.session.account.accountRole = "scorekeeper";
+    mocks.pathname = pathname;
+    mocks.params = new URLSearchParams(params);
+    render(<Menu />);
+    const tab = screen.getByRole("link", { name: "My Events" });
+    expect(tab.getAttribute("aria-current")).toBe(active ? "page" : null);
+    expect(tab).toHaveAttribute("href", "/myevents" + query);
+    expect(screen.queryByRole("link", { name: "Overview" })).toBeNull();
+  },
+);
+
+test("shows the account email when a display name is unavailable", () => {
+  const previous = mocks.session.account.firstName;
+  try {
+    mocks.session.account.firstName = "";
+    render(<Menu />);
+    expect(
+      screen.getByRole("button", { name: "Account menu for alex@example.com" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  } finally {
+    mocks.session.account.firstName = previous;
+  }
+});
+test("lists the account details in the account menu", () => {
+  render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
+  const panel = screen.getByRole("button", { name: "Sign out" }).parentElement!;
+  expect(within(panel).getByText("alex@example.com")).toBeInTheDocument();
+  expect(within(panel).getByText("Administrator")).toBeInTheDocument();
+});
 test("signs out and prevents another click while busy", () => {
   const view = render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
   fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
   expect(mocks.session.logout).toHaveBeenCalledTimes(1);
   mocks.session.busy = true;
   view.rerender(<Menu />);
+  if (!screen.queryByRole("button", { name: "Signing out…" }))
+    fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
   const button = screen.getByRole("button", { name: "Signing out…" });
   expect(button).toBeDisabled();
   fireEvent.click(button);

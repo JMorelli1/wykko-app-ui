@@ -49,10 +49,14 @@ export default function SessionRecovery({
 
   return (
     <PageLayout showMenu={showMenu}>
-      <Alert {...recovery.notice} />
-      <Button onClick={onRetry ?? recovery.defaultAction}>
-        {recovery.buttonText}
-      </Button>
+      <Alert
+        {...recovery.notice}
+        action={
+          <Button onClick={onRetry ?? recovery.defaultAction}>
+            {recovery.buttonText}
+          </Button>
+        }
+      />
     </PageLayout>
   );
 }

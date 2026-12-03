@@ -1,15 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { PageLayout } from "@/components/PageLayout";
 import { SessionBoundary } from "@/components/Session";
 import { TournamentScope } from "@/components/TournamentScope/TournamentScope";
 import { Button } from "@/components/ui/button";
 import { tournamentHref } from "@/lib/tournaments/url";
-import { TournamentCreationDialog } from "./TournamentCreationDialog";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
 import SelectedTournamentOverview from "./SelectedTournamentOverview";
+import { TournamentCreationDialog } from "./TournamentCreationDialog";
+
 import styles from "./AdminOverviewPage.module.css";
 
 export default function AdminOverviewPage() {

@@ -46,6 +46,7 @@ export function createScoreClient(tournamentId: number, eventId: number) {
     calculate: () =>
       api.request(`${base}/calculate`, scopedResults, { method: "POST" }),
     post: () => api.empty(`${base}/post`, { method: "POST" }),
+    unpost: () => api.empty(`${base}/unpost`, { method: "POST" }),
     published: () => api.request(`${base}/published`, scopedResults),
     list: () =>
       api.request(

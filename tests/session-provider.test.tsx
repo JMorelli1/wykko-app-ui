@@ -63,6 +63,13 @@ function TestPage() {
   );
 }
 
+function clickSignOut() {
+  const trigger = screen.getByRole("button", { name: /Account menu/ });
+  if (trigger.getAttribute("aria-expanded") === "false")
+    fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+}
+
 async function renderSession() {
   const view = render(
     <SessionProvider initialAccount={account}>
@@ -126,7 +133,7 @@ test("an in-flight session check cannot replace logout state", async () => {
   client.me.mockReturnValueOnce(check.promise);
   client.logout.mockReturnValueOnce(logout.promise);
   fireEvent.focus(window);
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  clickSignOut();
   fireEvent.focus(window);
   expect(client.me).toHaveBeenCalledTimes(2);
   await act(async () => check.reject(new ApiError("CONNECTION_ERROR")));
@@ -181,7 +188,7 @@ test.each(["signed-out", "expired"] as const)(
     }
     client.me.mockRejectedValue(new ApiError("UNAUTHENTICATED"));
 
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    clickSignOut();
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(`/login?reason=${reason}`),
     );
@@ -271,7 +278,7 @@ test("successful logout clears query data while a rejected logout retains it", a
   await waitFor(() => expect(client.me).toHaveBeenCalled());
   cache.setQueryData(["private-record"], "Current account data");
   client.logout.mockRejectedValueOnce(new ApiError("FORBIDDEN"));
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  clickSignOut();
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled(),
   );
@@ -288,7 +295,7 @@ test("successful logout clears query data while a rejected logout retains it", a
     }),
   );
   client.logout.mockResolvedValueOnce(undefined);
-  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  clickSignOut();
   await waitFor(() =>
     expect(replace).toHaveBeenCalledWith("/login?reason=signed-out"),
   );

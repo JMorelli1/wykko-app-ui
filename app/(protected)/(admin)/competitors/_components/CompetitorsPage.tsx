@@ -105,7 +105,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
   };
 
   return (
-    <>
+    <section>
       <CompetitorsHeader
         extraActions={
           <Button
@@ -143,41 +143,41 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
         }
       />
       {roster.error && (
-        <p role="alert">
-          Could not refresh roster. {requestMessage(roster.error)}
-        </p>
+        <Alert
+          title="Could not refresh roster."
+          message={requestMessage(roster.error)}
+        />
       )}
       {tournament.error && (
-        <p role="alert">
-          Could not refresh tournament. {requestMessage(tournament.error)}{" "}
-          <Button
-            type="button"
-            variant="link"
-            onClick={() => void tournament.refetch()}
-          >
-            Try again
-          </Button>
-        </p>
+        <Alert
+          title="Could not refresh tournament."
+          message={requestMessage(tournament.error)}
+          action={
+            <Button
+              type="button"
+              variant="link"
+              onClick={() => void tournament.refetch()}
+            >
+              Try again
+            </Button>
+          }
+        />
       )}
-      <p className={styles.count}>
-        <b>Total competitors: {roster.data.length}</b>
-      </p>
-      {notice && (
-        <div className={styles.notice}>
-          <Alert tone="success" message={notice} />
-        </div>
-      )}
-      {roster.data.length === 0 && (
-        <p className={styles.empty}>
-          {closed
-            ? "No competitors were registered for this tournament."
-            : "No competitors registered yet. Add the first competitor above."}
-        </p>
+      <Alert tone="success" message={notice} />
+      {roster.isSuccess && roster.data.length === 0 && (
+        <Alert
+          tone="empty"
+          message={
+            closed
+              ? "No competitors were registered for this tournament."
+              : "No competitors registered yet. Add the first competitor above."
+          }
+        />
       )}
       {roster.data.length > 0 && filtered.length === 0 && (
-        <p className={styles.empty}>No competitors match your search.</p>
+        <Alert tone="empty" message="No competitors match your search." />
       )}
-      <CommonList>
+      <CommonList totalTitle="Total competitors">
         {filtered.map((entry) => (
           <CommonListItem
             key={entry.registrationId}
@@ -229,6 +229,6 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
           deleteError={mutations.remove.error}
         />
       )}
-    </>
+    </section>
   );
 }

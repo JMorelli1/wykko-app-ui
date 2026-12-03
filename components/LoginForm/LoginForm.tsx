@@ -88,7 +88,6 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
     return () => {
       active = false;
       unsubscribe();
-      setTimeout(() => setNotice(undefined), 5000);
     };
   }, [client]);
 
@@ -163,7 +162,13 @@ const LoginForm = ({ reason, unavailable = false }: LoginFormProps) => {
           : "Welcome back"}
       </h1>
       <p className={styles.subtitle}>Sign in to your tournament workspace.</p>
-      {notice && <Alert {...notice} />}
+      {notice?.tone !== "success" && notice && <Alert {...notice} />}
+      <Alert
+        tone="success"
+        title={notice?.tone === "success" ? notice.title : undefined}
+        message={notice?.tone === "success" ? notice.message : undefined}
+        autoDismiss={destination ? false : undefined}
+      />
       {destination ? (
         <Button
           className={styles.submit}

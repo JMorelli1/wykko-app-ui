@@ -147,7 +147,9 @@ function LoadAccountDialog({ id, ...props }: DialogProps & { id: number }) {
     <ConfiguredDialog
       config={{
         title: "Edit Scorekeeper",
-        body: detail.isFetching && <p role="status">Loading scorekeeper…</p>,
+        body: detail.isFetching && (
+          <Alert tone="loading" message="Loading scorekeeper…" />
+        ),
         feedback: detail.isError && (
           <Alert
             title="Could not load scorekeeper."
@@ -301,7 +303,7 @@ function ProfileDialog({
                 }
               />
             )}
-            {notice && <p role="status">{notice}</p>}
+            <Alert tone="success" message={notice} autoDismiss={false} />
           </FormLayout>
         ),
         feedback: form.error && (
