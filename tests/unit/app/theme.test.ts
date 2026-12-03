@@ -91,6 +91,10 @@ test.each([false, true])("text pairs meet 4.5:1 with dark=%s", (dark) => {
     ]);
   }
   pairs.push(["nav-foreground", "nav-background"]);
+  pairs.push(["nav-foreground", "nav-strip-background"]);
+  pairs.push(["nav-foreground", "nav-strip-hover"]);
+  for (const text of ["primary", "secondary"])
+    pairs.push([`text-${text}`, "action-quiet-hover"]);
   pairs.push(["nav-active-foreground", "nav-hover-background"]);
   pairs.push(["table-header-foreground", "table-header-background"]);
   for (const row of ["background", "alternate", "hover"])

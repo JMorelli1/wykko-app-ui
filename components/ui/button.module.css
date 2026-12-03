@@ -6,7 +6,7 @@
   gap: var(--wykko-space-2);
   min-height: 2.75rem;
   padding: var(--wykko-space-2) var(--wykko-space-4);
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--wykko-radius-sm);
   background: var(--wykko-action-primary-background);
   color: var(--wykko-action-primary-foreground);
@@ -16,7 +16,10 @@
   line-height: 1.45;
   text-decoration: none;
   cursor: pointer;
-  transition: background 150ms;
+  transition:
+    background 150ms,
+    border-color 150ms,
+    color 150ms;
 }
 
 .button:hover:not(:disabled):not([data-disabled]) {
@@ -28,10 +31,14 @@
   outline-offset: 3px;
 }
 
-/* Variants */
+/*
+ * Variants, loudest to quietest: default (filled), secondary (tonal),
+ * outline (neutral edge), ghost (no chrome), link. Outline and ghost sit on
+ * whatever surface holds them and share one neutral hover.
+ */
 .button[data-variant="outline"] {
-  border-color: var(--wykko-control-border);
-  background: var(--wykko-control-background);
+  border-color: var(--wykko-action-outline-border);
+  background: transparent;
   color: var(--wykko-text-primary);
 }
 
@@ -40,7 +47,11 @@
   color: var(--wykko-action-secondary-foreground);
 }
 
-.button[data-variant="ghost"],
+.button[data-variant="ghost"] {
+  background: transparent;
+  color: var(--wykko-text-secondary);
+}
+
 .button[data-variant="link"] {
   background: transparent;
   color: var(--wykko-text-link);
@@ -56,14 +67,19 @@
   color: var(--wykko-action-danger-background);
 }
 
-.button[data-variant="outline"]:hover:not(:disabled):not([data-disabled]),
-.button[data-variant="secondary"]:hover:not(:disabled):not([data-disabled]),
-.button[data-variant="ghost"]:hover:not(:disabled):not([data-disabled]) {
+.button[data-variant="secondary"]:hover:not(:disabled):not([data-disabled]) {
   background: var(--wykko-action-secondary-hover);
+  color: var(--wykko-action-secondary-hover-foreground);
 }
 
-.button[data-variant="secondary"]:hover:not(:disabled):not([data-disabled]) {
-  color: var(--wykko-action-secondary-hover-foreground);
+.button[data-variant="outline"]:hover:not(:disabled):not([data-disabled]),
+.button[data-variant="ghost"]:hover:not(:disabled):not([data-disabled]) {
+  background: var(--wykko-action-quiet-hover);
+  color: var(--wykko-text-primary);
+}
+
+.button[data-variant="outline"]:hover:not(:disabled):not([data-disabled]) {
+  border-color: var(--wykko-action-outline-hover-border);
 }
 
 .button[data-variant="link"]:hover:not(:disabled):not([data-disabled]) {
@@ -78,7 +94,7 @@
 
 .button[data-variant]:disabled,
 .button[data-variant][data-disabled] {
-  border-color: transparent;
+  border-color: var(--wykko-action-disabled-border);
   background: var(--wykko-action-disabled-background);
   color: var(--wykko-action-disabled-foreground);
   cursor: not-allowed;

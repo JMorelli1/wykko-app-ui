@@ -9,6 +9,7 @@
   gap: var(--wykko-space-4);
   min-height: 4rem;
   padding: var(--wykko-space-2) var(--wykko-space-6);
+  border-block-end: 1px solid var(--wykko-border-default);
 }
 
 .brand {
@@ -65,10 +66,11 @@
   color: var(--wykko-text-muted);
 }
 
-/* Tournament tabs */
+/* Tournament tabs sit on their own tinted strip below the brand bar. */
 .tabs {
   display: flex;
   overflow-x: auto;
+  background: var(--wykko-nav-strip-background);
   white-space: nowrap;
 }
 
@@ -84,7 +86,7 @@
 
 .tabs a:hover {
   border-color: var(--wykko-nav-hover-indicator);
-  background: var(--wykko-nav-hover-background);
+  background: var(--wykko-nav-strip-hover);
 }
 
 /* After :hover so the active tab keeps its indicator while hovered. */

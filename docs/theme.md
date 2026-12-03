@@ -30,10 +30,11 @@ and Tailwind aliases.
 | Page, card, popover, subdued sections             | `--wykko-surface-{canvas,card,popover,subtle}`                                                                                         |
 | Main, secondary, muted, disabled text and links   | `--wykko-text-{primary,secondary,muted,disabled,link}`                                                                                 |
 | Decorative dividers or stronger outlines          | `--wykko-border-{default,strong}`                                                                                                      |
-| Primary, secondary, destructive, disabled actions | `--wykko-action-{primary,secondary,danger,disabled}-{background,foreground}`                                                           |
+| Primary, secondary, destructive, disabled actions | `--wykko-action-{primary,secondary,danger,disabled}-{background,foreground}`, `--wykko-action-disabled-border`                         |
 | Enabled action hover colors                       | `--wykko-action-{primary,secondary,danger}-hover`                                                                                      |
+| Outline and ghost button edges and hover          | `--wykko-action-outline-{border,hover-border}`, `--wykko-action-quiet-hover`                                                           |
 | Inputs and keyboard focus                         | `--wykko-control-{background,border,focus-ring}`                                                                                       |
-| Navigation                                        | `--wykko-nav-{background,foreground,hover-background,active-background,active-foreground,indicator}`                                   |
+| Navigation                                        | `--wykko-nav-{background,foreground,hover-background,active-background,active-foreground,indicator,strip-background,strip-hover}`      |
 | Initials badges and highlighted summaries         | `--wykko-brand-subtle`, `--wykko-brand-subtle-foreground`                                                                              |
 | Success, warning, error, information              | `--wykko-status-{success,warning,error,info}-{background,foreground,border}`                                                           |
 | Tables                                            | `--wykko-table-{header-background,row-alternate,row-hover,divider}`                                                                    |
@@ -69,7 +70,14 @@ Keep paired backgrounds and foregrounds together. Table headers have a separate
 `--wykko-table-row-foreground`, with `--wykko-table-row-background` for ordinary
 rows. Use `control-border` for input
 outlines; `border-default` is a decorative divider and may have lower contrast.
-Use a visible focus ring in addition to hover styling. Disabled actions use their
+Use a visible focus ring in addition to hover styling.
+
+Buttons step down in emphasis: default is a filled indigo action, secondary a
+tonal indigo fill with no border, outline a neutral edge on the surrounding
+surface, and ghost bare muted text. Secondary stays chromatic so it never looks
+like the grey disabled state. Outline borders are lighter than form-control
+borders so buttons are not mistaken for fields; the label identifies the button
+and the edge firms up on hover. Disabled actions use their
 own background and foreground rather than fading enabled text.
 
 Success is green, warning amber, error rose, information indigo, and inactive gray.

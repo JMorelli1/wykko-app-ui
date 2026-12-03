@@ -24,11 +24,16 @@
   --wykko-action-primary-hover: var(--wykko-indigo-700);
   --wykko-action-primary-foreground: var(--wykko-white);
 
-  /* Secondary actions */
-  --wykko-action-secondary-background: var(--wykko-violet-100);
-  --wykko-action-secondary-hover: var(--wykko-violet-200);
+  /* Secondary actions: a tonal indigo fill, chromatic so it never reads as disabled */
+  --wykko-action-secondary-background: var(--wykko-indigo-100);
+  --wykko-action-secondary-hover: var(--wykko-indigo-200);
   --wykko-action-secondary-foreground: var(--wykko-indigo-700);
   --wykko-action-secondary-hover-foreground: var(--wykko-indigo-800);
+
+  /* Outline and ghost actions: neutral, lighter-edged than form controls */
+  --wykko-action-outline-border: var(--wykko-neutral-300);
+  --wykko-action-outline-hover-border: var(--wykko-neutral-500);
+  --wykko-action-quiet-hover: var(--wykko-neutral-100);
 
   /* Destructive actions */
   --wykko-action-danger-background: var(--wykko-rose-700);
@@ -39,6 +44,7 @@
   /* Disabled actions */
   --wykko-action-disabled-background: var(--wykko-neutral-150);
   --wykko-action-disabled-foreground: var(--wykko-neutral-550);
+  --wykko-action-disabled-border: var(--wykko-action-disabled-background);
 
   /* Form controls */
   --wykko-control-background: var(--wykko-white);
@@ -53,6 +59,8 @@
   --wykko-nav-active-foreground: var(--wykko-indigo-800);
   --wykko-nav-indicator: var(--wykko-indigo-700);
   --wykko-nav-hover-indicator: var(--wykko-indigo-200);
+  --wykko-nav-strip-background: var(--wykko-violet-50);
+  --wykko-nav-strip-hover: var(--wykko-violet-100);
 
   /* Avatars */
   --wykko-avatar-background: var(--wykko-neutral-700);
@@ -145,20 +153,28 @@
   --wykko-action-primary-foreground: var(--wykko-indigo-950);
 
   /* Secondary actions */
-  --wykko-action-secondary-background: var(--wykko-neutral-800);
-  --wykko-action-secondary-hover: var(--wykko-neutral-700);
-  --wykko-action-secondary-foreground: var(--wykko-neutral-50);
-  --wykko-action-secondary-hover-foreground: var(--wykko-neutral-50);
+  --wykko-action-secondary-background: var(--wykko-indigo-950);
+  --wykko-action-secondary-hover: var(--wykko-indigo-900);
+  --wykko-action-secondary-foreground: var(--wykko-indigo-200);
+  --wykko-action-secondary-hover-foreground: var(--wykko-indigo-100);
+
+  /* Outline and ghost actions */
+  --wykko-action-outline-border: var(--wykko-neutral-550);
+  --wykko-action-outline-hover-border: var(--wykko-neutral-400);
+  --wykko-action-quiet-hover: var(--wykko-neutral-800);
 
   /* Destructive actions */
   --wykko-action-danger-background: var(--wykko-rose-300);
-  --wykko-action-danger-hover: var(--wykko-rose-50);
+  /* Hover deepens to a red tint, mirroring light mode's pale tint. */
+  --wykko-action-danger-hover: var(--wykko-rose-900);
   --wykko-action-danger-foreground: var(--wykko-rose-950);
-  --wykko-action-danger-hover-foreground: var(--wykko-action-danger-foreground);
+  --wykko-action-danger-hover-foreground: var(--wykko-rose-50);
 
   /* Disabled actions */
   --wykko-action-disabled-background: var(--wykko-neutral-800);
   --wykko-action-disabled-foreground: var(--wykko-neutral-400);
+  /* The fill barely differs from a card, so a quiet edge keeps the shape visible. */
+  --wykko-action-disabled-border: var(--wykko-neutral-700);
 
   /* Form controls */
   --wykko-control-background: var(--wykko-neutral-950);
@@ -173,6 +189,8 @@
   --wykko-nav-active-foreground: var(--wykko-indigo-200);
   --wykko-nav-indicator: var(--wykko-indigo-300);
   --wykko-nav-hover-indicator: var(--wykko-neutral-400);
+  --wykko-nav-strip-background: var(--wykko-neutral-950);
+  --wykko-nav-strip-hover: var(--wykko-neutral-800);
 
   /* Avatars */
   --wykko-avatar-background: var(--wykko-neutral-700);
