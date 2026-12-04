@@ -8,7 +8,7 @@
   composes: hint from "@/components/ui/patterns.module.css";
 }
 
-.closedNotice {
+.notice {
   margin-block-end: var(--wykko-space-4);
   padding: var(--wykko-space-3) var(--wykko-space-4);
   border: 1px solid var(--wykko-border-default);

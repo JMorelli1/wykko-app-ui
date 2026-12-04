@@ -85,19 +85,11 @@ function AssignedTournament({
     );
   if (!tournaments)
     return <Alert tone="loading" message="Loading assignments…" />;
+  // Scorekeepers switch tournaments from the account menu.
   if (tournament)
-    return (
-      <>
-        {tournaments.length > 1 && (
-          <LinkButton variant="link" href={chooseHref}>
-            Switch tournament
-          </LinkButton>
-        )}
-        {children(tournament.tournamentId, {
-          closed: tournament.status === "CLOSED",
-        })}
-      </>
-    );
+    return children(tournament.tournamentId, {
+      closed: tournament.status === "CLOSED",
+    });
   if (id)
     return (
       <Alert

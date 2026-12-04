@@ -285,8 +285,12 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
     judgeCount: 7,
   });
   await expect(creation).toHaveCount(0);
-  await expect(page).toHaveURL("/events/6?tournamentId=42");
-  await expect(page.getByRole("heading", { name: "Kata" })).toBeFocused();
+  await expect(page).toHaveURL(/\/events\?tournamentId=42$/);
+  await expect(page.getByText('Event "Kata" created.')).toBeVisible();
+  await expect(
+    page.getByRole("article", { name: "Kata", exact: true }),
+  ).toBeVisible();
+  await expect(createAction).toBeFocused();
 });
 
 test("manages an event and shows when its assignments are ready", async ({

@@ -6,10 +6,11 @@ import {
   fireEvent,
   render as rtlRender,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   pathname: "/overview",
@@ -44,9 +45,11 @@ function render(node: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return rtlRender(
-    <QueryClientProvider client={client}>{node}</QueryClientProvider>,
-  );
+  return rtlRender(node, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
 }
 
 beforeEach(() => {
@@ -57,6 +60,29 @@ beforeEach(() => {
   mocks.session.busy = false;
   mocks.session.logout.mockReset();
 });
+afterEach(() => vi.unstubAllGlobals());
+
+const assignments = [
+  {
+    tournamentId: 5,
+    name: "Spring Open",
+    status: "ACTIVE",
+    startTimestamp: "2026-04-11T14:00:00Z",
+  },
+  {
+    tournamentId: 8,
+    name: "Winter Cup",
+    status: "CLOSED",
+    startTimestamp: "2026-12-01T15:00:00Z",
+  },
+];
+function assignedTo(tournaments: object[]) {
+  mocks.session.account.accountRole = "scorekeeper";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json(tournaments)),
+  );
+}
 
 test.each([
   ["/overview", "Overview"],
@@ -239,4 +265,52 @@ test("scorekeepers do not see Manage tournaments", () => {
   expect(
     screen.queryByRole("button", { name: "Manage tournaments" }),
   ).not.toBeInTheDocument();
+});
+
+test("scorekeepers switch tournaments from the account menu", async () => {
+  assignedTo(assignments);
+  mocks.pathname = "/myevents";
+  mocks.params = new URLSearchParams("tournamentId=8");
+  render(<Menu />);
+  const trigger = screen.getByRole("button", { name: /Account menu/ });
+  fireEvent.click(trigger);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Switch tournament" }),
+  );
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "Switch tournament" }),
+  );
+  const links = await dialog.findAllByRole("link");
+  expect(links.map((link) => link.textContent)).toEqual([
+    "Spring Open",
+    "Winter Cup",
+  ]);
+  expect(links[0]).toHaveAttribute("href", "/myevents?tournamentId=5");
+  expect(links[1]).toHaveAttribute("aria-current", "true");
+  expect(dialog.getByText("Viewing")).toBeVisible();
+  expect(dialog.getByText("Active")).toBeVisible();
+  expect(dialog.getAllByRole("button").map((b) => b.textContent)).toEqual(
+    expect.not.arrayContaining(["Make active", "Export results"]),
+  );
+  fireEvent.click(dialog.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("scorekeepers with one assignment have nothing to switch to", async () => {
+  assignedTo(assignments.slice(0, 1));
+  render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
+  await waitFor(() => expect(fetch).toHaveBeenCalled());
+  await screen.findByRole("button", { name: "Sign out" });
+  expect(
+    screen.queryByRole("button", { name: "Switch tournament" }),
+  ).toBeNull();
+});
+
+test("admins do not see Switch tournament", () => {
+  render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
+  expect(
+    screen.queryByRole("button", { name: "Switch tournament" }),
+  ).toBeNull();
 });

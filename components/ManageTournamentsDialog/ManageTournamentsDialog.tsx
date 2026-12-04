@@ -5,10 +5,12 @@ import {
   type DialogControls,
 } from "@/components/ConfiguredDialog";
 import { TournamentCreationDialog } from "@/components/TournamentCreationDialog";
+import {
+  TournamentList,
+  tournamentActionClass,
+} from "@/components/TournamentList";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatStart } from "@/lib/tournaments/datetime";
 import {
   redirectIfSignedOut,
   tournamentNotice,
@@ -19,39 +21,12 @@ import {
   useActivateTournament,
   useExportTournamentResults,
 } from "@/lib/tournaments/queries";
-import type { Tournament, TournamentStatus } from "@/lib/tournaments/types";
-import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
-import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
+import { tournamentHref } from "@/lib/tournaments/url";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 import styles from "./ManageTournamentsDialog.module.css";
-
-const statusBadges = {
-  ACTIVE: { label: "Active", variant: "success" },
-  SETUP: { label: "Setup", variant: "info" },
-  CLOSED: { label: "Closed", variant: "inactive" },
-} as const satisfies Record<
-  TournamentStatus,
-  { label: string; variant: "success" | "info" | "inactive" }
->;
-
-const statusOrder: Record<TournamentStatus, number> = {
-  ACTIVE: 0,
-  SETUP: 1,
-  CLOSED: 2,
-};
-
-/** Active first, then setup, then closed; newest start first within each group. */
-function sortTournaments(tournaments: Tournament[]) {
-  return [...tournaments].sort(
-    (a, b) =>
-      statusOrder[a.status ?? "SETUP"] - statusOrder[b.status ?? "SETUP"] ||
-      Date.parse(b.startTimestamp) - Date.parse(a.startTimestamp),
-  );
-}
 
 const sections = ["overview", "competitors", "events", "rings", "scorekeepers"];
 
@@ -72,11 +47,7 @@ export function ManageTournamentsDialog({
   const tournaments = useQuery(tournamentListOptions());
   const activate = useActivateTournament();
   const exportResults = useExportTournamentResults();
-  const timeZone = useBrowserTimeZone();
-  const nameId = useId();
   const pathname = usePathname();
-  const identity = parseTournamentId(useSearchParams());
-  const currentId = identity.status === "valid" ? identity.id : undefined;
   const [pendingId, setPendingId] = useState<number>();
   const [notice, setNotice] = useState<Notice>();
   const [creating, setCreating] = useState(false);
@@ -102,7 +73,7 @@ export function ManageTournamentsDialog({
     }
   }
 
-  const list = tournaments.data ? sortTournaments(tournaments.data) : [];
+  const list = tournaments.data ?? [];
   const active = list.find((tournament) => tournament.status === "ACTIVE");
 
   let body;
@@ -131,76 +102,50 @@ export function ManageTournamentsDialog({
   } else {
     body = (
       <>
-        <ul className={styles.list} aria-label="Tournaments">
-          {list.map((tournament) => {
-            const status = tournament.status ?? "SETUP";
-            const badge = statusBadges[status];
+        <TournamentList
+          tournaments={list}
+          href={(tournament) =>
+            tournamentHref(
+              sectionPath(pathname),
+              new URLSearchParams(),
+              tournament.tournamentId,
+            )
+          }
+          onNavigate={(event) => {
+            if (busy) event.preventDefault();
+            else onClose();
+          }}
+          action={(tournament, name) => {
             const pending = pendingId === tournament.tournamentId;
-            const name = `${nameId}-${tournament.tournamentId}`;
-            return (
-              <li key={tournament.tournamentId} className={styles.row}>
-                <div className={styles.details}>
-                  <div className={styles.heading}>
-                    <Link
-                      id={name}
-                      className={styles.name}
-                      href={tournamentHref(
-                        sectionPath(pathname),
-                        new URLSearchParams(),
-                        tournament.tournamentId,
-                      )}
-                      aria-current={
-                        tournament.tournamentId === currentId
-                          ? "true"
-                          : undefined
-                      }
-                      onNavigate={(event) => {
-                        if (busy) event.preventDefault();
-                        else onClose();
-                      }}
-                    >
-                      {tournament.name}
-                    </Link>
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                    {tournament.tournamentId === currentId && (
-                      <span className={styles.current}>Viewing</span>
-                    )}
-                  </div>
-                  <small className={styles.meta}>
-                    {tournament.venue} ·{" "}
-                    {formatStart(tournament.startTimestamp, timeZone)}
-                  </small>
-                </div>
-                {status === "SETUP" && (
-                  <Button
-                    size="sm"
-                    className={styles.action}
-                    disabled={busy || Boolean(active)}
-                    aria-describedby={name}
-                    onClick={() =>
-                      void run("activate", tournament.tournamentId)
-                    }
-                  >
-                    {pending ? "Activating…" : "Make active"}
-                  </Button>
-                )}
-                {status === "CLOSED" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className={styles.action}
-                    disabled={busy}
-                    aria-describedby={name}
-                    onClick={() => void run("export", tournament.tournamentId)}
-                  >
-                    <Download size={16} aria-hidden="true" />
-                    {pending ? "Exporting…" : "Export results"}
-                  </Button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+            if (tournament.status === "SETUP" || !tournament.status)
+              return (
+                <Button
+                  size="sm"
+                  className={tournamentActionClass}
+                  disabled={busy || Boolean(active)}
+                  aria-describedby={name}
+                  onClick={() => void run("activate", tournament.tournamentId)}
+                >
+                  {pending ? "Activating…" : "Make active"}
+                </Button>
+              );
+            if (tournament.status === "CLOSED")
+              return (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className={tournamentActionClass}
+                  disabled={busy}
+                  aria-describedby={name}
+                  onClick={() => void run("export", tournament.tournamentId)}
+                >
+                  <Download size={16} aria-hidden="true" />
+                  {pending ? "Exporting…" : "Export results"}
+                </Button>
+              );
+            return null;
+          }}
+        />
         {active && list.some((tournament) => tournament.status === "SETUP") && (
           <p className={styles.hint}>
             Close {active.name} before activating another tournament. Only one

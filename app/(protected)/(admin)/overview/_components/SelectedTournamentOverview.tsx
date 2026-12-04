@@ -16,6 +16,7 @@ import type { SavedScore } from "@/lib/scores/client";
 import { scoreOptions } from "@/lib/scores/queries";
 import {
   tournamentEventsOptions,
+  tournamentListOptions,
   tournamentRingsOptions,
   useTournament,
 } from "@/lib/tournaments/queries";
@@ -64,6 +65,7 @@ export function SelectedTournamentOverview({
   const closeHintId = useId();
 
   const closed = isTournamentClosed(tournament);
+  const noActiveTournament = useNoActiveTournament();
   const closeBlocker = useCloseBlocker(tournamentId, !closed);
   const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "long",
@@ -122,8 +124,18 @@ export function SelectedTournamentOverview({
         }
       />
 
+      {noActiveTournament && (
+        <div className={styles.notice}>
+          <Alert
+            tone="warning"
+            title="No tournament is active."
+            message="Create a tournament, or make one active from Manage tournaments in the account menu."
+          />
+        </div>
+      )}
+
       {closed && (
-        <div className={styles.closedNotice}>
+        <div className={styles.notice}>
           <Alert
             tone="info"
             message="This tournament is closed. Data and results remain viewable, and no further changes can be made."
@@ -137,7 +149,7 @@ export function SelectedTournamentOverview({
         </QueryBoundary>
       </div>
 
-      {creating && closed && (
+      {creating && (
         <TournamentCreationDialog
           onClose={() => setCreating(false)}
           finalFocus={createButton}
@@ -167,6 +179,15 @@ export function SelectedTournamentOverview({
       )}
     </>
   );
+}
+
+/**
+ * True once the tournament list has loaded and none of them is active, so
+ * admins know to create or activate one. Unknown while loading or on error.
+ */
+function useNoActiveTournament() {
+  const { data } = useQuery(tournamentListOptions());
+  return data !== undefined && !data.some(({ status }) => status === "ACTIVE");
 }
 
 /**
@@ -242,7 +263,6 @@ function TournamentActivity({
             filter="in-progress"
             linkLabel="See all active events"
             empty="No events are in progress."
-            showAllEvents
           />
           <EventSection
             tournamentId={tournamentId}

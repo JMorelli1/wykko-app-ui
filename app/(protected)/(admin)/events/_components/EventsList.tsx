@@ -66,6 +66,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   );
   const [action, setAction] = useState<EventAction>();
   const [search, setSearch] = useState("");
+  const [notice, setNotice] = useState("");
   const term = search.trim().toLowerCase();
   const stageCounts = new Map<EventStage, number>();
   for (const event of events.data ?? []) {
@@ -103,6 +104,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
   function openAction(next: EventAction, trigger: HTMLButtonElement) {
     actionTrigger.current = trigger;
     focusTarget.current = "trigger";
+    setNotice("");
     setAction(next);
   }
 
@@ -116,7 +118,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
     [queryClient],
   );
 
-  async function openSavedEvent(saved: SavedEvent) {
+  async function storeSavedEvent(saved: SavedEvent) {
     await cacheEvent(queryClient, saved);
     const queryKey = tournamentKeys.events(tournamentId);
     void queryClient.invalidateQueries({
@@ -124,9 +126,23 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
       exact: true,
       refetchType: queryClient.getQueryData(queryKey) ? "none" : "active",
     });
-    if (!workspace.current?.isConnected) return;
+    return workspace.current?.isConnected ?? false;
+  }
+
+  async function openSavedEvent(saved: SavedEvent) {
+    if (!(await storeSavedEvent(saved))) return;
     setAction(undefined);
     router.push(detailsHref(saved.eventId));
+  }
+
+  /** Stay on the list after creating, making sure the new event is shown. */
+  async function showCreatedEvent(created: SavedEvent) {
+    if (!(await storeSavedEvent(created))) return;
+    if (stage !== "all" && eventStage(created) !== stage) filterBy("all");
+    if (!created.name.toLowerCase().includes(term)) setSearch("");
+    focusTarget.current = "create";
+    setAction(undefined);
+    setNotice(`Event "${created.name}" created.`);
   }
 
   async function remove(eventId: number) {
@@ -231,6 +247,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
           }
         />
       )}
+      <Alert tone="success" message={notice} />
       {events.isPending && <Alert tone="loading" message="Loading events…" />}
       {events.isSuccess && events.data.length === 0 && (
         <Alert tone="empty" message="No events yet." />
@@ -347,7 +364,7 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
         <CreateEventDialog
           {...controls}
           onCreate={async (name, judgeCount) =>
-            openSavedEvent(await client.create(name, judgeCount))
+            showCreatedEvent(await client.create(name, judgeCount))
           }
         />
       )}

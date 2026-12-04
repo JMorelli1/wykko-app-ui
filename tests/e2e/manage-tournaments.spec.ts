@@ -165,3 +165,61 @@ test("scorekeepers have no Manage tournaments option", async ({ page }) => {
     page.getByRole("button", { name: "Manage tournaments" }),
   ).toHaveCount(0);
 });
+
+test("scorekeepers switch tournaments from the account menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/me/assigned-tournaments", (route) =>
+    route.fulfill({
+      json: [
+        {
+          tournamentId: 5,
+          name: "Spring Open",
+          status: "CLOSED",
+          startTimestamp: "2026-04-11T14:00:00Z",
+        },
+        {
+          tournamentId: 6,
+          name: "Fall Classic",
+          status: "ACTIVE",
+          startTimestamp: "2026-10-24T15:00:00Z",
+        },
+      ],
+    }),
+  );
+  await page.route(/\/api\/tournaments\/\d+\/events$/, (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto("/login");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("scorekeeper@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/myevents?tournamentId=6");
+  await expect(
+    page.getByRole("link", { name: "Switch tournament" }),
+  ).toHaveCount(0);
+
+  const menu = page.getByRole("button", { name: /Account menu/ });
+  await menu.click();
+  await page.getByRole("button", { name: "Switch tournament" }).click();
+  const dialog = page.getByRole("dialog", { name: "Switch tournament" });
+  await expect(row(dialog, "Fall Classic").getByText("Viewing")).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: /Make active|Export/ }),
+  ).toHaveCount(0);
+  const box = await dialog.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+
+  await dialog.getByRole("link", { name: "Spring Open" }).click();
+  await expect(page).toHaveURL("/myevents?tournamentId=5");
+  await expect(dialog).toHaveCount(0);
+  await menu.click();
+  await page.getByRole("button", { name: "Switch tournament" }).click();
+  await expect(row(dialog, "Spring Open").getByText("Viewing")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(menu).toBeFocused();
+});

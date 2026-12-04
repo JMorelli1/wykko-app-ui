@@ -119,14 +119,50 @@ test("the empty Overview opens a dialog and cancel restores focus and clears the
   expect(screen.getByLabelText("Tournament Name")).toHaveValue("");
 });
 
-test("a selected tournament with no activity shows its details, zero counts and disabled actions", async () => {
+test("warns admins when no tournament is active", async () => {
   mocks.params.set("tournamentId", "7");
+  mocks.list.mockResolvedValue([{ ...savedTournament, status: "SETUP" }]);
+  mocks.get.mockResolvedValue({ ...savedTournament, status: "SETUP" });
+  setup();
+  expect(await screen.findByText("No tournament is active.")).toBeVisible();
+  expect(
+    screen.getByText(
+      "Create a tournament, or make one active from Manage tournaments in the account menu.",
+    ),
+  ).toBeVisible();
+});
+
+test("shows no active-tournament notice while one is active", async () => {
+  mocks.params.set("tournamentId", "7");
+  mocks.list.mockResolvedValue([{ ...savedTournament, status: "ACTIVE" }]);
+  mocks.get.mockResolvedValue({ ...savedTournament, status: "ACTIVE" });
   setup();
   expect(
     await screen.findByRole("heading", { name: savedTournament.name }),
   ).toBeVisible();
+  await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+  await screen.findByText("No events are in progress.");
+  expect(screen.queryByText("No tournament is active.")).toBeNull();
+});
+
+test("a closed tournament keeps one create action alongside the notice", async () => {
+  mocks.params.set("tournamentId", "7");
+  mocks.list.mockResolvedValue([{ ...savedTournament, status: "CLOSED" }]);
+  mocks.get.mockResolvedValue({ ...savedTournament, status: "CLOSED" });
+  setup();
+  expect(await screen.findByText("No tournament is active.")).toBeVisible();
+  expect(screen.getAllByRole("button", { name: /Create/ })).toHaveLength(1);
+});
+
+test("a selected tournament with no activity shows its details, zero counts and disabled actions", async () => {
+  mocks.params.set("tournamentId", "7");
+  mocks.list.mockResolvedValue([{ ...savedTournament, status: "ACTIVE" }]);
+  setup();
+  expect(
+    await screen.findByRole("heading", { name: savedTournament.name }),
+  ).toBeVisible();
+  // The URL's ID is used as is; the list only feeds the no-active notice.
   expect(mocks.get).toHaveBeenCalledWith(7);
-  expect(mocks.list).not.toHaveBeenCalled();
   expect(screen.getByText("November 15, 2026").parentElement).toHaveTextContent(
     "November 15, 2026 · Gym",
   );
@@ -145,6 +181,38 @@ test("a selected tournament with no activity shows its details, zero counts and 
   expect(
     screen.queryByRole("button", { name: "Create Tournament" }),
   ).not.toBeInTheDocument();
+});
+
+test("no events in progress shows only the empty message, without a link to all events", async () => {
+  mocks.params.set("tournamentId", "7");
+  mocks.list.mockResolvedValue([{ ...savedTournament, status: "ACTIVE" }]);
+  mocks.fetch.mockImplementation(async (url) =>
+    Response.json(
+      url === "/api/tournaments/7/events"
+        ? [
+            {
+              eventId: 1,
+              tournamentId: 7,
+              name: "Forms",
+              judgeCount: 3,
+              entryCount: 0,
+              ring: null,
+              status: "SETUP",
+              scorekeeperId: null,
+            },
+          ]
+        : [],
+    ),
+  );
+  setup();
+  const inProgress = within(
+    await screen.findByRole("region", { name: "Events in progress" }),
+  );
+  expect(
+    await inProgress.findByText("No events are in progress."),
+  ).toBeVisible();
+  expect(inProgress.queryByRole("link")).toBeNull();
+  expect(screen.queryByRole("link", { name: "View all events" })).toBeNull();
 });
 
 test("counts use the selected tournament and the empty message disappears when events exist", async () => {

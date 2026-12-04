@@ -310,10 +310,10 @@ test("creates an event with the selected judge count and uses the saved response
       : original(url, init),
   );
   click("Save event");
-  await waitFor(() =>
-    expect(router.push).toHaveBeenCalledWith("/events/43?tournamentId=7"),
-  );
+  expect(await screen.findByText('Event "Saved Kata" created.')).toBeVisible();
+  expect(router.push).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "Create event" })).toHaveFocus();
   expect(
     queryClient.getQueryState(tournamentKeys.events(7))?.isInvalidated,
   ).toBe(true);
@@ -333,6 +333,32 @@ test("creates an event with the selected judge count and uses the saved response
   expect(
     within(screen.getByRole("article", { name: "Saved Kata" })).getByText("7"),
   ).toBeVisible();
+});
+
+test("creating under a filter that hides the new event shows all events", async () => {
+  router.params = new URLSearchParams("tournamentId=7&status=in-progress");
+  renderWorkspace();
+  await screen.findByRole("link", { name: "Open Forms" });
+  const original = fetchApi.getMockImplementation()!;
+  fetchApi.mockImplementation((url, init) =>
+    init?.method === "POST"
+      ? Promise.resolve(json({ ...sparring, eventId: 43, name: "Kata" }, 201))
+      : original(url, init),
+  );
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search events" }), {
+    target: { value: "Forms" },
+  });
+  click("Create event");
+  enterName("Kata");
+  click("Save event");
+  expect(await screen.findByText('Event "Kata" created.')).toBeVisible();
+  expect(router.push).not.toHaveBeenCalled();
+  expect(router.replace).toHaveBeenCalledWith("/events?tournamentId=7", {
+    scroll: false,
+  });
+  expect(screen.getByRole("searchbox", { name: "Search events" })).toHaveValue(
+    "",
+  );
 });
 
 test("creates in the dialog without losing the draft on failure or submitting twice", async () => {
@@ -399,9 +425,8 @@ test("reloads the complete event list when creation beats the initial list", asy
   click("Create event");
   enterName("Kata");
   click("Save event");
-  await waitFor(() =>
-    expect(router.push).toHaveBeenCalledWith("/events/43?tournamentId=7"),
-  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(router.push).not.toHaveBeenCalled();
   await act(async () => {
     pendingList.resolve(json([sparring, forms]));
   });

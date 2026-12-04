@@ -117,9 +117,8 @@ test("choosing a tournament lists every assignment without opening one", async (
   expect(navigation.replace).not.toHaveBeenCalled();
 });
 
-test("Switch tournament opens the list of assignments", async () => {
+test("the event workspace has no Switch tournament link; it lives in the account menu", async () => {
   scope("tournamentId=8", false, [winter, spring]);
-  expect(
-    await screen.findByRole("link", { name: "Switch tournament" }),
-  ).toHaveAttribute("href", "/myevents?choose=tournament");
+  expect(await screen.findByText("8: Read-only results")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Switch tournament" })).toBeNull();
 });

@@ -1,0 +1,1 @@
+export { SwitchTournamentDialog } from "./SwitchTournamentDialog";

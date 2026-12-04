@@ -2,7 +2,16 @@
 
 import { ManageTournamentsDialog } from "@/components/ManageTournamentsDialog";
 import { useSession } from "@/components/Session";
-import { ChevronDown, ChevronsUpDown, LogOut, Trophy } from "lucide-react";
+import { SwitchTournamentDialog } from "@/components/SwitchTournamentDialog";
+import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronsUpDown,
+  LogOut,
+  Trophy,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "./AccountMenu.module.css";
@@ -12,6 +21,14 @@ export function AccountMenu() {
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const [managing, setManaging] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const scorekeeper = account.accountRole === "scorekeeper";
+  // Switching only helps a scorekeeper assigned to more than one tournament.
+  const assignments = useQuery({
+    ...assignedTournamentsOptions(account.id),
+    enabled: scorekeeper,
+  });
+  const canSwitch = scorekeeper && (assignments.data?.length ?? 0) > 1;
   const trigger = useRef<HTMLButtonElement>(null);
   const wrapper = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -110,6 +127,21 @@ export function AccountMenu() {
                 </button>
               </div>
             )}
+            {canSwitch && (
+              <div className={styles.section}>
+                <button
+                  type="button"
+                  className={styles.menuItem}
+                  onClick={() => {
+                    setOpen(false);
+                    setSwitching(true);
+                  }}
+                >
+                  <ArrowLeftRight size={16} aria-hidden="true" />
+                  Switch tournament
+                </button>
+              </div>
+            )}
             <div className={styles.section}>
               <button
                 type="button"
@@ -124,6 +156,12 @@ export function AccountMenu() {
           </div>
         )}
       </div>
+      {switching && (
+        <SwitchTournamentDialog
+          onClose={() => setSwitching(false)}
+          finalFocus={trigger}
+        />
+      )}
       {managing && (
         <ManageTournamentsDialog
           onClose={() => setManaging(false)}
