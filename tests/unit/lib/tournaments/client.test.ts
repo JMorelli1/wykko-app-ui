@@ -344,3 +344,45 @@ test("reports un-posted events conflict when closing a tournament", async () => 
     status: 409,
   });
 });
+
+test("activates a tournament with CSRF and verifies the returned ACTIVE status", async () => {
+  const active = { ...saved, status: "ACTIVE" as const };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(csrf())
+    .mockResolvedValueOnce(Response.json(active));
+  vi.stubGlobal("fetch", fetch);
+
+  await expect(createTournamentClient().activate(7)).resolves.toEqual(active);
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+    "/api/auth/csrf",
+    "/api/tournaments/7/activate",
+  ]);
+  expect(fetch.mock.calls[1][1]).toMatchObject({
+    method: "POST",
+    headers: { "X-CSRF-TOKEN": "masked-token" },
+  });
+});
+
+test("reports the API's conflict when another tournament is already active", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            code: "ACTIVE_TOURNAMENT_EXISTS",
+            message:
+              "Close the active tournament before activating another one.",
+          },
+          { status: 409 },
+        ),
+      ),
+  );
+  await expect(createTournamentClient().activate(7)).rejects.toMatchObject({
+    code: "ACTIVE_TOURNAMENT_EXISTS",
+    status: 409,
+  });
+});

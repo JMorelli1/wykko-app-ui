@@ -7,7 +7,7 @@
 }
 
 .accountTrigger,
-.logout {
+.menuItem {
   border: 0;
   background: transparent;
   color: var(--wykko-text-primary);
@@ -28,7 +28,7 @@
 
 .accountTrigger:hover,
 .accountTrigger[aria-expanded="true"],
-.logout:hover:not(:disabled) {
+.menuItem:hover:not(:disabled) {
   background: var(--wykko-nav-hover-background);
 }
 
@@ -80,8 +80,8 @@
   border-block-start: 1px solid var(--wykko-border-default);
 }
 
-/* The sign-out row reaches nearly to the panel edge, like a menu item. */
-.section:last-child {
+/* Menu-item rows reach nearly to the panel edge. */
+.section:has(> .menuItem) {
   padding: var(--wykko-space-2);
 }
 
@@ -161,12 +161,12 @@
 }
 
 .theme select:focus-visible,
-.logout:focus-visible {
+.menuItem:focus-visible {
   outline: var(--wykko-focus-outline);
   outline-offset: -1px;
 }
 
-.logout {
+.menuItem {
   display: flex;
   align-items: center;
   gap: var(--wykko-space-2);
@@ -178,7 +178,7 @@
   text-align: start;
 }
 
-.logout:disabled {
+.menuItem:disabled {
   color: var(--wykko-text-muted);
   cursor: not-allowed;
 }

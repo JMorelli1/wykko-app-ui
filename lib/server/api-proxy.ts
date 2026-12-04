@@ -31,6 +31,11 @@ export async function proxyApi(
     if (contentType) {
       headers.set("content-type", contentType);
     }
+    // Keep the API's download filename for file responses such as the results export.
+    const disposition = upstream.headers.get("content-disposition");
+    if (disposition) {
+      headers.set("content-disposition", disposition);
+    }
 
     // Keep Set-Cookie values separate; Expires attributes can contain commas.
     for (const cookie of upstream.headers.getSetCookie()) {
@@ -71,7 +76,8 @@ export function proxyTournamentById(
   request: Request,
   id: string,
   resource?:
-    { collection: "events" | "rings"; itemId?: string } | { action: "close" },
+    | { collection: "events" | "rings"; itemId?: string }
+    | { action: "close" | "activate" | "results/export" },
 ): Promise<Response> | Response {
   // Only numeric IDs may form part of the upstream path.
   if (!/^\d{1,18}$/.test(id)) {

@@ -1,0 +1,102 @@
+import {
+  expect,
+  simulatorURL,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "./fixtures";
+
+test.use({ timezoneId: "America/Chicago", locale: "en-US" });
+
+async function seedTournaments(request: APIRequestContext) {
+  const seeded = await request.post(`${simulatorURL()}/__test/tournaments`, {
+    data: {
+      action: "seed",
+      tournaments: [
+        {
+          name: "Spring Open",
+          venue: "Gym",
+          startTimestamp: "2026-04-11T14:00:00Z",
+          status: "CLOSED",
+        },
+        {
+          name: "Fall Classic",
+          venue: "Gym",
+          startTimestamp: "2026-10-24T15:00:00Z",
+          status: "SETUP",
+        },
+        {
+          name: "Winter Cup",
+          venue: "Gym",
+          startTimestamp: "2026-12-12T15:00:00Z",
+          status: "SETUP",
+        },
+      ],
+    },
+  });
+  expect(seeded.ok()).toBe(true);
+}
+
+async function signIn(page: Page, email = "admin@example.com") {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(
+    email.startsWith("scorekeeper") ? "/myevents" : /\/overview(?:\?|$)/,
+  );
+}
+
+async function openManageTournaments(page: Page) {
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("button", { name: "Manage tournaments" }).click();
+  const dialog = page.getByRole("dialog", { name: "Manage tournaments" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+const row = (dialog: ReturnType<Page["getByRole"]>, name: string) =>
+  dialog.getByRole("listitem").filter({ hasText: name });
+
+test("an administrator activates one tournament and exports a closed one", async ({
+  page,
+  request,
+}) => {
+  await seedTournaments(request);
+  await signIn(page);
+  const dialog = await openManageTournaments(page);
+
+  const fall = row(dialog, "Fall Classic");
+  const winter = row(dialog, "Winter Cup");
+  await expect(fall.getByText("Setup")).toBeVisible();
+  await fall.getByRole("button", { name: "Make active" }).click();
+  await expect(fall.getByText("Active")).toBeVisible();
+  await expect(fall.getByRole("button")).toHaveCount(0);
+  await expect(
+    winter.getByRole("button", { name: "Make active" }),
+  ).toBeDisabled();
+  await expect(
+    dialog.getByText(/Close Fall Classic before activating another tournament/),
+  ).toBeVisible();
+
+  const spring = row(dialog, "Spring Open");
+  const downloading = page.waitForEvent("download");
+  await spring.getByRole("button", { name: "Export results" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("Spring Open Results.xlsx");
+
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /Account menu/ }),
+  ).toBeFocused();
+});
+
+test("scorekeepers have no Manage tournaments option", async ({ page }) => {
+  await signIn(page, "scorekeeper@example.com");
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Manage tournaments" }),
+  ).toHaveCount(0);
+});

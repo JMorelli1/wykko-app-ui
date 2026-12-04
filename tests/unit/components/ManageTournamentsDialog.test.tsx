@@ -1,0 +1,182 @@
+import { ManageTournamentsDialog } from "@/components/ManageTournamentsDialog";
+import { ApiError } from "@/lib/api/errors";
+import type { Tournament } from "@/lib/tournaments/types";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  activate: vi.fn(),
+  download: vi.fn(),
+}));
+
+vi.mock("@/lib/tournaments/client", () => ({
+  createTournamentClient: () => ({
+    list: mocks.list,
+    activate: mocks.activate,
+  }),
+}));
+vi.mock("@/lib/tournaments/export", () => ({
+  downloadTournamentResults: mocks.download,
+}));
+vi.mock("@/lib/tournaments/use-browser-time-zone", () => ({
+  useBrowserTimeZone: () => "America/New_York",
+}));
+
+const tournament = (
+  tournamentId: number,
+  name: string,
+  status: Tournament["status"],
+  startTimestamp = "2026-10-24T15:00:00Z",
+): Tournament => ({
+  tournamentId,
+  name,
+  venue: "Pinecrest Community Center",
+  startTimestamp,
+  status,
+});
+
+const spring = tournament(1, "Spring Open", "CLOSED", "2026-04-11T14:00:00Z");
+const fall = tournament(2, "Fall Classic", "SETUP");
+const winter = tournament(3, "Winter Cup", "SETUP", "2026-12-12T15:00:00Z");
+const summer = tournament(4, "Summer Games", "ACTIVE", "2026-07-18T14:00:00Z");
+
+function renderDialog(onClose = vi.fn()) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <ManageTournamentsDialog onClose={onClose} />
+    </QueryClientProvider>,
+  );
+  return { onClose };
+}
+
+const row = (name: string) =>
+  screen.getByText(name).closest("li") as HTMLElement;
+
+beforeEach(() => {
+  mocks.list.mockReset();
+  mocks.activate.mockReset();
+  mocks.download.mockReset();
+});
+
+test("lists tournaments active first, with each status and its action", async () => {
+  mocks.list.mockResolvedValue([spring, fall, summer, winter]);
+  renderDialog();
+
+  const items = await screen.findAllByRole("listitem");
+  expect(
+    items.map((item) => item.querySelector("strong")?.textContent),
+  ).toEqual(["Summer Games", "Winter Cup", "Fall Classic", "Spring Open"]);
+
+  expect(within(row("Summer Games")).getByText("Active")).toBeInTheDocument();
+  expect(within(row("Summer Games")).queryByRole("button")).toBeNull();
+
+  expect(within(row("Fall Classic")).getByText("Setup")).toBeInTheDocument();
+  expect(
+    within(row("Fall Classic")).getByRole("button", { name: "Make active" }),
+  ).toBeDisabled();
+
+  expect(within(row("Spring Open")).getByText("Closed")).toBeInTheDocument();
+  expect(
+    within(row("Spring Open")).getByRole("button", { name: "Export results" }),
+  ).toBeEnabled();
+
+  expect(
+    screen.getByText(/Close Summer Games before activating another tournament/),
+  ).toBeInTheDocument();
+});
+
+test("activates a setup tournament and disables the others", async () => {
+  mocks.list.mockResolvedValueOnce([fall, winter]);
+  mocks.activate.mockResolvedValue({ ...fall, status: "ACTIVE" });
+  mocks.list.mockResolvedValue([{ ...fall, status: "ACTIVE" }, winter]);
+  renderDialog();
+
+  const button = await within(
+    await waitFor(() => row("Fall Classic")),
+  ).findByRole("button", { name: "Make active" });
+  expect(button).toBeEnabled();
+  await userEvent.click(button);
+
+  expect(mocks.activate).toHaveBeenCalledWith(2);
+  await waitFor(() =>
+    expect(within(row("Fall Classic")).getByText("Active")).toBeInTheDocument(),
+  );
+  expect(within(row("Fall Classic")).queryByRole("button")).toBeNull();
+  expect(
+    within(row("Winter Cup")).getByRole("button", { name: "Make active" }),
+  ).toBeDisabled();
+});
+
+test("shows the conflict when another tournament became active elsewhere", async () => {
+  mocks.list.mockResolvedValue([fall]);
+  mocks.activate.mockRejectedValue(
+    new ApiError("ACTIVE_TOURNAMENT_EXISTS", 409),
+  );
+  renderDialog();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Make active" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Another tournament is already active.",
+  );
+  expect(mocks.list).toHaveBeenCalledTimes(2);
+});
+
+test("exports the results of a closed tournament", async () => {
+  mocks.list.mockResolvedValue([spring]);
+  mocks.download.mockResolvedValue(undefined);
+  renderDialog();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Export results" }),
+  );
+  expect(mocks.download).toHaveBeenCalledWith(1);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Export results" }),
+    ).toBeEnabled(),
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("explains a failed export", async () => {
+  mocks.list.mockResolvedValue([spring]);
+  mocks.download.mockRejectedValue(new ApiError("CONNECTION_ERROR"));
+  renderDialog();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Export results" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Unable to export results.",
+  );
+});
+
+test("offers a retry when the list cannot load", async () => {
+  mocks.list.mockRejectedValueOnce(new ApiError("CONNECTION_ERROR"));
+  mocks.list.mockResolvedValue([spring]);
+  renderDialog();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Unable to load tournaments.",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("Spring Open")).toBeInTheDocument();
+});
+
+test("closes from the footer", async () => {
+  mocks.list.mockResolvedValue([]);
+  const { onClose } = renderDialog();
+  expect(
+    await screen.findByText("No tournaments have been created yet."),
+  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(onClose).toHaveBeenCalled();
+});

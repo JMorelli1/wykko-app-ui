@@ -1,0 +1,1 @@
+export { ManageTournamentsDialog } from "./ManageTournamentsDialog";

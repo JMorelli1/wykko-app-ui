@@ -1,8 +1,10 @@
 // @vitest-environment node
+import { POST as activateTournament } from "@/app/api/tournaments/[id]/activate/route";
 import { POST as calculateScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/calculate/route";
 import { POST as postScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/post/route";
 import { GET as publishedScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/published/route";
 import { PUT as saveScore } from "@/app/api/tournaments/[id]/events/[eventId]/scores/route";
+import { GET as exportResults } from "@/app/api/tournaments/[id]/results/export/route";
 import { POST as unpostScores } from "@/app/api/tournaments/[id]/events/[eventId]/scores/unpost/route";
 import { getSessionCookie } from "@/lib/server/api";
 import { proxyAuth } from "@/lib/server/api-proxy";
@@ -247,3 +249,57 @@ test.each([
     if (body) expect(options?.body).toBe(body);
   },
 );
+
+test("activates a tournament through its upstream action path", async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValue(Response.json({ tournamentId: 7, status: "ACTIVE" }));
+  vi.stubGlobal("fetch", fetch);
+  const result = await activateTournament(
+    new Request("http://localhost:3000/api/tournaments/7/activate", {
+      method: "POST",
+    }),
+    { params: Promise.resolve({ id: "7" }) },
+  );
+  expect(result.status).toBe(200);
+  expect(String(fetch.mock.calls[0][0])).toBe(
+    "http://localhost:8000/tournaments/7/activate",
+  );
+  expect(fetch.mock.calls[0][1]).toMatchObject({ method: "POST" });
+});
+
+test("relays the results workbook with its bytes and download filename", async () => {
+  const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(bytes, {
+      headers: {
+        "content-type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-disposition":
+          "attachment; filename=\"Fall.xlsx\"; filename*=UTF-8''Fall.xlsx",
+      },
+    }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  const result = await exportResults(
+    new Request("http://localhost:3000/api/tournaments/7/results/export"),
+    { params: Promise.resolve({ id: "7" }) },
+  );
+  expect(String(fetch.mock.calls[0][0])).toBe(
+    "http://localhost:8000/tournaments/7/results/export",
+  );
+  expect(result.headers.get("content-disposition")).toContain("Fall.xlsx");
+  expect(result.headers.get("cache-control")).toBe("no-store");
+  expect(new Uint8Array(await result.arrayBuffer())).toEqual(bytes);
+});
+
+test("rejects a malformed id before calling the export API", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const result = await exportResults(
+    new Request("http://localhost:3000/api/tournaments/x/results/export"),
+    { params: Promise.resolve({ id: "../users" }) },
+  );
+  expect(result.status).toBe(400);
+  expect(fetch).not.toHaveBeenCalled();
+});

@@ -218,3 +218,25 @@ test("links from Events back to the selected tournament Overview", () => {
     "/overview?tournamentId=7",
   );
 });
+
+test("admins open Manage tournaments from the account menu", async () => {
+  render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Manage tournaments" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Manage tournaments" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Sign out" }),
+  ).not.toBeInTheDocument();
+});
+
+test("scorekeepers do not see Manage tournaments", () => {
+  mocks.session.account.accountRole = "scorekeeper";
+  render(<Menu />);
+  fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Manage tournaments" }),
+  ).not.toBeInTheDocument();
+});

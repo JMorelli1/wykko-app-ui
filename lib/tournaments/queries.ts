@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { createTournamentClient } from "./client";
+import { downloadTournamentResults } from "./export";
 import type {
   CreateTournamentRequest,
   Ring,
@@ -111,28 +112,49 @@ export function useCreateTournament() {
   });
 }
 
+/** Write a tournament the API returned into its detail and list caches, then refetch both. */
+async function storeTournament(
+  client: ReturnType<typeof useQueryClient>,
+  saved: Tournament,
+) {
+  const detailKey = tournamentKeys.detail(saved.tournamentId);
+  await Promise.all([
+    client.cancelQueries({ queryKey: detailKey, exact: true }),
+    client.cancelQueries({ queryKey: tournamentKeys.list, exact: true }),
+  ]);
+  client.setQueryData<Tournament>(detailKey, saved);
+  client.setQueryData<Tournament[]>(tournamentKeys.list, (tournaments) =>
+    tournaments?.map((tournament) =>
+      tournament.tournamentId === saved.tournamentId ? saved : tournament,
+    ),
+  );
+  void client.invalidateQueries({ queryKey: detailKey, exact: true });
+  void client.invalidateQueries({
+    queryKey: tournamentKeys.list,
+    exact: true,
+  });
+}
+
 export function useCloseTournament(id: number) {
   const client = useQueryClient();
   const [api] = useState(createTournamentClient);
   return useMutation({
     mutationFn: () => api.close(id),
-    onSuccess: async (closed) => {
-      const detailKey = tournamentKeys.detail(id);
-      await Promise.all([
-        client.cancelQueries({ queryKey: detailKey, exact: true }),
-        client.cancelQueries({ queryKey: tournamentKeys.list, exact: true }),
-      ]);
-      client.setQueryData<Tournament>(detailKey, closed);
-      client.setQueryData<Tournament[]>(tournamentKeys.list, (tournaments) =>
-        tournaments?.map((tournament) =>
-          tournament.tournamentId === closed.tournamentId ? closed : tournament,
-        ),
-      );
-      void client.invalidateQueries({ queryKey: detailKey, exact: true });
-      void client.invalidateQueries({
-        queryKey: tournamentKeys.list,
-        exact: true,
-      });
-    },
+    onSuccess: (closed) => storeTournament(client, closed),
+  });
+}
+
+export function useActivateTournament() {
+  const client = useQueryClient();
+  const [api] = useState(createTournamentClient);
+  return useMutation({
+    mutationFn: (id: number) => api.activate(id),
+    onSuccess: (activated) => storeTournament(client, activated),
+  });
+}
+
+export function useExportTournamentResults() {
+  return useMutation({
+    mutationFn: (id: number) => downloadTournamentResults(id),
   });
 }

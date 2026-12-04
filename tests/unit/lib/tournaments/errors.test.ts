@@ -23,6 +23,14 @@ test.each([
   ["TOURNAMENT_EVENTS_NOT_POSTED", "close", "Cannot close tournament yet."],
   ["TOURNAMENT_CLOSED", "close", "This tournament is closed."],
   ["CONNECTION_ERROR", "close", "Unable to close tournament."],
+  [
+    "ACTIVE_TOURNAMENT_EXISTS",
+    "activate",
+    "Another tournament is already active.",
+  ],
+  ["CONNECTION_ERROR", "activate", "Unable to activate tournament."],
+  ["TOURNAMENT_NOT_CLOSED", "export", "Results aren’t ready to export."],
+  ["CONNECTION_ERROR", "export", "Unable to export results."],
 ] as const)("%s while trying to %s says %s", (code, action, title) => {
   expect(tournamentNotice(new ApiError(code), action).title).toBe(title);
 });
