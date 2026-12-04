@@ -23,6 +23,7 @@ type SaveResult = {
 export function EventSelectionDialog({
   title,
   saveLabel = title,
+  cancelLabel = "Cancel",
   eventName,
   label,
   options,
@@ -42,6 +43,7 @@ export function EventSelectionDialog({
 }: DialogControls & {
   title: string;
   saveLabel?: string;
+  cancelLabel?: string;
   eventName: string;
   label: string;
   options: SelectionOption<number>[];
@@ -200,7 +202,7 @@ export function EventSelectionDialog({
             : []),
           {
             id: "cancel",
-            label: "Cancel",
+            label: cancelLabel,
             kind: "button",
             variant: "outline",
             onClick: onClose,

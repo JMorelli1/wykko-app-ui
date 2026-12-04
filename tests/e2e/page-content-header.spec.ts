@@ -269,6 +269,8 @@ test("shared roster controls keep their styles and focus behavior", async ({
   await dialog.getByRole("textbox", { name: "First name" }).fill("Jordan");
   await dialog.getByRole("textbox", { name: "Last name" }).fill("Lee");
   await dialog.getByRole("button", { name: "Register competitor" }).click();
+  await expect(dialog).toHaveAccessibleName("Choose events");
+  await dialog.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "Competitor registered successfully.",
   );

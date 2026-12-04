@@ -58,15 +58,29 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
         registrationId: dialog.registrationId,
         input,
       });
-    else await mutations.create.mutateAsync(input);
+    else {
+      const saved = await mutations.create.mutateAsync(input);
+      if (alive.current)
+        setDialog({
+          kind: "events",
+          tournamentId,
+          registrationId: saved.registrationId,
+          competitorName: `${saved.firstName} ${saved.lastName}`,
+        });
+      return;
+    }
     if (alive.current) {
       close();
-      setNotice(
-        editing
-          ? "Competitor updated successfully."
-          : "Competitor registered successfully.",
-      );
+      setNotice("Competitor updated successfully.");
     }
+  }
+  function finishEvents(count: number) {
+    close();
+    setNotice(
+      count > 0
+        ? `Competitor registered and entered in ${count} ${count === 1 ? "event" : "events"}.`
+        : "Competitor registered successfully.",
+    );
   }
   async function remove() {
     if (deleteBusy.current || dialog.kind !== "delete") return;
@@ -223,6 +237,7 @@ export function CompetitorsPage({ tournamentId }: { tournamentId: number }) {
           onClose={close}
           onEdit={(current) => show({ ...current, kind: "edit" })}
           onDelete={() => void remove()}
+          onEventsDone={finishEvents}
           finalFocus={finalFocus}
           deleting={mutations.remove.isPending}
           deleteError={mutations.remove.error}

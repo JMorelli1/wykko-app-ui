@@ -24,6 +24,8 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
+  events: vi.fn(),
+  addEntry: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => mocks.params,
@@ -62,6 +64,24 @@ vi.mock("@/lib/competitors/client", async (original) => ({
     remove: mocks.remove,
   }),
 }));
+vi.mock("@/lib/events/client", async (original) => ({
+  ...(await original<typeof import("@/lib/events/client")>()),
+  createEventClient: () => ({ list: mocks.events, addEntry: mocks.addEntry }),
+}));
+const event = (
+  eventId: number,
+  name: string,
+  status: "SETUP" | "IN_PROGRESS" | "FINISHED" = "SETUP",
+) => ({
+  eventId,
+  tournamentId: 3,
+  name,
+  judgeCount: 3,
+  entryCount: 2,
+  ring: null,
+  status,
+  scorekeeperId: null,
+});
 const casey = {
   registrationId: 9,
   tournamentId: 3,
@@ -108,6 +128,19 @@ beforeEach(() => {
   mocks.remove.mockImplementation(async (_id, registrationId) => {
     roster = roster.filter((entry) => entry.registrationId !== registrationId);
   });
+  mocks.events.mockResolvedValue([
+    event(1, "Kata"),
+    event(2, "Kobudo"),
+    event(4, "Weapons Kata"),
+    event(5, "Open Kata", "IN_PROGRESS"),
+  ]);
+  mocks.addEntry.mockImplementation(async (eventId, registrationId) => ({
+    eventEntryId: eventId * 100,
+    eventId,
+    registrationId,
+    firstName: "Taylor",
+    lastName: "Chen",
+  }));
 });
 async function ready() {
   render(<CompetitorsPage />);
@@ -117,6 +150,154 @@ async function ready() {
 function openRegistration() {
   fireEvent.click(screen.getByRole("button", { name: "Register Competitor" }));
 }
+
+async function registerTaylor() {
+  openRegistration();
+  fireEvent.change(screen.getByRole("textbox", { name: "First name" }), {
+    target: { value: "Taylor" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Last name" }), {
+    target: { value: "Chen" },
+  });
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByText("Register competitor", {
+      selector: "button",
+    }),
+  );
+  await screen.findByRole("heading", { name: "Choose events" });
+}
+
+describe("registration event step", () => {
+  test("lists only setup events after registering", async () => {
+    await ready();
+    await registerTaylor();
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByText(/Enter Taylor Chen in events/),
+    ).toBeVisible();
+    expect(await within(dialog).findByLabelText(/^Kata/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Kobudo/)).toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText(/Open Kata/),
+    ).not.toBeInTheDocument();
+    expect(within(dialog).getAllByText("No ring · 2 entered")).toHaveLength(3);
+  });
+
+  test("enters the new competitor in every selected event", async () => {
+    await ready();
+    await registerTaylor();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(await within(dialog).findByLabelText(/^Kata/));
+    fireEvent.click(within(dialog).getByLabelText(/^Kobudo/));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Register for events" }),
+    );
+    expect(
+      await screen.findByText("Competitor registered and entered in 2 events."),
+    ).toBeInTheDocument();
+    expect(mocks.addEntry.mock.calls).toEqual([
+      [1, 11],
+      [2, 11],
+    ]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Taylor Chen")).toBeInTheDocument();
+  });
+
+  test("skipping keeps the registration without event entries", async () => {
+    await ready();
+    await registerTaylor();
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Skip" }),
+    );
+    expect(
+      await screen.findByText("Competitor registered successfully."),
+    ).toBeInTheDocument();
+    expect(mocks.addEntry).not.toHaveBeenCalled();
+    expect(screen.getByText("Taylor Chen")).toBeInTheDocument();
+  });
+
+  test("a partial failure keeps the dialog open and retries only the rest", async () => {
+    mocks.addEntry
+      .mockImplementationOnce(async (eventId, registrationId) => ({
+        eventEntryId: 100,
+        eventId,
+        registrationId,
+        firstName: "Taylor",
+        lastName: "Chen",
+      }))
+      .mockRejectedValueOnce(new ApiError("SERVER_ERROR", 503, "Unavailable."));
+    await ready();
+    await registerTaylor();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(await within(dialog).findByLabelText(/^Kata/));
+    fireEvent.click(within(dialog).getByLabelText(/^Kobudo/));
+    fireEvent.click(within(dialog).getByLabelText(/^Weapons Kata/));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Register for events" }),
+    );
+    expect(
+      await within(dialog).findByText("Entered in 1 of 3 events"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Kobudo\. Unavailable\./)).toBeVisible();
+    expect(
+      within(dialog).getByText("Some selected events were not attempted."),
+    ).toBeVisible();
+    expect(within(dialog).queryByLabelText(/^Kata/)).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/^Kobudo/)).toBeChecked();
+    expect(within(dialog).getByLabelText(/^Weapons Kata/)).toBeChecked();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Register for events" }),
+    );
+    expect(
+      await screen.findByText("Competitor registered and entered in 3 events."),
+    ).toBeInTheDocument();
+    expect(mocks.addEntry.mock.calls).toEqual([
+      [1, 11],
+      [2, 11],
+      [2, 11],
+      [4, 11],
+    ]);
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
+  test("an existing entry counts as done and a locked event is dropped", async () => {
+    mocks.addEntry
+      .mockRejectedValueOnce(
+        new ApiError("DUPLICATE_EVENT_ENTRY", 409, "Already entered."),
+      )
+      .mockRejectedValueOnce(
+        new ApiError("EVENT_ENTRY_LOCKED", 409, "Event has started."),
+      );
+    await ready();
+    await registerTaylor();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(await within(dialog).findByLabelText(/^Kata/));
+    fireEvent.click(within(dialog).getByLabelText(/^Kobudo/));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Register for events" }),
+    );
+    expect(
+      await within(dialog).findByText(/Kobudo\. Event has started\./),
+    ).toBeVisible();
+    expect(within(dialog).queryByLabelText(/^Kobudo/)).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(
+      await screen.findByText("Competitor registered and entered in 1 event."),
+    ).toBeInTheDocument();
+  });
+
+  test("shows guidance when no events are in setup", async () => {
+    mocks.events.mockResolvedValue([event(5, "Open Kata", "FINISHED")]);
+    await ready();
+    await registerTaylor();
+    expect(await screen.findByText(/No events in setup\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    expect(
+      await screen.findByText("Competitor registered successfully."),
+    ).toBeInTheDocument();
+  });
+});
 
 describe("competitor roster and forms", () => {
   test("uses the query tournament instead of the newest tournament", async () => {
@@ -147,7 +328,7 @@ describe("competitor roster and forms", () => {
     expect(screen.getByRole("textbox", { name: "First name" })).toHaveFocus();
     expect(mocks.create).not.toHaveBeenCalled();
   });
-  test("registers a walk-in and updates roster with response values", async () => {
+  test("registers a competitor and updates roster with response values", async () => {
     await ready();
     openRegistration();
     fireEvent.change(screen.getByRole("textbox", { name: /First name/ }), {

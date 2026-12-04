@@ -13,6 +13,7 @@ import {
   EditCompetitorDialog,
   RegisterCompetitorDialog,
 } from "./CompetitorDialogVariants";
+import { RegisterEventsDialog } from "./RegisterEventsDialog";
 import { useRegistrationForm } from "./useRegistrationForm";
 
 export function CompetitorDialog({
@@ -22,6 +23,7 @@ export function CompetitorDialog({
   onClose,
   onEdit,
   onDelete,
+  onEventsDone,
   deleting,
   deleteError,
   finalFocus,
@@ -32,6 +34,15 @@ export function CompetitorDialog({
       return null;
     case "register":
       return <RegisterCompetitor {...controls} onSave={onSave} />;
+    case "events":
+      return (
+        <RegisterEventsDialog
+          key={`${dialog.tournamentId}-${dialog.registrationId}`}
+          selection={dialog}
+          onDone={onEventsDone}
+          finalFocus={finalFocus}
+        />
+      );
     case "edit":
       return (
         <EditCompetitor
