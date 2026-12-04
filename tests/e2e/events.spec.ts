@@ -546,12 +546,18 @@ test("manages an event and shows when its assignments are ready", async ({
   await expect(
     ringCard("Ring 3").getByText("Assigned", { exact: true }),
   ).toBeVisible();
+  const assignedEvent = (name: string) =>
+    ringCard(name).getByRole("definition").last();
+  await expect(assignedEvent("Ring 1")).toHaveText("-");
+  await expect(assignedEvent("Ring 2")).toHaveText("Sparring");
+  await expect(assignedEvent("Ring 3")).toHaveText(title);
   // A finished event keeps its ring for the record but frees it for reuse.
   otherEvent.status = "FINISHED";
   await page.reload();
   await expect(
     ringCard("Ring 2").getByText("Unassigned", { exact: true }),
   ).toBeVisible();
+  await expect(assignedEvent("Ring 2")).toHaveText("-");
 
   await page.goto("/events/12?tournamentId=42");
   const eventAlert = page.getByRole("main").getByRole("alert");

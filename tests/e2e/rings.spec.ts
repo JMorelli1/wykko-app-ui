@@ -90,12 +90,17 @@ for (const { width, initialLocation } of [
       "inactive",
     );
     if (initialLocation) {
-      await expect(card.getByRole("term")).toHaveText("Location");
-      await expect(
-        card.getByText(initialLocation, { exact: true }),
-      ).toBeVisible();
+      await expect(card.getByRole("term")).toHaveText([
+        "Location",
+        "Assigned Event",
+      ]);
+      await expect(card.getByRole("definition")).toHaveText([
+        initialLocation,
+        "-",
+      ]);
     } else {
-      await expect(card.getByRole("term")).toHaveCount(0);
+      await expect(card.getByRole("term")).toHaveText(["Assigned Event"]);
+      await expect(card.getByRole("definition")).toHaveText(["-"]);
     }
 
     await nav.getByRole("link", { name: "Overview", exact: true }).click();
@@ -124,7 +129,10 @@ for (const { width, initialLocation } of [
     await expect(
       updatedCard.getByText("Unassigned", { exact: true }),
     ).toBeVisible();
-    await expect(updatedCard.getByRole("term")).toHaveText("Location");
+    await expect(updatedCard.getByRole("term")).toHaveText([
+      "Location",
+      "Assigned Event",
+    ]);
     const savedLocation = updatedCard.getByText("Main hall", { exact: true });
     await expect(savedLocation).toBeVisible();
     expect(
@@ -140,7 +148,7 @@ for (const { width, initialLocation } of [
     await expect(editDialog).toHaveCount(0);
     await page.reload();
     await expect(updatedCard).toBeVisible();
-    await expect(updatedCard.getByRole("term")).toHaveCount(0);
+    await expect(updatedCard.getByRole("term")).toHaveText(["Assigned Event"]);
 
     await edit.click();
     await expect(editLocation).toHaveValue("");

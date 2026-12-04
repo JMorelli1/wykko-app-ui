@@ -313,11 +313,9 @@ function EventSection({
       <div className={styles.eventHeader}>
         <div className={styles.eventHeading}>
           <h2 id={headingId}>{heading}</h2>
-          {matching.length > sample.length && (
-            <p className={styles.hint}>
-              Showing {sample.length} of {matching.length}
-            </p>
-          )}
+          <p className={styles.hint}>
+            Showing {sample.length} of {matching.length}
+          </p>
         </div>
         {matching.length > 0 && (
           <LinkButton

@@ -132,6 +132,7 @@ test("a selected tournament with no activity shows its details, zero counts and 
   );
   expect(await screen.findByText("No events are in progress.")).toBeVisible();
   expect(screen.getByText("No events are completed yet.")).toBeVisible();
+  expect(screen.getAllByText("Showing 0 of 0")).toHaveLength(2);
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
   ).toEqual(["0", "0", "0"]);
@@ -280,6 +281,7 @@ test("counts use the selected tournament and the empty message disappears when e
   const completed = within(
     screen.getByRole("region", { name: "Completed events" }),
   );
+  expect(completed.getByText("Showing 2 of 2")).toBeVisible();
   expect(completed.queryByText("Forms")).toBeNull();
   expect(
     completed.getByRole("link", { name: "Open Event Weapons" }),

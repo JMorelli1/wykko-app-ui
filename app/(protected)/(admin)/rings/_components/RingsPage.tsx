@@ -161,11 +161,17 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
                 key={ring.ringId}
                 title={ring.name}
                 badge={badge}
-                fields={
-                  location
+                fields={[
+                  ...(location
                     ? [{ id: "location", label: "Location", value: location }]
-                    : undefined
-                }
+                    : []),
+                  // The badge explains a loading or unavailable status.
+                  {
+                    id: "event",
+                    label: "Assigned Event",
+                    value: event?.name ?? "-",
+                  },
+                ]}
                 actions={
                   closed ? undefined : (
                     <div className={styles.splitButtons}>
