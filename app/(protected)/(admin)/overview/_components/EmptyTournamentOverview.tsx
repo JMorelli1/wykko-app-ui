@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { tournamentHref } from "@/lib/tournaments/url";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
-import { TournamentCreationDialog } from "./TournamentCreationDialog";
+import { TournamentCreationDialog } from "@/components/TournamentCreationDialog";
 
 import styles from "./EmptyTournamentOverview.module.css";
 
@@ -44,8 +44,8 @@ export function EmptyTournamentOverview() {
         <TournamentCreationDialog
           onClose={() => setCreating(false)}
           finalFocus={createButton}
-          onCreated={(id) =>
-            router.replace(tournamentHref("/overview", params, id), {
+          onCreated={({ tournamentId }) =>
+            router.replace(tournamentHref("/overview", params, tournamentId), {
               scroll: false,
             })
           }

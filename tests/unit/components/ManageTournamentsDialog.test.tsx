@@ -2,13 +2,20 @@ import { ManageTournamentsDialog } from "@/components/ManageTournamentsDialog";
 import { ApiError } from "@/lib/api/errors";
 import type { Tournament } from "@/lib/tournaments/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   activate: vi.fn(),
+  create: vi.fn(),
   download: vi.fn(),
 }));
 
@@ -16,6 +23,7 @@ vi.mock("@/lib/tournaments/client", () => ({
   createTournamentClient: () => ({
     list: mocks.list,
     activate: mocks.activate,
+    create: mocks.create,
   }),
 }));
 vi.mock("@/lib/tournaments/export", () => ({
@@ -61,6 +69,7 @@ const row = (name: string) =>
 beforeEach(() => {
   mocks.list.mockReset();
   mocks.activate.mockReset();
+  mocks.create.mockReset();
   mocks.download.mockReset();
 });
 
@@ -179,4 +188,69 @@ test("closes from the footer", async () => {
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(onClose).toHaveBeenCalled();
+});
+
+test("creates a tournament and returns to the list with it in setup", async () => {
+  const created = tournament(5, "Autumn Invitational", "SETUP");
+  mocks.list.mockResolvedValueOnce([spring]);
+  mocks.list.mockResolvedValue([created, spring]);
+  mocks.create.mockResolvedValue(created);
+  renderDialog();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Create tournament" }),
+  );
+  expect(
+    await screen.findByRole("dialog", { name: "Create tournament" }),
+  ).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Tournament Name"), {
+    target: { value: "Autumn Invitational" },
+  });
+  fireEvent.change(screen.getByLabelText("Venue"), {
+    target: { value: "Pinecrest Community Center" },
+  });
+  fireEvent.change(screen.getByLabelText("Start Date"), {
+    target: { value: "2026-10-24" },
+  });
+  fireEvent.change(screen.getByLabelText("Start Time"), {
+    target: { value: "11:00" },
+  });
+  await userEvent.click(
+    screen.getByRole("button", { name: "Save Tournament" }),
+  );
+
+  expect(mocks.create).toHaveBeenCalledWith({
+    name: "Autumn Invitational",
+    venue: "Pinecrest Community Center",
+    startTimestamp: "2026-10-24T11:00:00-04:00",
+  });
+  expect(
+    await screen.findByRole("dialog", { name: "Manage tournaments" }),
+  ).toBeInTheDocument();
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Autumn Invitational created.",
+  );
+  await waitFor(() =>
+    expect(
+      within(row("Autumn Invitational")).getByRole("button", {
+        name: "Make active",
+      }),
+    ).toBeEnabled(),
+  );
+});
+
+test("cancelling creation goes back to the list", async () => {
+  mocks.list.mockResolvedValue([spring]);
+  const { onClose } = renderDialog();
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Create tournament" }),
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Manage tournaments" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Spring Open")).toBeInTheDocument();
+  expect(onClose).not.toHaveBeenCalled();
+  expect(mocks.create).not.toHaveBeenCalled();
 });

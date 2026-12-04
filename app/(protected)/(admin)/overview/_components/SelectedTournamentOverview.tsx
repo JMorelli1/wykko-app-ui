@@ -41,7 +41,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import { CloseTournamentDialog } from "./CloseTournamentDialog";
 import styles from "./SelectedTournamentOverview.module.css";
-import { TournamentCreationDialog } from "./TournamentCreationDialog";
+import { TournamentCreationDialog } from "@/components/TournamentCreationDialog";
 
 /** How many events the overview shows before linking to the full list. */
 const SAMPLE_SIZE = 3;
@@ -140,8 +140,8 @@ export function SelectedTournamentOverview({
         <TournamentCreationDialog
           onClose={() => setCreating(false)}
           finalFocus={createButton}
-          onCreated={(id) =>
-            router.replace(tournamentHref("/overview", params, id), {
+          onCreated={({ tournamentId }) =>
+            router.replace(tournamentHref("/overview", params, tournamentId), {
               scroll: false,
             })
           }

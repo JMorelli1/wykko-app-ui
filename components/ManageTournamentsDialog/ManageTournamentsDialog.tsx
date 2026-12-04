@@ -4,6 +4,7 @@ import {
   ConfiguredDialog,
   type DialogControls,
 } from "@/components/ConfiguredDialog";
+import { TournamentCreationDialog } from "@/components/TournamentCreationDialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,9 @@ function sortTournaments(tournaments: Tournament[]) {
   );
 }
 
-type Failure = { action: TournamentAction; error: unknown };
+type Notice =
+  | { kind: "failure"; action: TournamentAction; error: unknown }
+  | { kind: "created"; name: string };
 
 export function ManageTournamentsDialog({
   onClose,
@@ -61,7 +64,8 @@ export function ManageTournamentsDialog({
   const timeZone = useBrowserTimeZone();
   const nameId = useId();
   const [pendingId, setPendingId] = useState<number>();
-  const [failure, setFailure] = useState<Failure>();
+  const [notice, setNotice] = useState<Notice>();
+  const [creating, setCreating] = useState(false);
   const busy = activate.isPending || exportResults.isPending;
 
   async function run(
@@ -69,13 +73,14 @@ export function ManageTournamentsDialog({
     tournamentId: number,
   ): Promise<void> {
     if (busy) return;
-    setFailure(undefined);
+    setNotice(undefined);
     setPendingId(tournamentId);
     try {
       if (action === "activate") await activate.mutateAsync(tournamentId);
       else await exportResults.mutateAsync(tournamentId);
     } catch (error) {
-      if (!redirectIfSignedOut(error)) setFailure({ action, error });
+      if (!redirectIfSignedOut(error))
+        setNotice({ kind: "failure", action, error });
       // A conflict means the list is out of date; show who is active now.
       if (action === "activate") void tournaments.refetch();
     } finally {
@@ -172,16 +177,38 @@ export function ManageTournamentsDialog({
     );
   }
 
+  if (creating) {
+    return (
+      <TournamentCreationDialog
+        onClose={() => setCreating(false)}
+        finalFocus={finalFocus}
+        onCreated={(created) => {
+          setCreating(false);
+          setNotice({ kind: "created", name: created.name });
+          // Creating marks the list stale without refetching; show the new tournament now.
+          void tournaments.refetch();
+        }}
+      />
+    );
+  }
+
   return (
     <ConfiguredDialog
       config={{
         title: "Manage tournaments",
         description:
-          "Activate a tournament that is in setup, or export the results of a closed tournament.",
+          "Create a tournament, activate one that is in setup, or export the results of a closed tournament.",
         body,
-        feedback: failure ? (
-          <Alert {...tournamentNotice(failure.error, failure.action)} />
-        ) : undefined,
+        feedback:
+          notice?.kind === "failure" ? (
+            <Alert {...tournamentNotice(notice.error, notice.action)} />
+          ) : notice?.kind === "created" ? (
+            <Alert
+              tone="success"
+              title={`${notice.name} created.`}
+              message="It stays in setup until you make it active."
+            />
+          ) : undefined,
         actions: [
           {
             id: "close",
@@ -189,6 +216,16 @@ export function ManageTournamentsDialog({
             label: "Close",
             variant: "outline",
             onClick: onClose,
+          },
+          {
+            id: "create",
+            kind: "button",
+            label: "Create tournament",
+            variant: "default",
+            onClick: () => {
+              setNotice(undefined);
+              setCreating(true);
+            },
           },
         ],
         busy,

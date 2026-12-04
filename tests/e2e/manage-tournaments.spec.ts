@@ -92,6 +92,29 @@ test("an administrator activates one tournament and exports a closed one", async
   ).toBeFocused();
 });
 
+test("an administrator creates a tournament from Manage tournaments", async ({
+  page,
+}) => {
+  await signIn(page);
+  const dialog = await openManageTournaments(page);
+  await dialog.getByRole("button", { name: "Create tournament" }).click();
+
+  const form = page.getByRole("dialog", { name: "Create tournament" });
+  await form.getByLabel("Tournament Name", { exact: true }).fill("Autumn Open");
+  await form.getByLabel("Venue", { exact: true }).fill("Gym");
+  await form.getByLabel("Start Date", { exact: true }).fill("2026-10-24");
+  await form.getByLabel("Start Time", { exact: true }).fill("10:00");
+  await form.getByRole("button", { name: "Save Tournament" }).click();
+
+  const manage = page.getByRole("dialog", { name: "Manage tournaments" });
+  await expect(manage.getByText("Autumn Open created.")).toBeVisible();
+  const created = row(manage, "Autumn Open");
+  await expect(created.getByText("Setup")).toBeVisible();
+  await expect(
+    created.getByRole("button", { name: "Make active" }),
+  ).toBeEnabled();
+});
+
 test("scorekeepers have no Manage tournaments option", async ({ page }) => {
   await signIn(page, "scorekeeper@example.com");
   await page.getByRole("button", { name: /Account menu/ }).click();

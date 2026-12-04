@@ -18,6 +18,7 @@ import {
   type TournamentFormValues,
 } from "@/lib/tournaments/form";
 import { useCreateTournament } from "@/lib/tournaments/queries";
+import type { Tournament } from "@/lib/tournaments/types";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import { useId, useRef, useState, type FormEvent } from "react";
 
@@ -28,7 +29,9 @@ const fields = {
   time: { label: "Start Time", type: "time" },
 };
 
-export function useTournamentCreationForm(onCreated: (id: number) => void) {
+export function useTournamentCreationForm(
+  onCreated: (tournament: Tournament) => void,
+) {
   const id = useId();
   const zone = useBrowserTimeZone() ?? "UTC";
   const creation = useCreateTournament();
@@ -74,7 +77,7 @@ export function useTournamentCreationForm(onCreated: (id: number) => void) {
       setNotice(tournamentNotice(error, "save"));
       return;
     }
-    onCreated(saved.tournamentId);
+    onCreated(saved);
   }
 
   return {

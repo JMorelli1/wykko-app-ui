@@ -3,6 +3,7 @@ import {
   type DialogConfig,
 } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
+import type { Tournament } from "@/lib/tournaments/types";
 import {
   TournamentCreationForm,
   useTournamentCreationForm,
@@ -12,7 +13,7 @@ type TournamentCreationDialogProps = Pick<
   DialogConfig,
   "onClose" | "finalFocus"
 > & {
-  onCreated: (tournamentId: number) => void;
+  onCreated: (tournament: Tournament) => void;
 };
 
 export function TournamentCreationDialog({
