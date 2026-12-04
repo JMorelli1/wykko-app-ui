@@ -131,6 +131,7 @@ test("a selected tournament with no activity shows its details, zero counts and 
     "November 15, 2026 · Gym",
   );
   expect(await screen.findByText("No events are in progress.")).toBeVisible();
+  expect(screen.getByText("No events are completed yet.")).toBeVisible();
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
   ).toEqual(["0", "0", "0"]);
@@ -187,6 +188,28 @@ test("counts use the selected tournament and the empty message disappears when e
             resultState: "DRAFT",
             scorekeeperId: 5,
           },
+          {
+            eventId: 2,
+            tournamentId: 8,
+            name: "Weapons",
+            judgeCount: 3,
+            entryCount: 1,
+            ring: null,
+            status: "FINISHED",
+            resultState: "PUBLISHED",
+            scorekeeperId: 5,
+          },
+          {
+            eventId: 3,
+            tournamentId: 8,
+            name: "Sparring",
+            judgeCount: 3,
+            entryCount: 2,
+            ring: null,
+            status: "FINISHED",
+            resultState: "DRAFT",
+            scorekeeperId: null,
+          },
         ]);
       case "/api/tournaments/8/events/1/scores":
         return Response.json(
@@ -234,7 +257,7 @@ test("counts use the selected tournament and the empty message disappears when e
   await screen.findByRole("heading", { name: "Events in progress" });
   expect(
     screen.getAllByRole("definition").map((item) => item.textContent),
-  ).toEqual(["2", "1", "3"]);
+  ).toEqual(["2", "3", "3"]);
   expect(screen.queryByText("No events are in progress.")).toBeNull();
   const forms = screen.getByRole("link", { name: "Open Event Forms" });
   expect(forms).toBeVisible();
@@ -251,10 +274,37 @@ test("counts use the selected tournament and the empty message disappears when e
   expect(seeAll.pathname).toBe("/events");
   expect(seeAll.searchParams.get("status")).toBe("in-progress");
   expect(seeAll.searchParams.get("tournamentId")).toBe("8");
+
+  const completed = within(
+    screen.getByRole("region", { name: "Completed events" }),
+  );
+  expect(completed.queryByText("Forms")).toBeNull();
+  expect(
+    completed.getByRole("link", { name: "Open Event Weapons" }),
+  ).toHaveAccessibleDescription("No ring, Sam Keeper, 1 competitor Posted");
+  expect(
+    completed.getByRole("link", { name: "Open Event Sparring" }),
+  ).toHaveAccessibleDescription(
+    "No ring, No scorekeeper, 2 competitors Not posted",
+  );
+  const seeCompleted = new URL(
+    completed
+      .getByRole("link", { name: "See all completed events" })
+      .getAttribute("href")!,
+    "http://localhost",
+  );
+  expect(seeCompleted.searchParams.get("status")).toBe("finished");
+  expect(seeCompleted.searchParams.get("tournamentId")).toBe("8");
+  // Finished events show their posted state, so their scores aren't fetched.
+  expect(mocks.fetch).not.toHaveBeenCalledWith(
+    "/api/tournaments/8/events/2/scores",
+    expect.anything(),
+  );
+
   expect(
     screen.getByRole("button", { name: "Close Tournament" }),
   ).toBeDisabled();
-  expect(screen.getByText(/1 event has unposted results/)).toBeVisible();
+  expect(screen.getByText(/2 events have unposted results/)).toBeVisible();
 });
 
 test("a failed event request offers retry without showing a false empty state", async () => {

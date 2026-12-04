@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { rosterOptions } from "@/lib/competitors/queries";
 import type { SavedEvent } from "@/lib/events/client";
+import type { EventStage } from "@/lib/events/status";
 import type { SavedScore } from "@/lib/scores/client";
+import { scoreOptions } from "@/lib/scores/queries";
 import {
   tournamentEventsOptions,
   tournamentRingsOptions,
@@ -20,13 +22,12 @@ import { tournamentHref } from "@/lib/tournaments/url";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import { scorekeeperName } from "@/lib/users/client";
 import { scorekeepersOptions } from "@/lib/users/queries";
-import { scoreOptions } from "@/lib/scores/queries";
 import {
   useQueries,
   useQuery,
   useSuspenseQueries,
 } from "@tanstack/react-query";
-import { CircleCheck, ChevronRight } from "lucide-react";
+import { ChevronRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useId, useRef, useState } from "react";
@@ -190,7 +191,6 @@ function TournamentActivity({
   tournamentId: number;
   closed: boolean;
 }) {
-  const params = useSearchParams();
   const [{ data: competitors }, { data: events }, { data: rings }] =
     useSuspenseQueries({
       queries: [
@@ -200,27 +200,85 @@ function TournamentActivity({
       ],
     });
 
-  // Closed tournaments have nothing running, so show what was posted instead.
-  const list = closed
-    ? {
-        heading: "Posted results",
-        status: "FINISHED",
-        filter: "finished",
-        linkLabel: "See all posted results",
-        empty: "No events were posted for this tournament.",
-      }
-    : {
-        heading: "Events in progress",
-        status: "IN_PROGRESS",
-        filter: "in-progress",
-        linkLabel: "See all active events",
-        empty: "No events are in progress.",
-      };
-  const matching = events.filter((event) => event.status === list.status);
+  return (
+    <>
+      <dl className={styles.counts}>
+        <Highlight
+          title={competitors.length}
+          subtitle="Competitors"
+          asDefinition
+        />
+        <Highlight title={events.length} subtitle="Events" asDefinition />
+        <Highlight title={rings.length} subtitle="Rings" asDefinition />
+      </dl>
+      {closed ? (
+        // Closed tournaments have nothing running, so show what was posted.
+        <EventSection
+          tournamentId={tournamentId}
+          events={events}
+          heading="Posted results"
+          status="FINISHED"
+          filter="finished"
+          linkLabel="See all posted results"
+          empty="No events were posted for this tournament."
+          showAllEvents
+        />
+      ) : (
+        <>
+          <EventSection
+            tournamentId={tournamentId}
+            events={events}
+            heading="Events in progress"
+            status="IN_PROGRESS"
+            filter="in-progress"
+            linkLabel="See all active events"
+            empty="No events are in progress."
+            showAllEvents
+          />
+          <EventSection
+            tournamentId={tournamentId}
+            events={events}
+            heading="Completed events"
+            status="FINISHED"
+            filter="finished"
+            linkLabel="See all completed events"
+            empty="No events are completed yet."
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+function EventSection({
+  tournamentId,
+  events,
+  heading,
+  status,
+  filter,
+  linkLabel,
+  empty,
+  showAllEvents = false,
+}: {
+  tournamentId: number;
+  events: SavedEvent[];
+  heading: string;
+  status: SavedEvent["status"];
+  /** The events page `status` filter that lists every matching event. */
+  filter: EventStage;
+  linkLabel: string;
+  empty: string;
+  /** Offer a link to every event when nothing matches. */
+  showAllEvents?: boolean;
+}) {
+  const params = useSearchParams();
+  const headingId = useId();
+  const matching = events.filter((event) => event.status === status);
   const sample = matching.slice(0, SAMPLE_SIZE);
-  const eventsHref = (filter?: string) =>
+  const finished = status === "FINISHED";
+  const eventsHref = (stage?: EventStage) =>
     tournamentHref(
-      filter ? `/events?status=${filter}` : "/events",
+      stage ? `/events?status=${stage}` : "/events",
       params,
       tournamentId,
     );
@@ -234,93 +292,81 @@ function TournamentActivity({
   const names = new Map(
     scorekeepers.data?.map((user) => [user.id, scorekeeperName(user)]),
   );
+  // Finished events show whether results were posted instead of progress.
   const scores = useQueries({
     queries: sample.map((event) => ({
       ...scoreOptions(tournamentId, event.eventId),
-      enabled: !closed,
+      enabled: !finished,
     })),
   });
 
   return (
-    <>
-      <dl className={styles.counts}>
-        <Highlight
-          title={competitors.length}
-          subtitle="Competitors"
-          asDefinition
-        />
-        <Highlight title={events.length} subtitle="Events" asDefinition />
-        <Highlight title={rings.length} subtitle="Rings" asDefinition />
-      </dl>
-      <section
-        className={styles.events}
-        aria-labelledby="active-events-heading"
-      >
-        <div className={styles.eventHeader}>
-          <div className={styles.eventHeading}>
-            <h2 id="active-events-heading">{list.heading}</h2>
-            {matching.length > sample.length && (
-              <p className={styles.hint}>
-                Showing {sample.length} of {matching.length}
-              </p>
-            )}
-          </div>
-          {matching.length > 0 && (
-            <LinkButton
-              variant="link"
-              href={eventsHref(list.filter)}
-              aria-label={list.linkLabel}
-            >
-              See all {matching.length}
-              <ChevronRight aria-hidden="true" />
-            </LinkButton>
+    <section className={styles.events} aria-labelledby={headingId}>
+      <div className={styles.eventHeader}>
+        <div className={styles.eventHeading}>
+          <h2 id={headingId}>{heading}</h2>
+          {matching.length > sample.length && (
+            <p className={styles.hint}>
+              Showing {sample.length} of {matching.length}
+            </p>
           )}
         </div>
-        {matching.length === 0 ? (
-          <Alert
-            tone="empty"
-            message={list.empty}
-            action={
-              events.length > 0 ? (
-                <LinkButton variant="link" href={eventsHref()}>
-                  View all events
-                </LinkButton>
-              ) : undefined
-            }
-          />
-        ) : (
-          <ul className={styles.eventList} role="list">
-            {sample.map((event, index) => (
-              <EventSummary
-                key={event.eventId}
-                event={event}
-                tournamentId={tournamentId}
-                posted={closed}
-                scorekeeper={
-                  event.scorekeeperId === null
-                    ? null
-                    : names.get(event.scorekeeperId)
-                }
-                scores={scores[index]?.data}
-              />
-            ))}
-          </ul>
+        {matching.length > 0 && (
+          <LinkButton
+            variant="link"
+            href={eventsHref(filter)}
+            aria-label={linkLabel}
+          >
+            See all {matching.length}
+            <ChevronRight aria-hidden="true" />
+          </LinkButton>
         )}
-      </section>
-    </>
+      </div>
+      {matching.length === 0 ? (
+        <Alert
+          tone="empty"
+          message={empty}
+          action={
+            showAllEvents && events.length > 0 ? (
+              <LinkButton variant="link" href={eventsHref()}>
+                View all events
+              </LinkButton>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ul className={styles.eventList} role="list">
+          {sample.map((event, index) => (
+            <EventSummary
+              key={event.eventId}
+              event={event}
+              tournamentId={tournamentId}
+              finished={finished}
+              scorekeeper={
+                event.scorekeeperId === null
+                  ? null
+                  : names.get(event.scorekeeperId)
+              }
+              scores={scores[index]?.data}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
 function EventSummary({
   event,
   tournamentId,
-  posted,
+  finished,
   scorekeeper,
   scores,
 }: {
   event: SavedEvent;
   tournamentId: number;
-  posted: boolean;
+  /** Show whether results were posted instead of scoring progress. */
+  finished: boolean;
   /** null when unassigned; undefined while the name is unknown. */
   scorekeeper: string | null | undefined;
   scores?: SavedScore[];
@@ -333,7 +379,7 @@ function EventSummary({
     (score) => score.judgeChairNumber <= event.judgeCount,
   ).length;
   const progress =
-    !posted && expected && scored !== undefined
+    !finished && expected && scored !== undefined
       ? { scored: Math.min(scored, expected), expected }
       : undefined;
   const complete = progress && progress.scored === progress.expected;
@@ -380,11 +426,17 @@ function EventSummary({
           </span>
         </span>
 
-        {posted ? (
-          <span id={`${detailsId}-status`} className={styles.done}>
-            <CircleCheck aria-hidden="true" />
-            Posted
-          </span>
+        {finished ? (
+          event.resultState === "PUBLISHED" ? (
+            <span id={`${detailsId}-status`} className={styles.done}>
+              <CircleCheck aria-hidden="true" />
+              Posted
+            </span>
+          ) : (
+            <span id={`${detailsId}-status`} className={styles.unposted}>
+              Not posted
+            </span>
+          )
         ) : (
           progress && (
             <span
