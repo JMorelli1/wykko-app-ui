@@ -261,9 +261,11 @@ test("counts use the selected tournament and the empty message disappears when e
   expect(screen.queryByText("No events are in progress.")).toBeNull();
   const forms = screen.getByRole("link", { name: "Open Event Forms" });
   expect(forms).toBeVisible();
-  expect(await within(forms).findByText("4 / 6 scores")).toBeVisible();
-  expect(forms).toHaveAccessibleDescription(
-    "Ring 1, Sam Keeper, 2 competitors 4 / 6 scores",
+  // The count and unit are styled apart, so check the label as a whole.
+  await waitFor(() =>
+    expect(forms).toHaveAccessibleDescription(
+      "Ring 1, Scorekeeper Sam Keeper, 2 competitors 4 / 6 scores",
+    ),
   );
   const seeAll = new URL(
     screen
@@ -281,7 +283,9 @@ test("counts use the selected tournament and the empty message disappears when e
   expect(completed.queryByText("Forms")).toBeNull();
   expect(
     completed.getByRole("link", { name: "Open Event Weapons" }),
-  ).toHaveAccessibleDescription("No ring, Sam Keeper, 1 competitor Posted");
+  ).toHaveAccessibleDescription(
+    "No ring, Scorekeeper Sam Keeper, 1 competitor Posted",
+  );
   expect(
     completed.getByRole("link", { name: "Open Event Sparring" }),
   ).toHaveAccessibleDescription(

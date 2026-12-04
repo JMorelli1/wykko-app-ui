@@ -134,57 +134,66 @@
 .eventMeta {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--wykko-space-1) var(--wykko-space-3);
   color: var(--wykko-text-muted);
   font-size: var(--wykko-font-sm);
 }
 
-/* A space follows the dot in the markup, so pad only its start. */
-.dot {
-  margin-inline-start: var(--wykko-space-2);
+/* Each detail wraps as a whole, led by an icon that names what it is */
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wykko-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.missing {
+.metaItem svg,
+.statusLabel svg {
+  flex-shrink: 0;
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.metaItem[data-missing] {
   color: var(--wykko-status-warning-foreground);
   font-weight: 600;
 }
 
-/* Scoring progress */
-.progress {
+/* Status column: one width for every row so chevrons line up */
+.status {
   display: grid;
   justify-items: end;
   gap: var(--wykko-space-1);
   inline-size: 9rem;
 }
 
-.progressLabel,
-.done {
+.statusLabel {
   display: inline-flex;
   align-items: center;
   gap: var(--wykko-space-1);
-  color: var(--wykko-text-secondary);
+  color: var(--wykko-text-muted);
   font-size: var(--wykko-font-sm);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.progress[data-complete] .progressLabel,
-.done {
+.statusLabel[data-tone] {
+  font-weight: 600;
+}
+
+.statusLabel[data-tone="success"] {
   color: var(--wykko-status-success-foreground);
 }
 
-/* Finished but results not posted yet: needs the admin's attention */
-.unposted {
+.statusLabel[data-tone="warning"] {
   color: var(--wykko-status-warning-foreground);
-  font-size: var(--wykko-font-sm);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
-.progressLabel svg,
-.done svg {
-  width: 0.9375rem;
-  height: 0.9375rem;
+/* The number is what matters; the unit stays muted */
+.count {
+  color: var(--wykko-text-primary);
+  font-weight: 600;
 }
 
 .bar {
@@ -203,7 +212,7 @@
   background: var(--wykko-text-link);
 }
 
-.progress[data-complete] .bar > span {
+.bar[data-complete] > span {
   background: var(--wykko-status-success-foreground);
 }
 
@@ -213,7 +222,7 @@
   color: var(--wykko-text-muted);
 }
 
-/* Phones: progress drops under the details, chevron stays top-right */
+/* Phones: status drops under the details, chevron stays top-right */
 @media (max-width: 640px) {
   .eventRow {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -224,11 +233,14 @@
     grid-row: 1;
   }
 
-  .progress,
-  .done,
-  .unposted {
+  .status {
     grid-column: 1 / -1;
     justify-items: start;
     inline-size: 100%;
+  }
+
+  /* No empty gap under the details while progress loads */
+  .status:empty {
+    display: none;
   }
 }

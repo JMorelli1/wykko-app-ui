@@ -27,10 +27,18 @@ import {
   useQuery,
   useSuspenseQueries,
 } from "@tanstack/react-query";
-import { ChevronRight, CircleCheck } from "lucide-react";
+import {
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  MapPin,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useId, useRef, useState } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import { CloseTournamentDialog } from "./CloseTournamentDialog";
 import styles from "./SelectedTournamentOverview.module.css";
 import { TournamentCreationDialog } from "./TournamentCreationDialog";
@@ -384,20 +392,41 @@ function EventSummary({
       : undefined;
   const complete = progress && progress.scored === progress.expected;
   const detailsId = useId();
-  const details = [
-    event.ring ? (
-      event.ring.name
-    ) : (
-      <span className={styles.missing}>No ring</span>
-    ),
-    scorekeeper === null ? (
-      <span className={styles.missing}>No scorekeeper</span>
-    ) : (
-      scorekeeper
-    ),
-    event.entryCount !== undefined &&
-      `${event.entryCount} ${event.entryCount === 1 ? "competitor" : "competitors"}`,
-  ].filter(Boolean);
+  const statusId = `${detailsId}-status`;
+  // content is null when unassigned, or undefined when unknown and left out.
+  const details: {
+    key: string;
+    icon: LucideIcon;
+    content: ReactNode;
+    missing?: string;
+  }[] = [
+    {
+      key: "ring",
+      icon: MapPin,
+      content: event.ring ? event.ring.name : null,
+      missing: "No ring",
+    },
+    {
+      key: "scorekeeper",
+      icon: UserRound,
+      missing: "No scorekeeper",
+      content:
+        scorekeeper === null ? null : scorekeeper === undefined ? undefined : (
+          <>
+            <span className="sr-only">Scorekeeper</span> {scorekeeper}
+          </>
+        ),
+    },
+    {
+      key: "competitors",
+      icon: Users,
+      content:
+        event.entryCount === undefined
+          ? undefined
+          : `${event.entryCount} ${event.entryCount === 1 ? "competitor" : "competitors"}`,
+    },
+  ];
+  const shown = details.filter((detail) => detail.content !== undefined);
 
   return (
     <li>
@@ -405,60 +434,92 @@ function EventSummary({
         className={styles.eventRow}
         href={`/events/${event.eventId}?tournamentId=${tournamentId}`}
         aria-label={`Open Event ${event.name}`}
-        aria-describedby={`${detailsId} ${detailsId}-status`}
+        aria-describedby={`${detailsId} ${statusId}`}
       >
         <span className={styles.eventMain}>
           <span className={styles.eventName}>{event.name}</span>
           <span id={detailsId} className={styles.eventMeta}>
-            {details.map((detail, index) => (
-              <Fragment key={index}>
+            {shown.map(({ key, icon: Icon, content, missing }, index) => (
+              <Fragment key={key}>
                 {index > 0 && (
                   <>
-                    <span className={styles.dot} aria-hidden="true">
-                      ·
-                    </span>
                     <span className="sr-only">,</span>{" "}
                   </>
                 )}
-                {detail}
+                {content === null ? (
+                  <span className={styles.metaItem} data-missing>
+                    <CircleAlert aria-hidden="true" />
+                    {missing}
+                  </span>
+                ) : (
+                  <span className={styles.metaItem}>
+                    <Icon aria-hidden="true" />
+                    {content}
+                  </span>
+                )}
               </Fragment>
             ))}
           </span>
         </span>
 
-        {finished ? (
-          event.resultState === "PUBLISHED" ? (
-            <span id={`${detailsId}-status`} className={styles.done}>
-              <CircleCheck aria-hidden="true" />
-              Posted
-            </span>
+        <span className={styles.status}>
+          {finished ? (
+            event.resultState === "PUBLISHED" ? (
+              <span
+                id={statusId}
+                className={styles.statusLabel}
+                data-tone="success"
+              >
+                <CircleCheck aria-hidden="true" />
+                Posted
+              </span>
+            ) : (
+              <span
+                id={statusId}
+                className={styles.statusLabel}
+                data-tone="warning"
+              >
+                <CircleAlert aria-hidden="true" />
+                Not posted
+              </span>
+            )
           ) : (
-            <span id={`${detailsId}-status`} className={styles.unposted}>
-              Not posted
-            </span>
-          )
-        ) : (
-          progress && (
-            <span
-              className={styles.progress}
-              data-complete={complete || undefined}
-            >
-              <span id={`${detailsId}-status`} className={styles.progressLabel}>
-                {complete && <CircleCheck aria-hidden="true" />}
-                {complete
-                  ? "Ready for results"
-                  : `${progress.scored} / ${progress.expected} scores`}
-              </span>
-              <span className={styles.bar} aria-hidden="true">
+            progress && (
+              <>
                 <span
-                  style={{
-                    inlineSize: `${(progress.scored / progress.expected) * 100}%`,
-                  }}
-                />
-              </span>
-            </span>
-          )
-        )}
+                  id={statusId}
+                  className={styles.statusLabel}
+                  data-tone={complete ? "success" : undefined}
+                >
+                  {complete ? (
+                    <>
+                      <CircleCheck aria-hidden="true" />
+                      Ready for results
+                    </>
+                  ) : (
+                    <>
+                      <span className={styles.count}>
+                        {progress.scored} / {progress.expected}
+                      </span>{" "}
+                      scores
+                    </>
+                  )}
+                </span>
+                <span
+                  className={styles.bar}
+                  data-complete={complete || undefined}
+                  aria-hidden="true"
+                >
+                  <span
+                    style={{
+                      inlineSize: `${(progress.scored / progress.expected) * 100}%`,
+                    }}
+                  />
+                </span>
+              </>
+            )
+          )}
+        </span>
 
         <ChevronRight className={styles.chevron} aria-hidden="true" />
       </Link>
