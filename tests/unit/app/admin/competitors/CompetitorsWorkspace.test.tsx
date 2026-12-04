@@ -327,11 +327,21 @@ describe("competitor roster and forms", () => {
   });
 });
 
-test("resolves the newest tournament and preserves unrelated query parameters", async () => {
+test("resolves the newest tournament when none is active and preserves unrelated query parameters", async () => {
   mocks.params = new URLSearchParams("view=compact");
   mocks.tournaments.mockResolvedValue([
-    { tournamentId: 7, name: "Newest" },
-    { tournamentId: 3, name: "Earlier" },
+    {
+      tournamentId: 3,
+      name: "Earlier",
+      startTimestamp: "2026-04-11T14:00:00Z",
+      status: "CLOSED",
+    },
+    {
+      tournamentId: 7,
+      name: "Newest",
+      startTimestamp: "2026-10-24T15:00:00Z",
+      status: "SETUP",
+    },
   ]);
   render(<CompetitorsPage />);
   await waitFor(() =>
@@ -341,6 +351,30 @@ test("resolves the newest tournament and preserves unrelated query parameters", 
     ),
   );
   expect(mocks.list).not.toHaveBeenCalled();
+});
+
+test("resolves the active tournament ahead of a newer one", async () => {
+  mocks.params = new URLSearchParams();
+  mocks.tournaments.mockResolvedValue([
+    {
+      tournamentId: 7,
+      name: "Newest",
+      startTimestamp: "2026-10-24T15:00:00Z",
+      status: "SETUP",
+    },
+    {
+      tournamentId: 3,
+      name: "Running now",
+      startTimestamp: "2026-04-11T14:00:00Z",
+      status: "ACTIVE",
+    },
+  ]);
+  render(<CompetitorsPage />);
+  await waitFor(() =>
+    expect(mocks.replace).toHaveBeenCalledWith("/competitors?tournamentId=3", {
+      scroll: false,
+    }),
+  );
 });
 
 test("shows setup guidance when no tournaments exist", async () => {

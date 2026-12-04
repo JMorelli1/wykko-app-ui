@@ -17,6 +17,14 @@ const mocks = vi.hoisted(() => ({
   activate: vi.fn(),
   create: vi.fn(),
   download: vi.fn(),
+  pathname: "/overview",
+  params: new URLSearchParams(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => mocks.pathname,
+  useSearchParams: () => mocks.params,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
 }));
 
 vi.mock("@/lib/tournaments/client", () => ({
@@ -70,6 +78,8 @@ beforeEach(() => {
   mocks.list.mockReset();
   mocks.activate.mockReset();
   mocks.create.mockReset();
+  mocks.pathname = "/overview";
+  mocks.params = new URLSearchParams();
   mocks.download.mockReset();
 });
 
@@ -78,9 +88,12 @@ test("lists tournaments active first, with each status and its action", async ()
   renderDialog();
 
   const items = await screen.findAllByRole("listitem");
-  expect(
-    items.map((item) => item.querySelector("strong")?.textContent),
-  ).toEqual(["Summer Games", "Winter Cup", "Fall Classic", "Spring Open"]);
+  expect(items.map((item) => item.querySelector("a")?.textContent)).toEqual([
+    "Summer Games",
+    "Winter Cup",
+    "Fall Classic",
+    "Spring Open",
+  ]);
 
   expect(within(row("Summer Games")).getByText("Active")).toBeInTheDocument();
   expect(within(row("Summer Games")).queryByRole("button")).toBeNull();
@@ -253,4 +266,30 @@ test("cancelling creation goes back to the list", async () => {
   expect(screen.getByText("Spring Open")).toBeInTheDocument();
   expect(onClose).not.toHaveBeenCalled();
   expect(mocks.create).not.toHaveBeenCalled();
+});
+
+test("each tournament name opens that tournament in the current section", async () => {
+  mocks.pathname = "/events/41/results";
+  mocks.params = new URLSearchParams("tournamentId=4&view=compact");
+  mocks.list.mockResolvedValue([spring, summer]);
+  renderDialog();
+
+  const summerLink = await screen.findByRole("link", { name: "Summer Games" });
+  expect(summerLink).toHaveAttribute("href", "/events?tournamentId=4");
+  expect(summerLink).toHaveAttribute("aria-current", "true");
+  expect(within(row("Summer Games")).getByText("Viewing")).toBeInTheDocument();
+
+  const springLink = screen.getByRole("link", { name: "Spring Open" });
+  expect(springLink).toHaveAttribute("href", "/events?tournamentId=1");
+  expect(springLink).not.toHaveAttribute("aria-current");
+  expect(within(row("Spring Open")).queryByText("Viewing")).toBeNull();
+});
+
+test("outside an admin section a tournament opens on its Overview", async () => {
+  mocks.pathname = "/";
+  mocks.list.mockResolvedValue([spring]);
+  renderDialog();
+  expect(
+    await screen.findByRole("link", { name: "Spring Open" }),
+  ).toHaveAttribute("href", "/overview?tournamentId=1");
 });

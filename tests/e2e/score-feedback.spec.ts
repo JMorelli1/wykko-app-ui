@@ -316,7 +316,13 @@ test("runs an assigned event from ringside setup through publication", async ({
     route.fulfill({
       json: [
         tournament,
-        { ...tournament, tournamentId: 8, name: "Winter Open" },
+        {
+          ...tournament,
+          tournamentId: 8,
+          name: "Winter Open",
+          startTimestamp: "2026-12-12T15:00:00Z",
+          status: "SETUP",
+        },
       ],
     }),
   );
@@ -373,7 +379,8 @@ test("runs an assigned event from ringside setup through publication", async ({
     .fill("scorekeeper@example.com");
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("link", { name: /Autumn Open/ }).click();
+  // The active assignment opens even though Winter Open starts later.
+  await expect(page).toHaveURL("/myevents?tournamentId=7");
   await expect(
     page.getByRole("button", { name: "Account menu for Alex Morgan" }),
   ).toBeVisible();

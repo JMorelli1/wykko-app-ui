@@ -115,6 +115,48 @@ test("an administrator creates a tournament from Manage tournaments", async ({
   ).toBeEnabled();
 });
 
+test("an administrator opens another tournament from Manage tournaments", async ({
+  page,
+  request,
+}) => {
+  await seedTournaments(request);
+  await signIn(page);
+  await page.getByRole("link", { name: "Competitors" }).click();
+  await expect(page).toHaveURL(/\/competitors\?tournamentId=\d+/);
+
+  const dialog = await openManageTournaments(page);
+  await dialog.getByRole("link", { name: "Spring Open" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/competitors\?tournamentId=1$/);
+  await expect(page.getByRole("banner").getByText("Spring Open")).toBeVisible();
+
+  const reopened = await openManageTournaments(page);
+  await expect(
+    row(reopened, "Spring Open").getByText("Viewing", { exact: true }),
+  ).toBeVisible();
+});
+
+test("admins open the active tournament, or the latest one when none is active", async ({
+  page,
+  request,
+}) => {
+  await seedTournaments(request);
+  await signIn(page);
+  // No tournament is active yet, so the latest one opens.
+  await expect(page).toHaveURL("/overview?tournamentId=3");
+
+  const dialog = await openManageTournaments(page);
+  await row(dialog, "Fall Classic")
+    .getByRole("button", { name: "Make active" })
+    .click();
+  await expect(row(dialog, "Fall Classic").getByText("Active")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
+  await page.goto("/events");
+  await expect(page).toHaveURL("/events?tournamentId=2");
+});
+
 test("scorekeepers have no Manage tournaments option", async ({ page }) => {
   await signIn(page, "scorekeeper@example.com");
   await page.getByRole("button", { name: /Account menu/ }).click();

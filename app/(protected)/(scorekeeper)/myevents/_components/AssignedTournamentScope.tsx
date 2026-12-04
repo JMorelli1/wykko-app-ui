@@ -6,25 +6,30 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
 import { formatStart } from "@/lib/tournaments/datetime";
+import { defaultTournament } from "@/lib/tournaments/default";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import { useTournamentId } from "@/lib/tournaments/useTournamentId";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import styles from "./AssignedTournamentScope.module.css";
+
+/** Lists every assignment instead of opening the default tournament. */
+const chooseHref = "/myevents?choose=tournament";
 
 const invalidLink = (
   <Alert
     title="Invalid tournament link."
-    action={<Link href="/myevents">Choose a tournament</Link>}
+    action={<Link href={chooseHref}>Choose a tournament</Link>}
   />
 );
 
 /**
  * Resolve the assigned tournament from `?tournamentId` and render children for it.
- * Without an id, open the only assignment or list the assignments to choose from,
- * unless `requireTournamentId` is set, in which case the link is invalid.
+ * Without an id, open the active assignment, or the latest one if none is active;
+ * `?choose=tournament` lists the assignments instead. With `requireTournamentId`
+ * a missing id is an invalid link.
  */
 export function AssignedTournamentScope({
   requireTournamentId = false,
@@ -60,10 +65,13 @@ function AssignedTournament({
   const zone = useBrowserTimeZone();
   const assignments = useQuery(assignedTournamentsOptions(account.id));
   const tournaments = assignments.data;
+  const choosing = useSearchParams().get("choose") === "tournament";
+  const opening =
+    id || choosing || !tournaments ? undefined : defaultTournament(tournaments);
+  const openingId = opening?.tournamentId;
   useEffect(() => {
-    if (!id && tournaments?.length === 1)
-      router.replace(`/myevents?tournamentId=${tournaments[0].tournamentId}`);
-  }, [id, tournaments, router]);
+    if (openingId) router.replace(`/myevents?tournamentId=${openingId}`);
+  }, [openingId, router]);
   const tournament = tournaments?.find((t) => t.tournamentId === id);
 
   if (assignments.isError)
@@ -81,7 +89,7 @@ function AssignedTournament({
     return (
       <>
         {tournaments.length > 1 && (
-          <LinkButton variant="link" href="/myevents">
+          <LinkButton variant="link" href={chooseHref}>
             Switch tournament
           </LinkButton>
         )}
@@ -107,7 +115,7 @@ function AssignedTournament({
         }
       />
     );
-  if (tournaments.length === 1)
+  if (opening)
     return <Alert tone="loading" message="Opening assigned tournament…" />;
   return (
     <section className={styles.tournaments}>

@@ -2,6 +2,7 @@
 import { QueryBoundary } from "@/components/QueryBoundary";
 import { useSession } from "@/components/Session";
 import { Alert } from "@/components/ui/alert";
+import { defaultTournament } from "@/lib/tournaments/default";
 import { useTournament, useTournaments } from "@/lib/tournaments/queries";
 import { isTournamentClosed } from "@/lib/tournaments/types";
 import { tournamentHref } from "@/lib/tournaments/url";
@@ -29,7 +30,7 @@ function ResolveTournament({
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const id = data[0]?.tournamentId;
+  const id = defaultTournament(data)?.tournamentId;
   useEffect(() => {
     if (id)
       router.replace(tournamentHref(pathname, params, id), { scroll: false });

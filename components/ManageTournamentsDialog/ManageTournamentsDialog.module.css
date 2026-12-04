@@ -32,10 +32,31 @@
   gap: var(--wykko-space-2);
 }
 
+/* The name opens that tournament; it reads as a heading until hovered. */
 .name {
   min-width: 0;
+  color: var(--wykko-text-primary);
   font-weight: 600;
+  text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.name:hover {
+  color: var(--wykko-text-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.name:focus-visible {
+  border-radius: var(--wykko-radius-sm);
+  outline: var(--wykko-focus-outline);
+  outline-offset: 2px;
+}
+
+.current {
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-xs);
+  font-weight: 500;
 }
 
 .meta {

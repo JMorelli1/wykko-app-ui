@@ -20,9 +20,12 @@ import {
   useExportTournamentResults,
 } from "@/lib/tournaments/queries";
 import type { Tournament, TournamentStatus } from "@/lib/tournaments/types";
+import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import styles from "./ManageTournamentsDialog.module.css";
 
@@ -50,6 +53,14 @@ function sortTournaments(tournaments: Tournament[]) {
   );
 }
 
+const sections = ["overview", "competitors", "events", "rings", "scorekeepers"];
+
+/** Stay in the current admin section when switching tournaments; detail pages go back to their section's list. */
+function sectionPath(pathname: string) {
+  const section = pathname.split("/")[1];
+  return sections.includes(section) ? `/${section}` : "/overview";
+}
+
 type Notice =
   | { kind: "failure"; action: TournamentAction; error: unknown }
   | { kind: "created"; name: string };
@@ -63,6 +74,9 @@ export function ManageTournamentsDialog({
   const exportResults = useExportTournamentResults();
   const timeZone = useBrowserTimeZone();
   const nameId = useId();
+  const pathname = usePathname();
+  const identity = parseTournamentId(useSearchParams());
+  const currentId = identity.status === "valid" ? identity.id : undefined;
   const [pendingId, setPendingId] = useState<number>();
   const [notice, setNotice] = useState<Notice>();
   const [creating, setCreating] = useState(false);
@@ -127,10 +141,30 @@ export function ManageTournamentsDialog({
               <li key={tournament.tournamentId} className={styles.row}>
                 <div className={styles.details}>
                   <div className={styles.heading}>
-                    <strong id={name} className={styles.name}>
+                    <Link
+                      id={name}
+                      className={styles.name}
+                      href={tournamentHref(
+                        sectionPath(pathname),
+                        new URLSearchParams(),
+                        tournament.tournamentId,
+                      )}
+                      aria-current={
+                        tournament.tournamentId === currentId
+                          ? "true"
+                          : undefined
+                      }
+                      onNavigate={(event) => {
+                        if (busy) event.preventDefault();
+                        else onClose();
+                      }}
+                    >
                       {tournament.name}
-                    </strong>
+                    </Link>
                     <Badge variant={badge.variant}>{badge.label}</Badge>
+                    {tournament.tournamentId === currentId && (
+                      <span className={styles.current}>Viewing</span>
+                    )}
                   </div>
                   <small className={styles.meta}>
                     {tournament.venue} ·{" "}
