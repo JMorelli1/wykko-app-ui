@@ -4,13 +4,13 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
 import {
-    eligibleCompetitorsOptions,
-    rosterOptions,
+  eligibleCompetitorsOptions,
+  rosterOptions,
 } from "@/lib/competitors/queries";
 import {
-    createEventClient,
-    type EventEntry,
-    type SavedEvent,
+  createEventClient,
+  type EventEntry,
+  type SavedEvent,
 } from "@/lib/events/client";
 import { eventEntriesOptions, eventOptions } from "@/lib/events/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";

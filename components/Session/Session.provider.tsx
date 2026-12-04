@@ -8,18 +8,18 @@ import { announceSessionChange, createAuthClient } from "@/lib/auth/client";
 import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 import { subscribeToSessionEvents } from "@/lib/auth/session-events";
 import {
-    Fragment,
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useRef,
-    useState,
+  Fragment,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
 } from "react";
 import type {
-    SessionContextValue,
-    SessionProviderProps,
-    SessionStatus,
+  SessionContextValue,
+  SessionProviderProps,
+  SessionStatus,
 } from "./Session.types";
 
 const SessionContext = createContext<SessionContextValue | null>(null);

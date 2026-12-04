@@ -54,7 +54,7 @@
 .field dd {
   margin: 0;
 
-  span{
+  span {
     display: block;
     justify-content: start;
     text-wrap: nowrap;

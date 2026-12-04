@@ -1,10 +1,10 @@
 import {
-    ConfiguredDialog,
-    type DialogControls,
+  ConfiguredDialog,
+  type DialogControls,
 } from "@/components/ConfiguredDialog";
 import {
-    SelectionList,
-    type SelectionOption,
+  SelectionList,
+  type SelectionOption,
 } from "@/components/SelectionList";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";

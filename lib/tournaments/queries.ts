@@ -1,18 +1,18 @@
 import { ApiError } from "@/lib/api/errors";
 import { createEventClient } from "@/lib/events/client";
 import {
-    queryOptions,
-    useMutation,
-    useQueryClient,
-    useSuspenseQuery,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { createTournamentClient } from "./client";
 import type {
-    CreateTournamentRequest,
-    Ring,
-    RingInput,
-    Tournament,
+  CreateTournamentRequest,
+  Ring,
+  RingInput,
+  Tournament,
 } from "./types";
 
 export const tournamentKeys = {

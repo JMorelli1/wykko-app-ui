@@ -1,11 +1,11 @@
 import { createApiClient } from "@/lib/api/client";
 import {
-    ringListSchema,
-    ringSchema,
-    tournamentListSchema,
-    tournamentSchema,
-    type CreateTournamentRequest,
-    type RingInput,
+  ringListSchema,
+  ringSchema,
+  tournamentListSchema,
+  tournamentSchema,
+  type CreateTournamentRequest,
+  type RingInput,
 } from "./types";
 
 const base = "/api/tournaments";

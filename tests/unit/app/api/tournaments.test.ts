@@ -3,20 +3,20 @@ import { POST as closeTournament } from "@/app/api/tournaments/[id]/close/route"
 import { GET as availableRings } from "@/app/api/tournaments/[id]/events/[eventId]/available-rings/route";
 import { DELETE as deleteEntry } from "@/app/api/tournaments/[id]/events/[eventId]/entries/[entryId]/route";
 import {
-    POST as addEntry,
-    GET as getEntries,
+  POST as addEntry,
+  GET as getEntries,
 } from "@/app/api/tournaments/[id]/events/[eventId]/entries/route";
 import { DELETE as deleteEvent } from "@/app/api/tournaments/[id]/events/[eventId]/route";
 import { PATCH as assignScorekeeper } from "@/app/api/tournaments/[id]/events/assignScorekeeper/route";
 import { PATCH as assignRing } from "@/app/api/tournaments/[id]/events/assignToRing/route";
 import * as eventsRoute from "@/app/api/tournaments/[id]/events/route";
 import {
-    DELETE as deleteRing,
-    PATCH as updateRing,
+  DELETE as deleteRing,
+  PATCH as updateRing,
 } from "@/app/api/tournaments/[id]/rings/[ringId]/route";
 import {
-    POST as createRing,
-    GET as getRings,
+  POST as createRing,
+  GET as getRings,
 } from "@/app/api/tournaments/[id]/rings/route";
 import { GET as getOne } from "@/app/api/tournaments/[id]/route";
 import { GET, POST } from "@/app/api/tournaments/route";

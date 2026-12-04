@@ -1,9 +1,9 @@
 import {
-    expect,
-    simulatorURL,
-    test,
-    type APIRequestContext,
-    type Page,
+  expect,
+  simulatorURL,
+  test,
+  type APIRequestContext,
+  type Page,
 } from "./fixtures";
 
 test.use({ timezoneId: "America/Chicago", locale: "en-US" });

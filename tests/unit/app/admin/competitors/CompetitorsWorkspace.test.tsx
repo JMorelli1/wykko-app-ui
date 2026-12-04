@@ -3,12 +3,12 @@ import { ApiError } from "@/lib/api/errors";
 import { competitorKeys } from "@/lib/competitors/queries";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    act,
-    fireEvent,
-    render as rtlRender,
-    screen,
-    waitFor,
-    within,
+  act,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";

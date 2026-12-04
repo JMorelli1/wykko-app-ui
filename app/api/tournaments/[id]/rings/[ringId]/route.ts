@@ -12,4 +12,3 @@ async function ring(
 }
 
 export { ring as DELETE, ring as PATCH };
-

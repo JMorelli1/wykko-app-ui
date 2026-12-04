@@ -9,4 +9,3 @@ async function event(
 }
 
 export { event as DELETE, event as GET, event as PATCH };
-

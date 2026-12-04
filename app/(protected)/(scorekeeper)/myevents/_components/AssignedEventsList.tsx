@@ -112,20 +112,20 @@ export function AssignedEventsList({
                     >
                       Assign Ring
                     </Button>
-                  ) : 
-                  <LinkButton
-                    variant="outline"
-                    // Posted events open on their results; others on scoring.
-                    href={
-                      event.resultState === "PUBLISHED"
-                        ? resultsHref(tournamentId, event.eventId)
-                        : scoringHref(tournamentId, event.eventId)
-                    }
-                    aria-label={`Open ${event.name}`}
-                  >
-                    Open
-                  </LinkButton>
-                  }
+                  ) : (
+                    <LinkButton
+                      variant="outline"
+                      // Posted events open on their results; others on scoring.
+                      href={
+                        event.resultState === "PUBLISHED"
+                          ? resultsHref(tournamentId, event.eventId)
+                          : scoringHref(tournamentId, event.eventId)
+                      }
+                      aria-label={`Open ${event.name}`}
+                    >
+                      Open
+                    </LinkButton>
+                  )}
                 </>
               }
             />

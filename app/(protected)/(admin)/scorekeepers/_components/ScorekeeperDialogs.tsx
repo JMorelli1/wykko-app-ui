@@ -1,6 +1,6 @@
 import type {
-    DialogAction,
-    DialogControls,
+  DialogAction,
+  DialogControls,
 } from "@/components/ConfiguredDialog";
 import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
@@ -9,11 +9,11 @@ import { FormLayout } from "@/components/ui/form-layout";
 import { ApiError } from "@/lib/api/errors";
 import { useForm } from "@/lib/forms/useForm";
 import {
-    scorekeeperKeys,
-    scorekeeperName,
-    type createScorekeeperClient,
-    type Profile,
-    type Scorekeeper,
+  scorekeeperKeys,
+  scorekeeperName,
+  type createScorekeeperClient,
+  type Profile,
+  type Scorekeeper,
 } from "@/lib/scorekeepers/client";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useQuery } from "@tanstack/react-query";

@@ -4,11 +4,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The page has no grid gap, so space the results from the roster above. */
-.published {
-  margin-block-start: var(--wykko-space-6);
-}
-
 /* "Edit event" uses the link color for its text and border. */
 .primaryOutline[data-variant="outline"]:not(:disabled) {
   border-color: var(--wykko-text-link);

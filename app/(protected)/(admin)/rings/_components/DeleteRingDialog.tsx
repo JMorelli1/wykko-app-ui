@@ -1,6 +1,6 @@
 import {
-    ConfiguredDialog,
-    type DialogControls,
+  ConfiguredDialog,
+  type DialogControls,
 } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";

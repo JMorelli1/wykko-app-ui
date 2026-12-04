@@ -1,6 +1,6 @@
 import {
-    proxyCreateScorekeeper,
-    proxyScorekeepers,
+  proxyCreateScorekeeper,
+  proxyScorekeepers,
 } from "@/lib/server/scorekeeper-proxy";
 
 export function GET(request: Request) {

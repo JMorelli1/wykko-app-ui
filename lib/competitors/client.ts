@@ -1,9 +1,9 @@
 import { createApiClient } from "@/lib/api/client";
 import {
-    competitorSchema,
-    rosterSchema,
-    tournamentsSchema,
-    type CompetitorInput,
+  competitorSchema,
+  rosterSchema,
+  tournamentsSchema,
+  type CompetitorInput,
 } from "./types";
 
 const collection = (tournamentId: number) =>

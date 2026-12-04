@@ -1,11 +1,11 @@
 import {
-    ConfiguredDialog,
-    type DialogConfig,
+  ConfiguredDialog,
+  type DialogConfig,
 } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import {
-    TournamentCreationForm,
-    useTournamentCreationForm,
+  TournamentCreationForm,
+  useTournamentCreationForm,
 } from "./TournamentCreationForm";
 
 type TournamentCreationDialogProps = Pick<

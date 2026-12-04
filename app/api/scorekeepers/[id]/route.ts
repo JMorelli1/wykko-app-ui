@@ -8,4 +8,3 @@ async function account(
 }
 
 export { account as DELETE, account as GET, account as PATCH };
-

@@ -255,148 +255,154 @@ export function EventDetails({
 
       <Alert tone="success" message={notice} />
 
-      <dl className={styles.summary}>
-        <div>
-          <dt>Assigned Ring</dt>
+      {!published && !closed && (
+        <>
+          <dl className={styles.summary}>
+            <div>
+              <dt>Assigned Ring</dt>
 
-          <dd>
-            <span>{saved.ring?.name ?? "Unassigned"}</span>
+              <dd>
+                <span>{saved.ring?.name ?? "Unassigned"}</span>
 
-            {!closed && (
-              <Button
-                className={styles.actionControl}
-                aria-label={`${ringAction} ring`}
-                variant="outline"
-                size="xs"
-                disabled={entriesLocked}
-                onClick={(click) => open("ring", click.currentTarget)}
-              >
-                {ringAction}
-              </Button>
-            )}
-          </dd>
-        </div>
+                {!closed && (
+                  <Button
+                    className={styles.actionControl}
+                    aria-label={`${ringAction} ring`}
+                    variant="outline"
+                    size="xs"
+                    disabled={entriesLocked}
+                    onClick={(click) => open("ring", click.currentTarget)}
+                  >
+                    {ringAction}
+                  </Button>
+                )}
+              </dd>
+            </div>
 
-        <div>
-          <dt>Total Judge Positions</dt>
-          <dd>{saved.judgeCount}</dd>
-        </div>
+            <div>
+              <dt>Total Judge Positions</dt>
+              <dd>{saved.judgeCount}</dd>
+            </div>
 
-        <div>
-          <dt>Assigned Scorekeeper</dt>
+            <div>
+              <dt>Assigned Scorekeeper</dt>
 
-          <dd>
-            <span>
-              {assignedScorekeeper
-                ? scorekeeperName(assignedScorekeeper)
-                : saved.scorekeeperId == null
-                  ? "Unassigned"
-                  : `Scorekeeper #${saved.scorekeeperId}`}
-            </span>
-            {!closed && (
-              <Button
-                className={styles.actionControl}
-                aria-label={`${scorekeeperAction} scorekeeper`}
-                variant="outline"
-                size="xs"
-                disabled={published}
-                onClick={(click) => open("scorekeeper", click.currentTarget)}
-              >
-                {scorekeeperAction}
-              </Button>
-            )}
-          </dd>
-        </div>
-      </dl>
+              <dd>
+                <span>
+                  {assignedScorekeeper
+                    ? scorekeeperName(assignedScorekeeper)
+                    : saved.scorekeeperId == null
+                      ? "Unassigned"
+                      : `Scorekeeper #${saved.scorekeeperId}`}
+                </span>
+                {!closed && (
+                  <Button
+                    className={styles.actionControl}
+                    aria-label={`${scorekeeperAction} scorekeeper`}
+                    variant="outline"
+                    size="xs"
+                    disabled={published}
+                    onClick={(click) =>
+                      open("scorekeeper", click.currentTarget)
+                    }
+                  >
+                    {scorekeeperAction}
+                  </Button>
+                )}
+              </dd>
+            </div>
+          </dl>
 
-      <section
-        className={styles.competitors}
-        aria-labelledby="event-competitors-heading"
-      >
-        <div className={styles.competitorHeader}>
-          <h2 id="event-competitors-heading">Competitors</h2>
+          <section
+            className={styles.competitors}
+            aria-labelledby="event-competitors-heading"
+          >
+            <div className={styles.competitorHeader}>
+              <h2 id="event-competitors-heading">Competitors</h2>
 
-          {!closed && (
-            <Button
-              type="button"
-              disabled={
-                published ||
-                saved.status !== "SETUP" ||
-                !entries.data ||
-                entries.isError
-              }
-              onClick={(click) => open("add", click.currentTarget)}
-            >
-              Add competitors
-            </Button>
-          )}
-        </div>
-
-        {closed && (
-          <p className={styles.hint}>
-            This tournament is closed, so event settings and competitors are
-            read-only.
-          </p>
-        )}
-
-        {!closed && saved.status !== "SETUP" && (
-          <p className={styles.hint}>
-            Competitors can be added while the event is in setup.
-          </p>
-        )}
-
-        {!closed && published && (
-          <p className={styles.hint}>
-            Results have been posted, so competitors cannot be removed.
-          </p>
-        )}
-
-        {entries.isPending && (
-          <Alert tone="loading" message="Loading competitors…" />
-        )}
-
-        {entries.isError && (
-          <Alert
-            title={
-              entries.data
-                ? "Could not refresh event competitors."
-                : "Unable to load event competitors."
-            }
-            action={
-              <Button variant="link" onClick={() => void entries.refetch()}>
-                Try again
-              </Button>
-            }
-          />
-        )}
-        {entries.isSuccess && entries.data.length === 0 && (
-          <Alert tone="empty" message="No competitors in this event yet." />
-        )}
-
-        {!!entries.data?.length && (
-          <div>
-            <CommonList
-              aria-label="Event competitors"
-              totalTitle="Total competitors"
-            >
-              {entries.data.map((entry) => (
-                <CommonListItem
-                  key={entry.eventEntryId}
-                  title={`${entry.firstName} ${entry.lastName}`}
-                  subtitle={`Entry #${entry.eventEntryId}`}
-                  removeLabel="Remove"
-                  removeDisabled={entriesLocked}
-                  onRemove={
-                    closed
-                      ? undefined
-                      : (click) => openRemove(entry, click.currentTarget)
+              {!closed && (
+                <Button
+                  type="button"
+                  disabled={
+                    published ||
+                    saved.status !== "SETUP" ||
+                    !entries.data ||
+                    entries.isError
                   }
-                />
-              ))}
-            </CommonList>
-          </div>
-        )}
-      </section>
+                  onClick={(click) => open("add", click.currentTarget)}
+                >
+                  Add competitors
+                </Button>
+              )}
+            </div>
+
+            {closed && (
+              <p className={styles.hint}>
+                This tournament is closed, so event settings and competitors are
+                read-only.
+              </p>
+            )}
+
+            {!closed && saved.status !== "SETUP" && (
+              <p className={styles.hint}>
+                Competitors can be added while the event is in setup.
+              </p>
+            )}
+
+            {!closed && published && (
+              <p className={styles.hint}>
+                Results have been posted, so competitors cannot be removed.
+              </p>
+            )}
+
+            {entries.isPending && (
+              <Alert tone="loading" message="Loading competitors…" />
+            )}
+
+            {entries.isError && (
+              <Alert
+                title={
+                  entries.data
+                    ? "Could not refresh event competitors."
+                    : "Unable to load event competitors."
+                }
+                action={
+                  <Button variant="link" onClick={() => void entries.refetch()}>
+                    Try again
+                  </Button>
+                }
+              />
+            )}
+            {entries.isSuccess && entries.data.length === 0 && (
+              <Alert tone="empty" message="No competitors in this event yet." />
+            )}
+
+            {!!entries.data?.length && (
+              <div>
+                <CommonList
+                  aria-label="Event competitors"
+                  totalTitle="Total competitors"
+                >
+                  {entries.data.map((entry) => (
+                    <CommonListItem
+                      key={entry.eventEntryId}
+                      title={`${entry.firstName} ${entry.lastName}`}
+                      subtitle={`Entry #${entry.eventEntryId}`}
+                      removeLabel="Remove"
+                      removeDisabled={entriesLocked}
+                      onRemove={
+                        closed
+                          ? undefined
+                          : (click) => openRemove(entry, click.currentTarget)
+                      }
+                    />
+                  ))}
+                </CommonList>
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
       {published && (
         <PublishedResults

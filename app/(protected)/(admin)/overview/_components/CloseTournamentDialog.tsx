@@ -4,8 +4,8 @@ import type { DialogControls } from "@/components/ConfiguredDialog";
 import { ConfiguredDialog } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import {
-    redirectIfSignedOut,
-    tournamentNotice,
+  redirectIfSignedOut,
+  tournamentNotice,
 } from "@/lib/tournaments/errors";
 import { useCloseTournament } from "@/lib/tournaments/queries";
 import { useRef } from "react";

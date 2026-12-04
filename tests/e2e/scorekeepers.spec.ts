@@ -46,9 +46,7 @@ for (const width of [390, 768, 1280]) {
     await page.keyboard.press("Escape");
     await expect(add).toBeFocused();
 
-    await page
-      .getByRole("button", { name: "Edit Alex Rivera" })
-      .click();
+    await page.getByRole("button", { name: "Edit Alex Rivera" }).click();
     await expect(dialog.getByLabel("Email")).toHaveValue(account.email);
     await dialog.getByRole("button", { name: "Reset Password" }).click();
     await expect(dialog.getByLabel("New Password")).toHaveValue("");

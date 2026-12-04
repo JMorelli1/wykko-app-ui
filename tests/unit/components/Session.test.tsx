@@ -4,11 +4,11 @@ import { SessionBoundary } from "@/components/Session/SessionBoundary";
 import { SessionRecovery } from "@/components/Session/SessionRecovery";
 import { ApiError } from "@/lib/api/errors";
 import {
-    act,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
 } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
