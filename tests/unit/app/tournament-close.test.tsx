@@ -266,7 +266,7 @@ describe("closing a tournament", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Open Event Traditional Forms" }),
-    ).toHaveAttribute("href", "/events/41?tournamentId=7");
+    ).toHaveAttribute("href", "/events/41/results?tournamentId=7");
 
     // Simulate a full browser refresh with a brand-new QueryClient.
     unmount();

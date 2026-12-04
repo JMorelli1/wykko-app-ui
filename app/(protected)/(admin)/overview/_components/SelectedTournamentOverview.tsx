@@ -3,6 +3,7 @@
 import { Highlight } from "@/components/Highlight";
 import { PageContentHeader } from "@/components/PageContentHeader";
 import { QueryBoundary } from "@/components/QueryBoundary";
+import { TournamentCreationDialog } from "@/components/TournamentCreationDialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { LinkButton } from "@/components/ui/link-button";
 import { rosterOptions } from "@/lib/competitors/queries";
 import type { SavedEvent } from "@/lib/events/client";
 import type { EventStage } from "@/lib/events/status";
+import { adminEventLinks } from "@/lib/events/url";
 import type { SavedScore } from "@/lib/scores/client";
 import { scoreOptions } from "@/lib/scores/queries";
 import {
@@ -41,7 +43,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import { CloseTournamentDialog } from "./CloseTournamentDialog";
 import styles from "./SelectedTournamentOverview.module.css";
-import { TournamentCreationDialog } from "@/components/TournamentCreationDialog";
 
 /** How many events the overview shows before linking to the full list. */
 const SAMPLE_SIZE = 3;
@@ -430,7 +431,11 @@ function EventSummary({
     <li>
       <Link
         className={styles.eventRow}
-        href={`/events/${event.eventId}?tournamentId=${tournamentId}`}
+        href={
+          finished
+            ? adminEventLinks(tournamentId, event.eventId).results
+            : `/events/${event.eventId}?tournamentId=${tournamentId}`
+        }
         aria-label={`Open Event ${event.name}`}
         aria-describedby={`${detailsId} ${statusId}`}
       >

@@ -262,6 +262,7 @@ test("counts use the selected tournament and the empty message disappears when e
   expect(screen.queryByText("No events are in progress.")).toBeNull();
   const forms = screen.getByRole("link", { name: "Open Event Forms" });
   expect(forms).toBeVisible();
+  expect(forms).toHaveAttribute("href", "/events/1?tournamentId=8");
   // The count and unit are styled apart, so check the label as a whole.
   await waitFor(() =>
     expect(forms).toHaveAccessibleDescription(
@@ -293,6 +294,13 @@ test("counts use the selected tournament and the empty message disappears when e
   ).toHaveAccessibleDescription(
     "No ring, No scorekeeper, 2 competitors Not posted",
   );
+  // Completed events open their results, posted or not.
+  for (const name of ["Weapons", "Sparring"]) {
+    const href = completed
+      .getByRole("link", { name: `Open Event ${name}` })
+      .getAttribute("href")!;
+    expect(href).toMatch(/^\/events\/\d+\/results\?tournamentId=8$/);
+  }
   const seeCompleted = new URL(
     completed
       .getByRole("link", { name: "See all completed events" })
