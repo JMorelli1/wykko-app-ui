@@ -6,11 +6,6 @@
   color: var(--wykko-text-primary);
 }
 
-.header {
-  border-block-end: 1px solid var(--wykko-border-default);
-  background: var(--wykko-nav-background);
-}
-
 .content {
   flex: 1;
   display: flex;

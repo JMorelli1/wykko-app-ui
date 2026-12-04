@@ -13,7 +13,7 @@
 }
 
 .brand {
-  --logo-height: 2.75rem;
+  --logo-height: 4rem;
 }
 
 .tournament {
@@ -60,28 +60,20 @@
   white-space: nowrap;
 }
 
-.tournamentLine time::before {
-  content: "·";
-  margin-inline-end: var(--wykko-space-2);
-  color: var(--wykko-text-muted);
-}
-
 /* Tournament tabs sit on their own tinted strip below the brand bar. */
 .tabs {
   display: flex;
   overflow-x: auto;
-  background: var(--wykko-nav-strip-background);
   white-space: nowrap;
 }
 
 .tabs a {
   padding: var(--wykko-space-2) var(--wykko-space-8);
-  border-block-end: 3px solid transparent;
-  border-radius: var(--wykko-radius-sm) var(--wykko-radius-sm) 0 0;
-  color: var(--wykko-nav-foreground);
+  border-radius: 0 0 var(--wykko-radius-md) var(--wykko-radius-md);
   font-size: var(--wykko-font-base);
   font-weight: 600;
   text-decoration: none;
+  border: 1px solid var(--wykko-border-default);
 }
 
 .tabs a:hover {
@@ -92,14 +84,14 @@
 /* After :hover so the active tab keeps its indicator while hovered. */
 .tabs a[aria-current="page"] {
   border-color: var(--wykko-nav-indicator);
-  background: var(--wykko-nav-active-background);
-  color: var(--wykko-nav-active-foreground);
+  background: var(--wykko-nav-indicator);
+  color: var(--wykko-nav-active-background);
 }
 
 .tabs a:focus-visible {
   outline: var(--wykko-focus-outline);
   outline-offset: -2px;
-  background: var(--wykko-surface-canvas);
+  background: var(--wykko-nav-indicator);
 }
 
 @media (max-width: 768px) {
