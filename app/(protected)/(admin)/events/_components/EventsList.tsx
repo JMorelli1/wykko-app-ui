@@ -12,6 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { createEventClient, type SavedEvent } from "@/lib/events/client";
 import { eventNotice } from "@/lib/events/notice";
 import { cacheEvent, eventKeys } from "@/lib/events/queries";
+import { adminEventLinks } from "@/lib/events/url";
 import {
   eventStage,
   eventStageBadges,
@@ -295,7 +296,11 @@ export function EventsList({ tournamentId }: { tournamentId: number }) {
                 <>
                   <LinkButton
                     variant="outline"
-                    href={detailsHref(event.eventId)}
+                    href={
+                      event.resultState === "PUBLISHED"
+                        ? adminEventLinks(tournamentId, event.eventId).results
+                        : detailsHref(event.eventId)
+                    }
                     aria-label={`Open ${event.name}`}
                   >
                     Open

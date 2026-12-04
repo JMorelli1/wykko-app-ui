@@ -33,10 +33,23 @@ export function useAssignedEvent(tournamentId: number, routeId: string) {
 export function BackLink({
   href,
   children,
+  iconOnly = false,
 }: {
   href: string;
-  children: ReactNode;
+  children: string;
+  iconOnly?: boolean;
 }) {
+  if (iconOnly)
+    return (
+      <LinkButton
+        aria-label={children}
+        variant="outline"
+        size="icon"
+        href={href}
+      >
+        <ArrowLeft aria-hidden="true" />
+      </LinkButton>
+    );
   return (
     <LinkButton variant="outline" href={href}>
       <ArrowLeft aria-hidden="true" />

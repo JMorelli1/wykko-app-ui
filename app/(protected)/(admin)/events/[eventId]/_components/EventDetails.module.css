@@ -4,6 +4,10 @@
   overflow-wrap: anywhere;
 }
 
+.primaryOutline {
+  flex: 1;
+}
+
 /* "Edit event" uses the link color for its text and border. */
 .primaryOutline[data-variant="outline"]:not(:disabled) {
   border-color: var(--wykko-text-link);
@@ -37,6 +41,11 @@
 
 .summary dd {
   font-weight: 600;
+}
+
+.actionBar {
+  display: flex;
+  gap: var(--wykko-space-2);
 }
 
 .actionControl {

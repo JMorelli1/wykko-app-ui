@@ -422,18 +422,18 @@ describe("closed tournaments remain viewable and hide or disable mutating action
     ).not.toBeInTheDocument();
   });
 
-  test("Event details keep competitors and published results viewable without editing or un-post controls", async () => {
+  test("Event details stay viewable with Edit scores and Edit event disabled and no un-post control", async () => {
     renderWithQuery(<EventDetails tournamentId={7} routeId="41" />);
 
     expect(
       await screen.findByRole("heading", { name: "Traditional Forms" }),
     ).toBeVisible();
     expect(await screen.findByText("Alex Smith")).toBeVisible();
+    for (const name of ["Edit scores", "Edit event"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
     expect(
-      await screen.findByRole("region", { name: "Published results" }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "Edit event" }),
+      screen.queryByRole("link", { name: "Edit scores" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /(Assign|Update) ring/i }),

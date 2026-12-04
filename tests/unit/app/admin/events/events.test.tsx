@@ -1047,7 +1047,26 @@ test("shows the empty scorekeeper roster and disables confirmation", async () =>
   expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
 });
 
-test("locks scorekeeper assignment on published events", async () => {
+test("opens posted events on their results page and others on details", async () => {
+  fetchApi.mockResolvedValueOnce(
+    json([
+      { ...sparring, status: "FINISHED", resultState: "PUBLISHED" },
+      forms,
+    ]),
+  );
+  await list();
+
+  expect(screen.getByRole("link", { name: "Open Sparring" })).toHaveAttribute(
+    "href",
+    "/events/41/results?tournamentId=7",
+  );
+  expect(screen.getByRole("link", { name: "Open Forms" })).toHaveAttribute(
+    "href",
+    "/events/42?tournamentId=7",
+  );
+});
+
+test("hides scorekeeper assignment on published events", async () => {
   const original = fetchApi.getMockImplementation()!;
   fetchApi.mockImplementation(async (url, init) => {
     if (url === `${eventsUrl}/41`)
@@ -1059,9 +1078,10 @@ test("locks scorekeeper assignment on published events", async () => {
     return original(url, init);
   });
   await open();
+  expect(screen.getByRole("link", { name: "Edit scores" })).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "Assign scorekeeper" }),
-  ).toBeDisabled();
+    screen.queryByRole("button", { name: "Assign scorekeeper" }),
+  ).not.toBeInTheDocument();
 });
 
 test.each([

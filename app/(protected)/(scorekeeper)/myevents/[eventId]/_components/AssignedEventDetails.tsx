@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { cacheEvent, eventEntriesOptions } from "@/lib/events/queries";
 import { eventStatusBadges } from "@/lib/events/status";
-import { myEventsHref, resultsHref } from "@/lib/events/url";
+import { scorekeeperEventLinks } from "@/lib/events/url";
 import { draftResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,24 +23,37 @@ import {
 import { RingsideSetup } from "./RingsideSetup";
 import { ScoreEntryGrid } from "./ScoreEntryGrid";
 
-type EventProps = { tournamentId: number; routeId: string; closed?: boolean };
+type EventProps = {
+  tournamentId: number;
+  routeId: string;
+  closed?: boolean;
+  links?: typeof scorekeeperEventLinks;
+  eyebrow?: string;
+};
 export function AssignedEventDetails(props: EventProps) {
   return (
     <AssignedEvent key={props.tournamentId + "/" + props.routeId} {...props} />
   );
 }
-function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
+function AssignedEvent({
+  tournamentId,
+  routeId,
+  closed = false,
+  links = scorekeeperEventLinks,
+  eyebrow = "Scorekeeper",
+}: EventProps) {
   const router = useRouter();
   const [complete, setComplete] = useState(false);
   const state = useAssignedEvent(tournamentId, routeId);
   const { eventId, event, saved } = state;
+  const to = links(tournamentId, eventId);
 
   const published = saved?.resultState === "PUBLISHED";
   const finished = saved?.status === "FINISHED";
   const queryClient = useQueryClient();
   const pendingSaves = useRef(0);
   const [saving, setSaving] = useState(false);
-  const results = resultsHref(tournamentId, eventId);
+  const results = to.results;
 
   const entries = useQuery({
     ...eventEntriesOptions(tournamentId, eventId),
@@ -67,7 +80,9 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
   }, [event.error, entries.error, scores.error]);
 
   const backLink = (
-    <BackLink href={myEventsHref(tournamentId)}>Back to My Events</BackLink>
+    <BackLink href={to.back} iconOnly={to.iconBack}>
+      {to.backLabel}
+    </BackLink>
   );
 
   if (!state.valid || !saved) {
@@ -94,7 +109,7 @@ function AssignedEvent({ tournamentId, routeId, closed = false }: EventProps) {
       <PageContentHeader
         title={saved.name}
         titleId="scorekeeper-event-heading"
-        eyebrow="Scorekeeper"
+        eyebrow={eyebrow}
         extraActions={backLink}
         className={styles.header}
       />

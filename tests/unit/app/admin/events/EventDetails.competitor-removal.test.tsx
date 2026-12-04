@@ -246,26 +246,29 @@ test("a pending removal cannot be submitted twice", async () => {
   expect(deletes()).toHaveLength(1);
 });
 
-test("a posted event disables entry and scoring setup changes", async () => {
+test("a posted event is read-only apart from the header actions", async () => {
   status = "FINISHED";
   await open();
 
-  expect(removeButton("Ava Jones")).toBeDisabled();
-  expect(removeButton("Noah Smith")).toBeDisabled();
-  for (const name of ["Add competitors", "Edit event", "Assign ring"]) {
-    expect(screen.getByRole("button", { name })).toBeDisabled();
+  expect(screen.getByRole("link", { name: "Edit scores" })).toHaveAttribute(
+    "href",
+    "/events/41/scoring?tournamentId=7",
+  );
+  for (const name of [
+    "Add competitors",
+    "Assign ring",
+    "Assign scorekeeper",
+    "Remove Ava Jones",
+  ]) {
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   }
-  const presentation = screen.getByRole("region", {
-    name: "Published results",
-  });
-  expect(await within(presentation).findByText("3 total points")).toBeVisible();
   expect(
-    screen.getByText(
-      /Results have been posted, so competitors cannot be removed\./,
-    ),
+    screen.queryByRole("region", { name: "Published results" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText(/Results have been posted, so event settings/),
   ).toBeInTheDocument();
-  fireEvent.click(removeButton("Ava Jones"));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Edit event" })).toBeDisabled();
   expect(deletes()).toHaveLength(0);
 });
 
@@ -291,11 +294,12 @@ test("an event posted elsewhere is rejected by the API, refreshed, and the row s
       "Competitors cannot be removed after results have been posted",
     ),
   ).toBeVisible();
-  // The page behind the open dialog is inert, so query it with hidden: true.
+  // The refreshed event is posted, so the page behind the dialog turns
+  // read-only. It is inert, so query it with hidden: true.
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Remove Noah Smith", hidden: true }),
-    ).toBeDisabled(),
+      screen.queryByRole("button", { name: "Remove Noah Smith", hidden: true }),
+    ).not.toBeInTheDocument(),
   );
   expect(screen.getAllByText("Ava Jones").length).toBeGreaterThan(0);
   expect(screen.getByText("Total competitors: 2")).toBeInTheDocument();

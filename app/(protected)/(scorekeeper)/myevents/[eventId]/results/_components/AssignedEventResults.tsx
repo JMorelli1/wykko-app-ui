@@ -11,7 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { LinkButton } from "@/components/ui/link-button";
 import type { SavedEvent } from "@/lib/events/client";
 import { cacheEvent, eventEntriesOptions } from "@/lib/events/queries";
-import { myEventsHref, scoringHref } from "@/lib/events/url";
+import { scorekeeperEventLinks } from "@/lib/events/url";
 import { createScoreClient } from "@/lib/scores/client";
 import {
   draftResultsOptions,
@@ -29,7 +29,12 @@ import {
 } from "../../_components/AssignedEventFrame";
 import styles from "./AssignedEventResults.module.css";
 
-type ResultsProps = { tournamentId: number; routeId: string; closed?: boolean };
+type ResultsProps = {
+  tournamentId: number;
+  routeId: string;
+  closed?: boolean;
+  links?: typeof scorekeeperEventLinks;
+};
 
 export function AssignedEventResults(props: ResultsProps) {
   return (
@@ -44,6 +49,7 @@ function EventResultsPage({
   tournamentId,
   routeId,
   closed = false,
+  links = scorekeeperEventLinks,
 }: ResultsProps) {
   const router = useRouter();
   const state = useAssignedEvent(tournamentId, routeId);
@@ -138,13 +144,18 @@ function EventResultsPage({
     );
   }, [event.error, entries.error, scores.error, draft.error]);
 
-  const scoring = scoringHref(tournamentId, eventId);
+  const to = links(tournamentId, eventId);
+  const scoring = to.scoring;
   // Posted results are final, so send the scorekeeper on to their next event.
-  const backLink = published ? (
-    <BackLink href={myEventsHref(tournamentId)}>Back to My Events</BackLink>
-  ) : (
-    <BackLink href={scoring}>Back to scoring</BackLink>
-  );
+  // Admins always go back to their events list; review has Edit scores.
+  const backLink =
+    published || to.iconBack ? (
+      <BackLink href={to.back} iconOnly={to.iconBack}>
+        {to.backLabel}
+      </BackLink>
+    ) : (
+      <BackLink href={scoring}>Back to scoring</BackLink>
+    );
 
   if (!state.valid || !saved) {
     return (
