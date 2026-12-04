@@ -69,7 +69,7 @@
   /* Brand */
   --wykko-brand-subtle: var(--wykko-violet-200);
   --wykko-brand-subtle-foreground: var(--wykko-indigo-800);
-  --wykko-brand-emphasis: var(--wykko-red-500);
+  --wykko-brand-emphasis: var(--wykko-indigo-800);
 
   /* Success */
   --wykko-status-success-background: var(--wykko-green-50);
@@ -199,7 +199,7 @@
   /* Brand */
   --wykko-brand-subtle: var(--wykko-indigo-950);
   --wykko-brand-subtle-foreground: var(--wykko-indigo-200);
-  --wykko-brand-emphasis: var(--wykko-rose-300);
+  --wykko-brand-emphasis: var(--wykko-indigo-200);
 
   /* Success */
   --wykko-status-success-background: var(--wykko-green-950);
