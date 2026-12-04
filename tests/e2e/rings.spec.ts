@@ -1,7 +1,13 @@
-import { expect, test, type APIRequestContext, type Page } from "./fixtures";
+import {
+  expect,
+  simulatorURL,
+  test,
+  type APIRequestContext,
+  type Page,
+} from "./fixtures";
 
 async function seedTournaments(request: APIRequestContext) {
-  const endpoint = "http://127.0.0.1:8001/__test/tournaments";
+  const endpoint = `${simulatorURL()}/__test/tournaments`;
   expect(
     (await request.post(endpoint, { data: { action: "reset" } })).ok(),
   ).toBe(true);
@@ -84,12 +90,17 @@ for (const { width, initialLocation } of [
       "inactive",
     );
     if (initialLocation) {
-      await expect(card.getByRole("term")).toHaveText("Location");
-      await expect(
-        card.getByText(initialLocation, { exact: true }),
-      ).toBeVisible();
+      await expect(card.getByRole("term")).toHaveText([
+        "Location",
+        "Assigned Event",
+      ]);
+      await expect(card.getByRole("definition")).toHaveText([
+        initialLocation,
+        "-",
+      ]);
     } else {
-      await expect(card.getByRole("term")).toHaveCount(0);
+      await expect(card.getByRole("term")).toHaveText(["Assigned Event"]);
+      await expect(card.getByRole("definition")).toHaveText(["-"]);
     }
 
     await nav.getByRole("link", { name: "Overview", exact: true }).click();
@@ -118,7 +129,10 @@ for (const { width, initialLocation } of [
     await expect(
       updatedCard.getByText("Unassigned", { exact: true }),
     ).toBeVisible();
-    await expect(updatedCard.getByRole("term")).toHaveText("Location");
+    await expect(updatedCard.getByRole("term")).toHaveText([
+      "Location",
+      "Assigned Event",
+    ]);
     const savedLocation = updatedCard.getByText("Main hall", { exact: true });
     await expect(savedLocation).toBeVisible();
     expect(
@@ -134,7 +148,7 @@ for (const { width, initialLocation } of [
     await expect(editDialog).toHaveCount(0);
     await page.reload();
     await expect(updatedCard).toBeVisible();
-    await expect(updatedCard.getByRole("term")).toHaveCount(0);
+    await expect(updatedCard.getByRole("term")).toHaveText(["Assigned Event"]);
 
     await edit.click();
     await expect(editLocation).toHaveValue("");
@@ -156,10 +170,6 @@ test("handles an empty workspace and keeps the draft when a write fails", async 
   page,
   request,
 }) => {
-  const reset = await request.post("http://127.0.0.1:8001/__test/tournaments", {
-    data: { action: "reset" },
-  });
-  expect(reset.ok()).toBe(true);
   await signIn(page);
   await page.goto("/rings");
   await expect(page.getByText(/No tournaments yet/)).toBeVisible();

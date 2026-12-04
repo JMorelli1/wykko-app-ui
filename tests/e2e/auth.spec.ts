@@ -1,13 +1,14 @@
-import {
-  test,
-  expect,
-  type Page,
-  type BrowserContext,
-  type APIRequestContext,
-} from "./fixtures";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  expect,
+  type Page,
+  simulatorURL,
+  test,
+} from "./fixtures";
 
 async function signIn(page: Page, email = "admin@example.com") {
   await page.goto("/login");
@@ -15,6 +16,9 @@ async function signIn(page: Page, email = "admin@example.com") {
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
+
+/** The decorative login photo; the dark-mode logo is also alt="", so match by source. */
+const loginPhoto = 'img[src*="tournament.jpg"]';
 
 async function signOut(page: Page) {
   const trigger = page.getByRole("button", { name: /Account menu/ });
@@ -31,7 +35,7 @@ async function changeSession(
   const sessionId = (await context.cookies()).find(
     (cookie) => cookie.name === "SESSION",
   )?.value;
-  const response = await request.post("http://127.0.0.1:8001/__test/session", {
+  const response = await request.post(`${simulatorURL()}/__test/session`, {
     data: { sessionId, action },
   });
   expect(response.ok()).toBeTruthy();
@@ -275,10 +279,13 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
   await page.evaluate(() => document.fonts.ready);
   const logo = page.getByRole("img", { name: "RingReady" });
   await expect(logo).toBeVisible();
-  await expect(logo).toHaveCSS("width", "240px");
+  // Same footprint as the original artwork, without stretching the mark.
+  const logoBox = (await logo.boundingBox())!;
+  expect(logoBox.width).toBeCloseTo(240, 0);
+  expect(logoBox.width / logoBox.height).toBeCloseTo(180 / 79.2001, 1);
   expect(
     await page
-      .locator('img[alt=""]')
+      .locator(loginPhoto)
       .evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeGreaterThan(32);
   expect(
@@ -324,7 +331,7 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
     page.getByRole("heading", { name: "You’re signed out" }),
   ).toBeVisible();
   await page
-    .locator('img[alt=""]')
+    .locator(loginPhoto)
     .evaluate((image: HTMLImageElement) => image.decode());
   await page.screenshot({
     path: testInfo.outputPath("login-signed-out-mobile.png"),
@@ -336,7 +343,7 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
     page.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeVisible();
   await page
-    .locator('img[alt=""]')
+    .locator(loginPhoto)
     .evaluate((image: HTMLImageElement) => image.decode());
   await page.screenshot({
     path: testInfo.outputPath("login-desktop.png"),
@@ -344,7 +351,7 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
   });
   for (const width of [1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const photo = await page.locator('img[alt=""]').boundingBox();
+    const photo = await page.locator(loginPhoto).boundingBox();
     const main = await page.getByRole("main").boundingBox();
     expect(photo!.x).toBe(0);
     expect(photo!.width).toBeCloseTo(width * 0.6, 0);
@@ -354,7 +361,7 @@ test("matches mobile assets, remains light, supports desktop and keyboard entry"
     await expect(page.getByRole("contentinfo")).toBeVisible();
   }
   await page.setViewportSize({ width: 1023, height: 900 });
-  expect((await page.locator('img[alt=""]').boundingBox())!.width).toBe(1023);
+  expect((await page.locator(loginPhoto).boundingBox())!.width).toBe(1023);
   expect(
     await page
       .locator("section")
@@ -391,7 +398,11 @@ test("protected overview pages have working sign-out", async ({
         page.getByText("No events are assigned to you yet."),
       ).toBeVisible();
     }
-    await expect(page.locator('img[alt=""]')).toHaveCount(0);
+    await expect(page.locator(loginPhoto)).toHaveCount(0);
+    // The header shows who is signed in; the email lives in the account menu.
+    const account = page.getByRole("button", { name: /^Account menu for / });
+    await expect(account).toBeVisible();
+    await account.click();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
     await expect(page.locator("time")).toHaveCount(0);
     await page.screenshot({
@@ -417,7 +428,7 @@ test("protected loading, recovery, and access-denied states never show login ima
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Unable to check your session.",
   );
-  await expect(page.locator('img[alt=""]')).toHaveCount(0);
+  await expect(page.locator(loginPhoto)).toHaveCount(0);
   await changeSession(context, request, "online");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(
@@ -439,7 +450,7 @@ test("protected loading, recovery, and access-denied states never show login ima
   );
   await expect(page.getByRole("status")).toHaveText("Checking your session…");
   await expect(page.getByRole("main")).toHaveCount(1);
-  await expect(page.locator('img[alt=""]')).toHaveCount(0);
+  await expect(page.locator(loginPhoto)).toHaveCount(0);
   release();
   await expect(
     page.getByRole("button", { name: "Create Tournament", exact: true }),
@@ -449,7 +460,7 @@ test("protected loading, recovery, and access-denied states never show login ima
   await expect(
     page.getByRole("alert").filter({ hasText: "Access denied." }),
   ).toBeVisible();
-  await expect(page.locator('img[alt=""]')).toHaveCount(0);
+  await expect(page.locator(loginPhoto)).toHaveCount(0);
   await expect(page.getByRole("main")).toHaveCount(1);
 });
 

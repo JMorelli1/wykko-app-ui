@@ -1,18 +1,19 @@
 "use client";
 
-import { Suspense, useEffect, useRef } from "react";
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
+import { useSession } from "@/components/Session";
+import { Badge } from "@/components/ui/badge";
+import type { AccountRole } from "@/lib/auth/types";
+import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
+import { formatStart } from "@/lib/tournaments/datetime";
+import { tournamentOptions } from "@/lib/tournaments/queries";
+import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
+import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import type { AccountRole } from "@/lib/auth/types";
-import { parseTournamentId, tournamentHref } from "@/lib/tournaments/url";
-import { useSession } from "../Session";
+import { Suspense, useEffect, useRef } from "react";
 import { AccountMenu } from "./AccountMenu";
-import { useQuery } from "@tanstack/react-query";
-import { assignedTournamentsOptions } from "@/lib/tournaments/assigned";
-import { tournamentOptions } from "@/lib/tournaments/queries";
-import { formatStart } from "@/lib/tournaments/datetime";
-import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 
 import styles from "./Menu.module.css";
 
@@ -71,13 +72,7 @@ function TournamentNavigation({ role }: { role: AccountRole }) {
       }
     >
       {tabs[role].map(({ label, href }) => {
-        const active =
-          pathname === href ||
-          (href === "/overview"
-            ? role === "admin" && pathname === "/admin"
-            : pathname.startsWith(`${href}/`)) ||
-          (href === "/competitors" &&
-            /^\/tournaments\/[^/]+\/competitors\/?$/.test(pathname));
+        const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
@@ -107,16 +102,20 @@ function TournamentLabel({
   const zone = useBrowserTimeZone();
   return tournament ? (
     <div className={styles.tournament}>
-      <strong>{tournament.name}</strong>
-      <small>
+      <span className={styles.tournamentEyebrow}>Tournament</span>
+      <div className={styles.tournamentLine}>
+        <strong>{tournament.name}</strong>
         <time dateTime={tournament.startTimestamp}>
           {formatStart(tournament.startTimestamp, zone)}
         </time>
-        {tournament.status === "CLOSED" && " · Closed"}
-      </small>
+        {tournament.status === "CLOSED" && (
+          <Badge variant="inactive">Closed</Badge>
+        )}
+      </div>
     </div>
   ) : null;
 }
+
 function AdminTournament({ id }: { id: number }) {
   const { data } = useQuery(tournamentOptions(id));
   return <TournamentLabel tournament={data} />;
@@ -137,20 +136,12 @@ function HeaderTournament({ role }: { role: AccountRole }) {
     <AssignedTournament id={identity.id} />
   );
 }
-export default function Menu() {
+export function Menu() {
   const { account, status } = useSession();
   return (
     <div className={styles.menu}>
       <div className={styles.topRow}>
-        <div className={styles.brand}>
-          <Image
-            src="/images/auth/ring-ready.svg"
-            alt="RingReady"
-            width={125}
-            height={55}
-            priority
-          />
-        </div>
+        <Logo eager className={styles.brand} />
         {status === "ready" && (
           <Suspense fallback={null}>
             <HeaderTournament role={account.accountRole} />

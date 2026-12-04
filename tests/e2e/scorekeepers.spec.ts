@@ -46,9 +46,7 @@ for (const width of [390, 768, 1280]) {
     await page.keyboard.press("Escape");
     await expect(add).toBeFocused();
 
-    await page
-      .getByRole("button", { name: "Edit scorekeeper: Alex Rivera" })
-      .click();
+    await page.getByRole("button", { name: "Edit Alex Rivera" }).click();
     await expect(dialog.getByLabel("Email")).toHaveValue(account.email);
     await dialog.getByRole("button", { name: "Reset Password" }).click();
     await expect(dialog.getByLabel("New Password")).toHaveValue("");
@@ -85,9 +83,7 @@ test("manages a scorekeeper through the users API proxy", async ({ page }) => {
   await dialog.getByRole("button", { name: "Create Scorekeeper" }).click();
   await expect(page.getByText("Scorekeeper created.")).toBeVisible();
 
-  const edit = page.getByRole("button", {
-    name: "Edit scorekeeper: Casey Rivera",
-  });
+  const edit = page.getByRole("button", { name: "Edit Casey Rivera" });
   await edit.click();
   await expect(dialog.getByLabel("Email")).toHaveValue("casey@example.com");
   await dialog.getByLabel("Email").fill("casey.rivera@example.com");

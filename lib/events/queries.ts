@@ -1,5 +1,5 @@
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { tournamentKeys } from "@/lib/tournaments/queries";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { createEventClient, type SavedEvent } from "./client";
 
 export const eventKeys = {

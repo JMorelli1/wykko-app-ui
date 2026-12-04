@@ -93,7 +93,10 @@ test("scorekeepers can open assigned events from My Events and old tournament li
   await expect(card.getByText("Main Ring")).toBeVisible();
   await expect(openEvent).toBeVisible();
 
+  // Overview is admin-only; scorekeepers land on My Events from "/".
   await page.goto("/overview");
+  await expect(page.getByText("Access denied.")).toBeVisible();
+  await page.goto("/");
   await expect(page).toHaveURL("/myevents?tournamentId=42");
   await openEvent.click();
   await expect(page).toHaveURL("/myevents/7?tournamentId=42");
@@ -126,8 +129,8 @@ test("tournament pages and Competitors share responsive header typography", asyn
     await signIn(page, "admin@example.com");
     await signIn(scorekeeper, "scorekeeper@example.com");
 
-    for (const width of [1280, 611, 610, 390]) {
-      const fontSize = width <= 610 ? "24px" : "32px";
+    for (const width of [1280, 641, 640, 390]) {
+      const fontSize = width <= 640 ? "24px" : "32px";
       for (const [routePage, path, title] of [
         [page, "/overview?tournamentId=42", tournament.name],
         [page, "/competitors?tournamentId=42", "Competitors"],
@@ -166,7 +169,7 @@ test("tournament pages and Competitors share responsive header typography", asyn
                 refresh.boundingBox(),
               ]);
               if (!titleBox || !refreshBox) return false;
-              return width > 610
+              return width > 640
                 ? refreshBox.x > titleBox.x
                 : refreshBox.y > titleBox.y + titleBox.height &&
                     Math.abs(refreshBox.x - titleBox.x) < 1;
@@ -266,6 +269,8 @@ test("shared roster controls keep their styles and focus behavior", async ({
   await dialog.getByRole("textbox", { name: "First name" }).fill("Jordan");
   await dialog.getByRole("textbox", { name: "Last name" }).fill("Lee");
   await dialog.getByRole("button", { name: "Register competitor" }).click();
+  await expect(dialog).toHaveAccessibleName("Choose events");
+  await dialog.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "Competitor registered successfully.",
   );

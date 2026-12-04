@@ -1,7 +1,8 @@
 // Test-only contract simulator. Never imported by the application.
-import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 
+const PORT = Number(process.env.SIM_PORT ?? 8001);
 const sessions = new Map();
 // Tournaments are shared by every session, like the real API's database.
 let tournaments = [];
@@ -65,7 +66,7 @@ const publicTournament = (t) => ({
 });
 
 createServer(async (request, response) => {
-  const url = new URL(request.url, "http://localhost:8001");
+  const url = new URL(request.url, `http://localhost:${PORT}`);
   if (url.pathname === "/health") return json(response, 200, { ready: true });
   const id = request.headers.cookie
     ?.split(";")
@@ -108,12 +109,13 @@ createServer(async (request, response) => {
     }
     if (action === "failNextSave") failNextTournamentSave = true;
     if (action === "seed") {
-      for (const { name, venue, startTimestamp } of seeded) {
+      for (const { name, venue, startTimestamp, status } of seeded) {
         tournaments.push({
           id: nextTournamentId++,
           name,
           venue,
           startMs: parseStart(startTimestamp),
+          ...(status ? { status } : {}),
         });
       }
     }
@@ -382,15 +384,26 @@ createServer(async (request, response) => {
       tournamentRoute === "item" &&
       collection === "close" &&
       rest.length === 0;
+    const isActivate =
+      request.method === "POST" &&
+      tournamentRoute === "item" &&
+      collection === "activate" &&
+      rest.length === 0;
+    const isExport =
+      isRead &&
+      tournamentRoute === "item" &&
+      collection === "results" &&
+      rest.length === 1 &&
+      rest[0] === "export";
     const isRingWrite =
       collection === "rings" &&
       ((request.method === "POST" && rest.length === 0) ||
         (["PATCH", "DELETE"].includes(request.method) && rest.length === 1));
-    if (!isRead && !isCreate && !isClose && !isRingWrite)
+    if (!isRead && !isCreate && !isClose && !isActivate && !isRingWrite)
       return fail(response, 403, "FORBIDDEN");
     // Like the live security chain: CSRF for writes, then sign-in, then permission.
     if (
-      (isCreate || isClose || isRingWrite) &&
+      (isCreate || isClose || isActivate || isRingWrite) &&
       (!session ||
         request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf)
     )
@@ -527,6 +540,22 @@ createServer(async (request, response) => {
       );
       return json(response, 200, latestFirst.map(publicTournament));
     }
+    if (isExport) {
+      if (!/^\d+$/.test(idText)) return fail(response, 400, "INVALID_ID");
+      const exported = tournaments.find((t) => t.id === Number(idText));
+      if (!exported) return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+      if (exported.status !== "CLOSED")
+        return fail(response, 409, "TOURNAMENT_NOT_CLOSED");
+      response.writeHead(200, {
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${exported.name.replace(/[^\w -]/g, "_")} Results.xlsx"`,
+        "Cache-Control": "no-store",
+      });
+      // Not a real workbook: only the ZIP signature the download test checks.
+      response.end(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+      return;
+    }
     if (!/^\d+$/.test(idText) || rest.length)
       return fail(response, 400, "INVALID_ID");
     const found = tournaments.find((t) => t.id === Number(idText));
@@ -535,10 +564,20 @@ createServer(async (request, response) => {
       found.status = "CLOSED";
       return json(response, 200, publicTournament(found));
     }
+    if (isActivate) {
+      if (found.status === "ACTIVE")
+        return json(response, 200, publicTournament(found));
+      if (found.status === "CLOSED")
+        return fail(response, 409, "TOURNAMENT_CLOSED");
+      if (tournaments.some((t) => t.status === "ACTIVE"))
+        return fail(response, 409, "ACTIVE_TOURNAMENT_EXISTS");
+      found.status = "ACTIVE";
+      return json(response, 200, publicTournament(found));
+    }
     if (collection === "events") return json(response, 200, []);
     if (collection !== undefined) return fail(response, 400, "INVALID_ID");
     return json(response, 200, publicTournament(found));
   }
 
   fail(response, 403, "FORBIDDEN");
-}).listen(8001, "127.0.0.1");
+}).listen(PORT, "127.0.0.1");

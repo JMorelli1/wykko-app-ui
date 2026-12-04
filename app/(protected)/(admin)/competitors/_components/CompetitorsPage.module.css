@@ -1,0 +1,16 @@
+.searchBar {
+  height: 2.5rem;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--wykko-radius-full);
+  background: var(--wykko-brand-subtle);
+  color: var(--wykko-brand-subtle-foreground);
+  font-size: var(--wykko-font-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+}

@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
 import {
   ConfiguredDialog,
   type DialogControls,
 } from "@/components/ConfiguredDialog";
 import { Alert } from "@/components/ui/alert";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { useRef, useState } from "react";
 
 export function DeleteRingDialog({
   ringName,

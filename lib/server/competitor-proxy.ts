@@ -1,5 +1,5 @@
-import "server-only";
 import { readSession } from "@/lib/auth/server";
+import "server-only";
 import { proxyApi } from "./api-proxy";
 
 export async function proxyCompetitorApi(

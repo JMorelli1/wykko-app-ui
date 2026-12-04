@@ -1,0 +1,121 @@
+/*
+ * Shared building blocks for CSS Modules. Compose one into a local class and
+ * add only what differs:
+ *
+ *   .panel {
+ *     composes: card from "@/components/ui/patterns.module.css";
+ *     display: grid;
+ *   }
+ */
+
+/* Bordered card surface */
+.card {
+  min-width: 0;
+  padding: var(--wykko-space-4);
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-md);
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-primary);
+}
+
+/* Bordered list of alternating table-style rows */
+.rowList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: var(--wykko-space-1);
+  border: 1px solid var(--wykko-table-divider);
+  border-radius: var(--wykko-radius-md);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.row {
+  flex-shrink: 0;
+  min-width: 0;
+  border: 1px solid var(--wykko-table-divider);
+  border-radius: var(--wykko-radius-md);
+  background: var(--wykko-table-row-background);
+  color: var(--wykko-table-row-foreground);
+}
+
+.row:nth-child(even) {
+  background: var(--wykko-table-row-alternate);
+}
+
+/* Small uppercase label above a heading or value */
+.eyebrow {
+  margin: 0;
+  color: var(--wykko-text-link);
+  font-size: var(--wykko-font-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Muted supporting text */
+.hint {
+  margin: 0;
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-sm);
+}
+
+/* Subtitle with the brand accent bar */
+.accentSubtitle {
+  margin: 0;
+  padding-inline-start: var(--wykko-space-2);
+  border-inline-start: 3px solid var(--wykko-brand-emphasis);
+  font-size: var(--wykko-font-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Badge that wraps long text instead of overflowing */
+.wrappingBadge {
+  max-width: 100%;
+  height: auto;
+  min-height: 1.25rem;
+  white-space: normal;
+}
+
+/* Two equal buttons side by side */
+.buttonPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--wykko-space-1);
+  width: 100%;
+}
+
+/* Wrapping row of actions; buttons share the width on phones */
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wykko-space-3);
+}
+
+/* Disclosure chevron; rotates when expanded or inside an open <details> */
+.chevron {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--wykko-text-muted);
+  transition: transform 150ms ease;
+}
+
+.chevron[data-expanded="true"],
+[open] > summary .chevron {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 640px) {
+  .actionRow > * {
+    flex: 1 1 max-content;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

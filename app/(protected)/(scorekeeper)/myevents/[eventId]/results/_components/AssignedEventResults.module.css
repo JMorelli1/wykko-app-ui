@@ -1,0 +1,70 @@
+.page {
+  display: grid;
+  gap: var(--wykko-space-6);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The page grid's gap already spaces the header. */
+.header {
+  margin-block-end: 0;
+}
+
+/* Review sits on the page canvas so the standing cards are the only boxes. */
+.review {
+  display: grid;
+  gap: var(--wykko-space-4);
+  min-width: 0;
+}
+
+.reviewHeader {
+  display: grid;
+  gap: var(--wykko-space-1);
+}
+
+.reviewHeader h2 {
+  margin: 0;
+  font-size: var(--wykko-font-xl);
+  font-weight: 600;
+}
+
+/* Focus lands here when the review opens; it is not a control, so no ring. */
+.reviewHeader h2:focus {
+  outline: none;
+}
+
+.hint {
+  composes: hint from "@/components/ui/patterns.module.css";
+}
+
+.actionBar {
+  composes: actionRow from "@/components/ui/patterns.module.css";
+  justify-content: flex-end;
+  padding-block-start: var(--wykko-space-4);
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+.actions {
+  composes: actionRow from "@/components/ui/patterns.module.css";
+}
+
+.confirmation {
+  display: grid;
+  gap: var(--wykko-space-4);
+  margin-block-start: var(--wykko-space-4);
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: var(--wykko-space-4);
+  }
+
+  /* Keep Post reachable under a long leaderboard. */
+  .actionBar {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    padding-block: var(--wykko-space-3);
+    background: var(--wykko-surface-canvas);
+  }
+}

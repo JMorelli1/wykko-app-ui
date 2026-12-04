@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import type { DialogConfig } from "./ConfiguredDialog.types";
 import styles from "./ConfiguredDialog.module.css";
+import type { DialogConfig } from "./ConfiguredDialog.types";
 
 export function ConfiguredDialog({ config }: { config: DialogConfig }) {
   const {

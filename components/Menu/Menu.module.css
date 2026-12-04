@@ -2,242 +2,138 @@
   min-width: 0;
 }
 
+/* Logo | tournament context ... account, all centered on one line. */
 .topRow {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 8px 24px 5px;
-}
-
-.topRow > button {
-  flex-shrink: 0;
+  gap: var(--wykko-space-4);
+  min-height: 4rem;
+  padding: var(--wykko-space-2) var(--wykko-space-6);
+  border-block-end: 1px solid var(--wykko-border-default);
 }
 
 .brand {
+  --logo-height: 4rem;
+}
+
+.tournament {
+  container: tournament / inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding-inline-start: var(--wykko-space-4);
+  border-inline-start: 1px solid var(--wykko-border-default);
+  color: var(--wykko-text-primary);
+}
+
+.tournamentEyebrow {
+  composes: eyebrow from "@/components/ui/patterns.module.css";
+}
+
+/* Beats the eyebrow's link color. */
+.tournament .tournamentEyebrow {
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-2xs);
+}
+
+.tournamentLine {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--wykko-space-2);
   min-width: 0;
+  line-height: 1.3;
 }
 
-.brand img {
-  display: block;
-  object-fit: contain;
-  background: var(--wykko-logo-background);
-  border-radius: 4px;
-  padding: 4px;
-  flex-shrink: 0;
+.tournamentLine strong {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.brand small {
-  color: var(--wykko-nav-foreground);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+.tournamentLine time {
+  flex: none;
+  max-width: 100%;
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-md);
+  white-space: nowrap;
 }
 
+/* Tournament tabs sit on their own tinted strip below the brand bar. */
 .tabs {
   display: flex;
   overflow-x: auto;
   white-space: nowrap;
-  padding: 0;
 }
 
 .tabs a {
-  font-size: 16px;
+  padding: var(--wykko-space-2) var(--wykko-space-8);
+  border-radius: 0 0 var(--wykko-radius-md) var(--wykko-radius-md);
+  font-size: var(--wykko-font-base);
   font-weight: 600;
   text-decoration: none;
-  color: var(--wykko-nav-foreground);
-  padding: 8px 30px;
-  border-bottom: 3px solid transparent;
-  border-radius: 5px 5px 0 0;
-}
-
-.tabs a[aria-current="page"] {
-  border-color: var(--wykko-nav-indicator) !important;
-  color: var(--wykko-nav-active-foreground) !important;
-  background: var(--wykko-nav-active) !important;
-}
-
-.tabs a:focus-visible {
-  background-color: var(--wykko-surface-canvas);
-  outline: 2px solid var(--wykko-control-focus-ring);
-  outline-offset: -2px;
+  border: 1px solid var(--wykko-border-default);
 }
 
 .tabs a:hover {
-  background: var(--wykko-nav-hover-background);
-  border-bottom-color: var(--wykko-nav-hover-indicator);
+  border-color: var(--wykko-nav-hover-indicator);
+  background: var(--wykko-nav-strip-hover);
+}
+
+/* After :hover so the active tab keeps its indicator while hovered. */
+.tabs a[aria-current="page"] {
+  border-color: var(--wykko-nav-indicator);
+  background: var(--wykko-nav-indicator);
+  color: var(--wykko-nav-active-background);
+}
+
+.tabs a:focus-visible {
+  outline: var(--wykko-focus-outline);
+  outline-offset: -2px;
+  background: var(--wykko-nav-indicator);
 }
 
 @media (max-width: 768px) {
   .topRow {
-    padding-right: 16px;
-    padding-left: 16px;
-  }
-
-  .tabs {
-    padding: 0px;
+    padding-inline: var(--wykko-space-4);
   }
 }
 
-@media (max-width: 610px) {
-  .brand small {
-    display: none;
-  }
-}
-
-.tournament {
-  flex: 1;
-  min-width: 0;
-  color: var(--wykko-text-primary);
-  overflow-wrap: anywhere;
-}
-.tournament small,
-.person small {
-  display: block;
-  color: var(--wykko-text-secondary);
-  font-size: 0.875rem;
-}
-.account {
-  position: relative;
-  margin-inline-start: auto;
-  min-width: 0;
-  max-width: 24rem;
-}
-.accountTrigger,
-.logout {
-  border: 0;
-  background: transparent;
-  color: var(--wykko-text-primary);
-  cursor: pointer;
-  font: inherit;
-}
-.accountTrigger {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: 0.5rem;
-  max-width: 100%;
-  text-align: start;
-}
-.accountTrigger:hover,
-.accountTrigger[aria-expanded="true"],
-.logout:hover {
-  background: var(--wykko-nav-hover-background);
-}
-.accountTrigger svg,
-.avatar {
-  flex: none;
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  background: var(--wykko-neutral-700);
-  color: var(--wykko-neutral-50);
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  font-weight: 650;
-}
-.person {
-  min-width: 0;
-}
-.person strong,
-.person small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.panel {
-  position: absolute;
-  z-index: 20;
-  inset-inline-end: 0;
-  top: 100%;
-  width: min(17rem, calc(100vw - 2rem));
-  padding: 0.75rem;
-  background: var(--wykko-surface-card);
-  border: 1px solid var(--wykko-border-default);
-  border-radius: 0.65rem;
-  box-shadow: var(--wykko-shadow-card);
-  color: var(--wykko-text-primary);
-}
-.panelPerson {
-  display: grid;
-  gap: 0.15rem;
-  padding-bottom: 0.6rem;
-  margin-bottom: 0.25rem;
-  border-bottom: 1px solid var(--wykko-border-default);
-  overflow-wrap: anywhere;
-}
-.panelPerson small {
-  color: var(--wykko-text-secondary);
-  font-size: 0.875rem;
-}
-.panelPerson .role {
-  margin-top: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.theme,
-.logout {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
-}
-.theme {
-  justify-content: space-between;
-}
-.theme select {
-  font: inherit;
-  color: inherit;
-  background: var(--wykko-surface-card);
-  border: 1px solid var(--wykko-border-default);
-  border-radius: 0.35rem;
-  padding: 0.35rem;
-}
-.logout {
-  width: 100%;
-  margin-top: 0.5rem;
-  border-top: 1px solid var(--wykko-border-default);
-}
-/* On narrow screens the trigger shrinks to the avatar; name and email stay in the panel. */
-@media (max-width: 768px) {
-  .person,
-  .accountTrigger > svg {
-    display: none;
-  }
-  .accountTrigger {
-    padding: 0.25rem;
-    border-radius: 50%;
-  }
-}
-@media (max-width: 610px) {
+/* Phones: logo and avatar on top, tournament context on its own line. */
+@media (max-width: 640px) {
   .topRow {
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--wykko-space-2) var(--wykko-space-4);
+    min-height: 0;
   }
+
+  .brand {
+    --logo-height: 2rem;
+  }
+
   .tournament {
     order: 1;
     flex: 0 0 100%;
-    padding-block: 0.25rem;
+    padding-block: var(--wykko-space-1);
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
-  .brand img {
-    width: 5rem;
-    height: auto;
+}
+
+@container tournament (max-width: 28rem) {
+  .tournamentLine {
+    flex-wrap: wrap;
+    row-gap: 0;
   }
-  .account {
-    max-width: calc(100% - 5.5rem);
+
+  .tournamentLine strong {
+    flex-basis: 100%;
   }
-  .avatar {
-    width: 2rem;
-    height: 2rem;
+
+  .tournamentLine time {
+    white-space: normal;
   }
 }

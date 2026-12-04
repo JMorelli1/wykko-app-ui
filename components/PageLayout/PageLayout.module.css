@@ -6,22 +6,17 @@
   color: var(--wykko-text-primary);
 }
 
-.header {
-  background: var(--wykko-nav-background);
-  border-bottom: 1px solid var(--wykko-border-default);
-}
-
 .content {
   flex: 1;
   display: flex;
   flex-direction: column;
   width: 100%;
   margin: 0 auto;
-  padding: 24px;
+  padding: var(--wykko-space-6);
 }
 
 @media (max-width: 768px) {
   .content {
-    padding: 16px;
+    padding: var(--wykko-space-4);
   }
 }

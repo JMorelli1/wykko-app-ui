@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import Image from "next/image";
 import styles from "./layout.module.css";
 
@@ -19,14 +20,7 @@ const LoginLayout = ({ children }: LayoutProps<"/login">) => {
       <div className={styles.panel}>
         <main className={styles.main}>
           <section className={styles.card} aria-label="RingReady account">
-            <Image
-              src="/images/auth/ring-ready.svg"
-              alt="RingReady"
-              width={240}
-              height={79.2001}
-              loading="eager"
-              className={styles.logo}
-            />
+            <Logo eager className={styles.logo} />
             {children}
           </section>
         </main>

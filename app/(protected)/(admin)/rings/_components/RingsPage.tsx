@@ -1,19 +1,9 @@
-import { Alert } from "@/components/ui/alert";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import {
-  DisplayCard,
-  type DisplayCardProps,
-} from "@/components/DisplayCard/DisplayCard";
-import { DisplayCardGrid } from "@/components/DisplayCardGrid/DisplayCardGrid";
+import { DisplayCard, type DisplayCardProps } from "@/components/DisplayCard";
+import { DisplayCardGrid } from "@/components/DisplayCardGrid";
 import { PageContentHeader } from "@/components/PageContentHeader";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { holdsRing } from "@/lib/events/status";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
 import {
   tournamentEventsOptions,
@@ -27,9 +17,17 @@ import {
   type Ring,
   type RingInput,
 } from "@/lib/tournaments/types";
-import { RingDialog } from "./RingDialog";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { DeleteRingDialog } from "./DeleteRingDialog";
-import styles from "../page.module.css";
+import { RingDialog } from "./RingDialog";
+import styles from "./RingsPage.module.css";
 
 type Selection = { mode: "add" } | { mode: "edit" | "delete"; ring: Ring };
 
@@ -151,7 +149,7 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
           {rings.map((ring) => {
             const location = ring.location?.trim();
             const event = events.data?.find(
-              (event) => event.ring?.ringId === ring.ringId,
+              (event) => event.ring?.ringId === ring.ringId && holdsRing(event),
             );
             let badge: DisplayCardProps["badge"] = ringBadges.unassigned;
             if (events.isError) badge = ringBadges.unavailable;
@@ -163,11 +161,17 @@ export function RingsPage({ tournamentId }: { tournamentId: number }) {
                 key={ring.ringId}
                 title={ring.name}
                 badge={badge}
-                fields={
-                  location
+                fields={[
+                  ...(location
                     ? [{ id: "location", label: "Location", value: location }]
-                    : undefined
-                }
+                    : []),
+                  // The badge explains a loading or unavailable status.
+                  {
+                    id: "event",
+                    label: "Assigned Event",
+                    value: event?.name ?? "-",
+                  },
+                ]}
                 actions={
                   closed ? undefined : (
                     <div className={styles.splitButtons}>

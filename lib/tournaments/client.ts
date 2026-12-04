@@ -43,6 +43,15 @@ export function createTournamentClient() {
       api.empty(`${base}/${id}/rings/${ringId}`, { method: "DELETE" }),
     create: (input: CreateTournamentRequest) =>
       api.request(base, tournamentSchema, { method: "POST", json: input }),
+    activate: (id: number) =>
+      api.request(
+        `${base}/${encodeURIComponent(String(id))}/activate`,
+        tournamentSchema.refine(
+          (tournament) =>
+            tournament.tournamentId === id && tournament.status === "ACTIVE",
+        ),
+        { method: "POST" },
+      ),
     close: (id: number) =>
       api.request(
         `${base}/${encodeURIComponent(String(id))}/close`,

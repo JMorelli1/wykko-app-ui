@@ -1,28 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Each worker starts its own simulator (8001 + n) and app (3001 + n); see tests/e2e/fixtures.ts.
 export default defineConfig({
   testDir: "./tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : "50%",
   reporter: "list",
-  use: { baseURL: "http://127.0.0.1:3001", trace: "retain-on-failure" },
+  use: { trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: [
-    {
-      command: "node tests/e2e/api-server.mjs",
-      url: "http://127.0.0.1:8001/health",
-      reuseExistingServer: false,
-    },
-    {
-      command: "node tests/e2e/start-app.mjs",
-      url: "http://127.0.0.1:3001/login",
-      env: {
-        API_BASE_URL: "http://127.0.0.1:8001",
-        PORT: "3001",
-        HOSTNAME: "127.0.0.1",
-      },
-      reuseExistingServer: false,
-    },
-  ],
 });

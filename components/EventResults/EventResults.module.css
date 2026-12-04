@@ -1,78 +1,80 @@
+/* Published results */
 .results {
   display: grid;
-  gap: 1rem;
-  min-inline-size: 0;
-  margin-block: 1rem;
+  gap: var(--wykko-space-4);
+  min-width: 0;
+}
+
+.heading {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--wykko-space-1);
+  min-width: 0;
 }
 
 .results h2 {
-  flex: 1 1 auto;
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--wykko-font-xl);
   font-weight: 600;
+}
+
+/* Focus lands here after posting; it is not a control, so no ring. */
+.results h2:focus {
+  outline: none;
+}
+
+.hint {
+  composes: hint from "@/components/ui/patterns.module.css";
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.dialogActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
-@media (max-width: 610px) {
-  .dialogActions > button {
-    flex: 1 1 max-content;
-  }
+  align-items: center;
+  gap: var(--wykko-space-3);
 }
 
 .confirmation {
   display: grid;
-  gap: 1rem;
-  margin-block-start: 1rem;
+  gap: var(--wykko-space-4);
+  margin-block-start: var(--wykko-space-4);
+}
+
+.dialogActions {
+  composes: actionRow from "@/components/ui/patterns.module.css";
+  justify-content: flex-end;
 }
 
 /* Leaderboard */
 .leaderboard {
   display: grid;
-  gap: 1rem;
-  min-inline-size: 0;
+  gap: var(--wykko-space-4);
+  min-width: 0;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  align-items: center;
+  gap: var(--wykko-space-2) var(--wykko-space-4);
 }
 
-.subtitle {
-  margin: 0;
-  padding-inline-start: 0.625rem;
-  border-inline-start: 3px solid var(--wykko-brand-emphasis);
-  font-size: 0.875rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.ring {
+  composes: accentSubtitle from "@/components/ui/patterns.module.css";
 }
 
 .status {
   margin-inline-start: auto;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .podium,
 .otherList {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--wykko-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -81,7 +83,7 @@
 .card,
 .otherList {
   border: 1px solid var(--wykko-border-default);
-  border-radius: calc(var(--radius) * 1.4);
+  border-radius: var(--wykko-radius-lg);
   background: var(--wykko-surface-card);
   color: var(--wykko-text-primary);
   overflow: hidden;
@@ -89,19 +91,6 @@
 
 .card {
   box-shadow: var(--wykko-shadow-control);
-}
-
-.card[data-place="first"] {
-  border-color: color-mix(
-    in srgb,
-    var(--wykko-result-first-foreground) 45%,
-    transparent
-  );
-  background: linear-gradient(
-    135deg,
-    var(--wykko-result-first-background),
-    var(--wykko-surface-card) 65%
-  );
 }
 
 .otherList {
@@ -112,13 +101,14 @@
   border-block-start: 1px solid var(--wykko-border-default);
 }
 
+/* Standing summary; a button when judge scores can expand */
 .summary {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  inline-size: 100%;
-  min-block-size: 44px;
-  padding: 1rem;
+  gap: var(--wykko-space-4);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--wykko-space-4);
   border: 0;
   background: none;
   color: inherit;
@@ -127,8 +117,8 @@
 }
 
 .row .summary {
-  gap: 0.75rem;
-  padding-block: 0.75rem;
+  gap: var(--wykko-space-3);
+  padding-block: var(--wykko-space-3);
 }
 
 button.summary {
@@ -140,7 +130,7 @@ button.summary:hover {
 }
 
 button.summary:focus-visible {
-  outline: 2px solid var(--wykko-control-focus-ring);
+  outline: var(--wykko-focus-outline);
   outline-offset: -2px;
 }
 
@@ -148,13 +138,90 @@ button.summary:focus-visible {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 3rem;
-  block-size: 3rem;
-  border-radius: 50%;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--wykko-radius-full);
   background: var(--wykko-text-secondary);
   color: var(--wykko-surface-card);
-  font-size: 1.25rem;
+  font-size: var(--wykko-font-xl);
   font-weight: 700;
+}
+
+.rowPlace {
+  flex: none;
+  min-width: 2.25rem;
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-md);
+  font-weight: 600;
+}
+
+.identity {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+/* Grid items default to min-content width; let long names wrap instead. */
+.identity > * {
+  min-width: 0;
+}
+
+.placeLabel {
+  composes: eyebrow from "@/components/ui/patterns.module.css";
+}
+
+.name {
+  font-size: var(--wykko-font-lg);
+  font-weight: 700;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.row .name {
+  font-size: var(--wykko-font-base);
+}
+
+.total,
+.unit {
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-xs);
+}
+
+.metric {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  text-align: end;
+}
+
+.value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.row .value {
+  font-size: var(--wykko-font-lg);
+}
+
+.chevron {
+  composes: chevron from "@/components/ui/patterns.module.css";
+}
+
+/* Place colors */
+.card[data-place="first"] {
+  border-color: color-mix(
+    in srgb,
+    var(--wykko-result-first-foreground) 45%,
+    transparent
+  );
+  background: linear-gradient(
+    135deg,
+    var(--wykko-result-first-background),
+    var(--wykko-surface-card) 65%
+  );
 }
 
 .card[data-place="first"] .placeBadge {
@@ -175,33 +242,6 @@ button.summary:focus-visible {
   color: var(--wykko-table-header-foreground);
 }
 
-.rowPlace {
-  flex: none;
-  min-inline-size: 2.25rem;
-  color: var(--wykko-text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.identity {
-  display: grid;
-  flex: 1;
-  gap: 0.125rem;
-  min-inline-size: 0;
-}
-
-/* Grid items default to min-content width; let long names wrap instead. */
-.identity > * {
-  min-inline-size: 0;
-}
-
-.placeLabel {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .card[data-place="first"] .placeLabel {
   color: var(--wykko-result-first-foreground);
 }
@@ -218,79 +258,19 @@ button.summary:focus-visible {
   color: var(--wykko-result-fourth-foreground);
 }
 
-.name {
-  font-size: 1.125rem;
-  font-weight: 700;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-
-.row .name {
-  font-size: 1rem;
-}
-
-.total {
-  color: var(--wykko-text-muted);
-  font-size: 0.8125rem;
-}
-
-.metric {
-  display: grid;
-  flex: none;
-  justify-items: end;
-  text-align: end;
-}
-
-.value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.row .value {
-  font-size: 1.125rem;
-}
-
-.unit {
-  color: var(--wykko-text-muted);
-  font-size: 0.75rem;
-}
-
-.chevron {
-  flex: none;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-  color: var(--wykko-text-muted);
-  transition: transform 150ms ease;
-}
-
-.chevron[data-expanded="true"] {
-  transform: rotate(180deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
-}
-
+/* Judge scores */
 .judges {
   display: grid;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem 1rem;
+  gap: var(--wykko-space-3);
+  padding: var(--wykko-space-4);
   border-block-start: 1px solid var(--wykko-border-default);
 }
 
-.judgesTitle,
-.othersTitle {
-  margin: 0;
-  font-weight: 700;
-}
-
 .judgesTitle {
+  margin: 0;
   color: var(--wykko-text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--wykko-font-xs);
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -298,7 +278,7 @@ button.summary:focus-visible {
 .judgeList {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-  gap: 0.5rem;
+  gap: var(--wykko-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -307,77 +287,94 @@ button.summary:focus-visible {
 .judge {
   display: grid;
   gap: 0.125rem;
-  padding: 0.5rem;
+  padding: var(--wykko-space-2);
   border: 1px solid var(--wykko-border-default);
-  border-radius: var(--radius);
+  border-radius: var(--wykko-radius-md);
   background: var(--wykko-surface-card);
   text-align: center;
 }
 
 .judgeLabel {
   color: var(--wykko-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--wykko-font-xs);
 }
 
 .judgeScore {
-  font-size: 1.0625rem;
+  font-size: var(--wykko-font-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+/* Placement points under the raw score; quiet when the score earned none */
+.judgePoints {
+  justify-self: center;
+  margin-block-start: var(--wykko-space-1);
+  padding: 0.0625rem var(--wykko-space-2);
+  border-radius: var(--wykko-radius-full);
+  background: var(--wykko-surface-canvas);
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.judge[data-scored="true"] .judgePoints {
+  background: var(--wykko-action-secondary-background);
+  color: var(--wykko-action-secondary-foreground);
+}
+
+.judgesTotal {
+  margin: 0;
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.judgesTotal strong {
+  color: var(--wykko-text-primary);
+}
+
+/* Other competitors */
 .others {
   display: grid;
-  gap: 0.5rem;
-  margin-block-start: 0.5rem;
+  gap: var(--wykko-space-2);
+  margin-block-start: var(--wykko-space-2);
 }
 
 .othersHeader {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
   justify-content: space-between;
-  gap: 0.25rem 1rem;
+  align-items: baseline;
+  gap: var(--wykko-space-1) var(--wykko-space-4);
 }
 
 .othersTitle {
-  font-size: 1.0625rem;
-}
-
-.othersHint,
-.legend {
   margin: 0;
-  color: var(--wykko-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--wykko-font-lg);
+  font-weight: 700;
 }
 
-.legend {
-  text-align: center;
-}
-
-.visuallyHidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.othersHint {
+  composes: hint from "@/components/ui/patterns.module.css";
 }
 
 /* Narrow phones: keep the headline number from crowding long names. */
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .summary {
-    gap: 0.625rem;
-    padding: 0.875rem 0.75rem;
+    gap: var(--wykko-space-3);
+    padding: var(--wykko-space-4) var(--wykko-space-3);
   }
 
   .placeBadge {
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
-    font-size: 1.125rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: var(--wykko-font-lg);
   }
 
   .value {
-    font-size: 1.5rem;
+    font-size: var(--wykko-font-2xl);
   }
 }
 

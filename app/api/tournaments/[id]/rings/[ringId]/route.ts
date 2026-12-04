@@ -11,4 +11,4 @@ async function ring(
   });
 }
 
-export { ring as PATCH, ring as DELETE };
+export { ring as DELETE, ring as PATCH };

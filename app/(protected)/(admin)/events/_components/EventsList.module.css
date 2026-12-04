@@ -1,0 +1,20 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.splitButtons {
+  composes: buttonPair from "@/components/ui/patterns.module.css";
+}
+
+/* Status filter; scrolls sideways on phones instead of wrapping. */
+.filters {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.searchBar {
+  height: 2.5rem;
+}

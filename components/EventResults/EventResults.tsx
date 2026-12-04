@@ -1,8 +1,5 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Undo2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,9 +11,14 @@ import {
   type EventResults,
   type SavedScore,
 } from "@/lib/scores/client";
+import { judgePlacements, type JudgePlacement } from "@/lib/scores/placements";
 import { publishedResultsOptions, scoreOptions } from "@/lib/scores/queries";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, ChevronDown, Undo2 } from "lucide-react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 import styles from "./EventResults.module.css";
+import { ScoringExplainer } from "./ScoringExplainer";
 
 type Standing = EventResults["standings"][number];
 
@@ -54,11 +56,16 @@ function placeTone(place: number | null) {
 function JudgeScores({
   id,
   judgeCount,
+  standing,
   scores,
+  placements,
 }: {
   id: string;
   judgeCount: number;
+  standing: Standing;
   scores: SavedScore[];
+  /** Omitted when the scores don't reproduce the calculated totals. */
+  placements?: ReadonlyMap<string, JudgePlacement>;
 }) {
   return (
     <div id={id} className={styles.judges}>
@@ -67,16 +74,34 @@ function JudgeScores({
         {Array.from({ length: judgeCount }, (_, index) => {
           const chair = index + 1;
           const score = scores.find((s) => s.judgeChairNumber === chair);
+          const placement = placements?.get(
+            `${standing.eventEntryId}-${chair}`,
+          );
           return (
-            <li key={chair} className={styles.judge}>
+            <li
+              key={chair}
+              className={styles.judge}
+              data-scored={placement ? placement.points > 0 : undefined}
+            >
               <span className={styles.judgeLabel}>Judge {chair}</span>
               <span className={styles.judgeScore}>
                 {score ? scoreFormat.format(score.score) : "—"}
               </span>
+              {placement && (
+                <span className={styles.judgePoints}>
+                  {placement.points} pts
+                </span>
+              )}
             </li>
           );
         })}
       </ul>
+      {placements && (
+        <p className={styles.judgesTotal}>
+          {standing.placementTotal} placement points ÷ {judgeCount} judges ={" "}
+          <strong>{averageFormat.format(standing.average)} average</strong>
+        </p>
+      )}
     </div>
   );
 }
@@ -85,6 +110,7 @@ function StandingItem({
   standing,
   judgeCount,
   scores,
+  placements,
   podium,
   expanded,
   onToggle,
@@ -92,6 +118,7 @@ function StandingItem({
   standing: Standing;
   judgeCount: number;
   scores?: SavedScore[];
+  placements?: ReadonlyMap<string, JudgePlacement>;
   podium: boolean;
   expanded: boolean;
   onToggle: () => void;
@@ -116,7 +143,7 @@ function StandingItem({
           ) : (
             <>
               <span aria-hidden="true">—</span>
-              <span className={styles.visuallyHidden}>Unplaced</span>
+              <span className="sr-only">Unplaced</span>
             </>
           )}
         </span>
@@ -167,6 +194,8 @@ function StandingItem({
         <JudgeScores
           id={panelId}
           judgeCount={judgeCount}
+          standing={standing}
+          placements={placements}
           scores={scores.filter(
             (s) => s.eventEntryId === standing.eventEntryId,
           )}
@@ -174,6 +203,26 @@ function StandingItem({
       )}
     </li>
   );
+}
+
+/**
+ * Per-judge placement points, worked out here because the API only returns
+ * totals. Dropped if they don't add up to those totals, such as when scores
+ * changed after the standings were calculated.
+ */
+function verifiedPlacements(results: EventResults, scores: SavedScore[]) {
+  const placements = judgePlacements(
+    scores,
+    new Set(results.standings.map((s) => s.eventEntryId)),
+    results.judgeCount,
+  );
+  const matches = results.standings.every((standing) => {
+    let total = 0;
+    for (let chair = 1; chair <= results.judgeCount; chair++)
+      total += placements.get(`${standing.eventEntryId}-${chair}`)?.points ?? 0;
+    return total === standing.placementTotal;
+  });
+  return matches ? placements : undefined;
 }
 
 export function ResultsLeaderboard({
@@ -184,7 +233,7 @@ export function ResultsLeaderboard({
 }: {
   results: EventResults;
   scores?: SavedScore[];
-  event?: Pick<SavedEvent, "name" | "ring">;
+  event?: Pick<SavedEvent, "ring">;
   status: "draft" | "posted";
 }) {
   const podium = results.standings.filter(
@@ -200,7 +249,8 @@ export function ResultsLeaderboard({
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  const subtitle = [event?.name, event?.ring?.name].filter(Boolean).join(" • ");
+  const ring = event?.ring?.name;
+  const placements = scores && verifiedPlacements(results, scores);
 
   const item = (standing: Standing, isPodium: boolean) => (
     <StandingItem
@@ -208,6 +258,7 @@ export function ResultsLeaderboard({
       standing={standing}
       judgeCount={results.judgeCount}
       scores={scores}
+      placements={placements}
       podium={isPodium}
       expanded={expanded.has(standing.eventEntryId)}
       onToggle={() => toggle(standing.eventEntryId)}
@@ -217,7 +268,7 @@ export function ResultsLeaderboard({
   return (
     <div className={styles.leaderboard}>
       <div className={styles.meta}>
-        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+        {ring && <p className={styles.ring}>{ring}</p>}
         {status === "posted" ? (
           <Badge variant="success" className={styles.status}>
             <Check aria-hidden="true" />
@@ -247,9 +298,7 @@ export function ResultsLeaderboard({
           </ul>
         </div>
       )}
-      <p className={styles.legend}>
-        Points are averaged across all judges. The highest average wins.
-      </p>
+      <ScoringExplainer />
     </div>
   );
 }
@@ -348,11 +397,16 @@ export function PublishedResults({
   event,
   canUnpost = false,
   onUnposted,
+  headingRef,
+  className,
 }: {
   event: SavedEvent;
+  className?: string;
   /** Only the scorekeeper's results page, which leads back to scoring. */
   canUnpost?: boolean;
   onUnposted?: () => void;
+  /** Lets the page move focus here after posting; never shows a ring. */
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const { tournamentId, eventId } = event;
   const results = useQuery(publishedResultsOptions(tournamentId, eventId));
@@ -363,12 +417,21 @@ export function PublishedResults({
   }, [results.error, scores.error]);
 
   return (
-    <section aria-label="Published results" className={styles.results}>
+    <section
+      aria-label="Published results"
+      className={[styles.results, className].filter(Boolean).join(" ")}
+    >
       <div className={styles.actions}>
-        <h2>Published results</h2>
+        <div className={styles.heading}>
+          <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+            Published results
+          </h2>
+          <p className={styles.hint}>
+            Scores posted. Event changes are locked.
+          </p>
+        </div>
         {canUnpost && <UnpostResults event={event} onUnposted={onUnposted} />}
       </div>
-      <Alert tone="info" message="Scores posted. Event changes are locked." />
       {results.isPending && (
         <Alert tone="loading" message="Loading published results…" />
       )}

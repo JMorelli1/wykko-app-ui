@@ -1,1 +1,7 @@
-export { default } from "./TournamentList";
+export {
+  sortTournaments,
+  TournamentList,
+  tournamentActionClass,
+  tournamentStatus,
+  type TournamentListItem,
+} from "./TournamentList";

@@ -1,0 +1,73 @@
+/* Shared by AssignedEventDetails and its loading and error frame. */
+.page {
+  display: grid;
+  gap: var(--wykko-space-6);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The page grid's gap already spaces the header. */
+.header {
+  margin-block-end: 0;
+}
+
+.summary {
+  composes: card from "@/components/ui/patterns.module.css";
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--wykko-space-4);
+}
+
+.summary dt {
+  color: var(--wykko-text-muted);
+}
+
+.summary dd {
+  margin: var(--wykko-space-1) 0 0;
+  font-weight: 600;
+}
+
+.controls {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel {
+  composes: card from "@/components/ui/patterns.module.css";
+  display: grid;
+  gap: var(--wykko-space-4);
+}
+
+.panel > h2 {
+  margin: 0;
+  font-size: var(--wykko-font-xl);
+  font-weight: 600;
+}
+
+.panel > section {
+  min-width: 0;
+  margin: 0;
+}
+
+.hint {
+  composes: hint from "@/components/ui/patterns.module.css";
+}
+
+.calculate {
+  display: grid;
+  gap: var(--wykko-space-3);
+  padding-block-start: var(--wykko-space-4);
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+.actions {
+  composes: actionRow from "@/components/ui/patterns.module.css";
+}
+
+@media (max-width: 640px) {
+  .page {
+    gap: var(--wykko-space-4);
+  }
+}

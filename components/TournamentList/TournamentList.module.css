@@ -1,58 +1,78 @@
-.section {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-}
-
-.back {
-  align-self: flex-start;
-  min-height: 0;
-  padding-inline: 0;
-  margin-block-end: 20px;
-}
-
 .list {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
   margin: 0;
   padding: 0;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-lg);
   list-style: none;
 }
-.item {
+
+.row {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--wykko-control-border);
-  border-radius: 8px;
-  background: var(--wykko-surface-card);
+  align-items: center;
+  gap: var(--wykko-space-3);
+  padding: var(--wykko-space-3) var(--wykko-space-4);
 }
-.summary {
+
+.row + .row {
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+.details {
+  display: grid;
+  flex: 1;
+  gap: 0.25rem;
   min-width: 0;
 }
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wykko-space-2);
+}
+
+/* The name opens that tournament; it reads as a heading until hovered. */
 .name {
-  margin: 0;
-  font-size: 16px;
+  min-width: 0;
+  color: var(--wykko-text-primary);
   font-weight: 600;
-  line-height: 1.4;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
+
+.name:hover {
+  color: var(--wykko-text-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.name:focus-visible {
+  border-radius: var(--wykko-radius-sm);
+  outline: var(--wykko-focus-outline);
+  outline-offset: 2px;
+}
+
+.current {
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-xs);
+  font-weight: 500;
+}
+
 .meta {
-  margin: 4px 0 0;
-  color: var(--wykko-text-muted);
-  font-size: 14px;
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-sm);
+  overflow-wrap: anywhere;
 }
-@media (min-width: 640px) {
-  .item {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
+
+.action {
+  flex: none;
 }
-@media (min-width: 1024px) {
-  .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+/* On narrow screens the action drops below the tournament details. */
+@media (max-width: 480px) {
+  .row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

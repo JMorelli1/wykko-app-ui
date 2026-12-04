@@ -1,13 +1,14 @@
 .group {
   display: flex;
-  width: fit-content;
   align-items: center;
   gap: calc(var(--spacing, 0.25rem) * var(--toggle-group-gap));
+  width: fit-content;
 }
 
 .group[data-orientation="vertical"] {
   flex-direction: column;
   align-items: stretch;
+  width: 100%;
 }
 
 .item {
@@ -15,17 +16,12 @@
   white-space: nowrap;
 }
 
+/* Pressed items look like a primary button whatever their variant. */
 .item[aria-pressed="true"][data-variant]:not(:disabled):not([data-disabled]) {
+  border-color: transparent;
   background: var(--wykko-action-primary-background);
   color: var(--wykko-action-primary-foreground);
-  border-color: transparent;
   text-decoration: none;
-}
-
-.item[aria-pressed="true"][data-variant]:hover:not(:disabled):not(
-    [data-disabled]
-  ) {
-  background: var(--wykko-action-primary-hover);
 }
 
 .item[aria-pressed="true"][data-variant="default"]:not(:disabled):not(
@@ -34,6 +30,13 @@
   border-color: currentColor;
 }
 
+.item[aria-pressed="true"][data-variant]:hover:not(:disabled):not(
+    [data-disabled]
+  ) {
+  background: var(--wykko-action-primary-hover);
+}
+
+/* Joined items (spacing 0) share borders, so square the inner corners. */
 .group[data-spacing="0"] > .item:focus-visible {
   z-index: 1;
 }

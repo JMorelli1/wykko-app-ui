@@ -17,6 +17,11 @@ Open `http://localhost:3000`. Use an account from your API.
 See [Login and sessions](docs/authentication.md) for configuration, code structure,
 troubleshooting, deployment, and real API checks.
 
+## Project structure
+
+See [Project structure](docs/structure.md) for where routes, route-specific
+components, and shared components live, and the conventions for each.
+
 ## Checks
 
 ```sh
@@ -28,8 +33,10 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-The browser tests build the app, start a test-only API on port 8001, and serve the
-standalone production UI on port 3001. They do not use or modify your real API.
+The browser tests build the app, then each Playwright worker starts its own
+test-only API (port 8001 + n) and standalone production UI (port 3001 + n), so
+workers never share data. They do not use or modify your real API. Choose the
+worker count with `pnpm exec playwright test --workers=4`.
 CI runs formatting, lint, type checking, unit tests, the production build, and
 Chromium tests.
 

@@ -3,7 +3,7 @@ import {
   type DialogControls,
   type FormDialogProps,
 } from "@/components/ConfiguredDialog";
-import { requestMessage } from "@/components/Query/QueryBoundary";
+import { requestMessage } from "@/components/QueryBoundary";
 import { Alert } from "@/components/ui/alert";
 import { FormField } from "@/components/ui/form-field";
 import { FormGroup, FormLayout } from "@/components/ui/form-layout";
@@ -44,7 +44,7 @@ export function CompetitorDetailsDialog({
               Registration is saved under this tournament. No email address is
               required.
             </p>
-            <p>Event assignment and ring placement are handled separately.</p>
+            <p>Ring placement is handled separately.</p>
           </div>
         ) : (
           loading
@@ -146,7 +146,7 @@ export function RegisterCompetitorDialog({
     <ConfiguredDialog
       config={{
         title: "Register competitor",
-        description: "Register a tournament competitor or walk-in.",
+        description: "Step 1 of 2 · Register a tournament competitor.",
         body: <CompetitorRegistrationForm form={form} />,
         feedback: form.error && (
           <Alert title="Could not register competitor." message={form.error} />

@@ -7,8 +7,18 @@ export type RegistrationSelection = {
   registrationId: number;
 };
 
+export type EventsSelection = {
+  kind: "events";
+  tournamentId: number;
+  registrationId: number;
+  competitorName: string;
+};
+
 export type DialogState =
-  { kind: "closed" } | { kind: "register" } | RegistrationSelection;
+  | { kind: "closed" }
+  | { kind: "register" }
+  | RegistrationSelection
+  | EventsSelection;
 
 export type SaveRegistration = (input: CompetitorInput) => Promise<void>;
 
@@ -18,6 +28,7 @@ export interface CompetitorDialogProps extends DialogControls {
   onSave: SaveRegistration;
   onEdit: (selection: RegistrationSelection) => void;
   onDelete: () => void;
+  onEventsDone: (count: number) => void;
   deleting: boolean;
   deleteError: Error | null;
 }

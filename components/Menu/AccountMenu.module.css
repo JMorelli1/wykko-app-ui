@@ -1,0 +1,203 @@
+.account {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  max-width: 14rem;
+  margin-inline-start: auto;
+}
+
+.accountTrigger,
+.menuItem {
+  border: 0;
+  background: transparent;
+  color: var(--wykko-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.accountTrigger {
+  display: flex;
+  align-items: center;
+  gap: var(--wykko-space-2);
+  max-width: 100%;
+  padding: var(--wykko-space-1) var(--wykko-space-2) var(--wykko-space-1)
+    var(--wykko-space-1);
+  border-radius: var(--wykko-radius-full);
+  text-align: start;
+}
+
+.accountTrigger:hover,
+.accountTrigger[aria-expanded="true"],
+.menuItem:hover:not(:disabled) {
+  background: var(--wykko-nav-hover-background);
+}
+
+.accountTrigger svg {
+  flex: none;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--wykko-radius-full);
+  background: var(--wykko-avatar-background);
+  color: var(--wykko-avatar-foreground);
+  font-weight: 600;
+}
+
+.person {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dropdown panel: identity, settings and sign-out sections split by dividers. */
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--wykko-space-2));
+  inset-inline-end: 0;
+  z-index: 20;
+  width: min(18rem, calc(100vw - 2rem));
+  overflow: hidden;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-lg);
+  background: var(--wykko-surface-card);
+  color: var(--wykko-text-primary);
+  box-shadow: var(--wykko-shadow-dialog);
+}
+
+.panelPerson,
+.section {
+  padding: var(--wykko-space-3) var(--wykko-space-4);
+}
+
+.section {
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+/* Menu-item rows reach nearly to the panel edge. */
+.section:has(> .menuItem) {
+  padding: var(--wykko-space-2);
+}
+
+.panelPerson {
+  display: flex;
+  align-items: center;
+  gap: var(--wykko-space-3);
+  padding-block: var(--wykko-space-4);
+}
+
+.identity {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.identity strong {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.identity small {
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-md);
+}
+
+.role {
+  composes: eyebrow from "@/components/ui/patterns.module.css";
+}
+
+/* Beats .identity small and the eyebrow's link color. */
+.identity .role {
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-2xs);
+}
+
+.theme {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wykko-space-3);
+  font-weight: 500;
+}
+
+/* The native arrow hugs the edge; draw our own so both sides get the same inset. */
+.selectFrame {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+}
+
+.selectFrame > svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--wykko-space-2);
+  translate: 0 -50%;
+  color: var(--wykko-text-secondary);
+  pointer-events: none;
+}
+
+.theme select {
+  min-width: 7rem;
+  height: 2.25rem;
+  /* Left inset, then room for the 16px chevron plus the same inset on the right. */
+  padding-block: 0;
+  padding-inline: var(--wykko-space-2) calc(var(--wykko-space-2) * 2 + 16px);
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid var(--wykko-control-border);
+  border-radius: var(--wykko-radius-sm);
+  background: var(--wykko-control-background);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.theme select:focus-visible,
+.menuItem:focus-visible {
+  outline: var(--wykko-focus-outline);
+  outline-offset: -1px;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--wykko-space-2);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--wykko-space-2);
+  border-radius: var(--wykko-radius-sm);
+  font-weight: 500;
+  text-align: start;
+}
+
+.menuItem:disabled {
+  color: var(--wykko-text-muted);
+  cursor: not-allowed;
+}
+
+/* On narrow screens the trigger shrinks to the avatar; name and email stay in the panel. */
+@media (max-width: 768px) {
+  .person,
+  .accountTrigger > svg {
+    display: none;
+  }
+
+  .accountTrigger {
+    padding: var(--wykko-space-1);
+  }
+}
+
+@media (max-width: 640px) {
+  .avatar {
+    width: 2rem;
+    height: 2rem;
+  }
+}

@@ -7,4 +7,4 @@ async function account(
   return proxyScorekeepers(request, await params);
 }
 
-export { account as GET, account as PATCH, account as DELETE };
+export { account as DELETE, account as GET, account as PATCH };

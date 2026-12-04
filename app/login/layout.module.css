@@ -5,102 +5,119 @@
   min-height: 100svh;
   background: var(--wykko-photo-background);
   color: var(--wykko-text-primary);
-  font-family: var(--font-inter), Arial, sans-serif;
 }
+
 .photo {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 }
+
 .photo::after {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--wykko-photo-overlay);
 }
+
 .image {
   object-fit: cover;
   object-position: center;
 }
+
 .panel {
   display: flex;
   flex-direction: column;
+  gap: var(--wykko-space-8);
   min-width: 0;
   min-height: 100svh;
-  padding: 28px 20px 16px;
-  gap: 32px;
+  padding: var(--wykko-space-6) var(--wykko-space-5) var(--wykko-space-4);
 }
+
 .main {
   display: grid;
-  place-items: center;
   flex: 1;
+  place-items: center;
   min-width: 0;
-  padding-bottom: 30px;
+  padding-block-end: var(--wykko-space-8);
 }
+
 .card {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: var(--wykko-space-4);
   width: 100%;
-  max-width: 350px;
-  padding: 28px 24px;
-  gap: 16px;
-  border-radius: 20px;
+  max-width: 21.875rem;
+  padding: var(--wykko-space-6);
+  border-radius: var(--wykko-radius-xl);
   background: var(--wykko-surface-card);
 }
+
+/* 6.6rem tall gives the original 240px-wide footprint at the mark's true ratio. */
 .logo {
-  flex: none;
-  background: var(--wykko-logo-background);
-  border-radius: 4px;
-  padding: 4px;
+  --logo-height: 6.6rem;
 }
+
 .footer {
-  text-align: center;
   color: var(--wykko-photo-foreground);
-  font-size: 10px;
+  font-size: var(--wykko-font-2xs);
   line-height: 1.45;
+  text-align: center;
 }
+
 .footer p {
   margin: 0;
 }
+
 @media (min-width: 768px) {
   .panel {
-    padding: 48px 32px 24px;
+    padding: 3rem var(--wykko-space-8) var(--wykko-space-6);
   }
+
   .card {
-    max-width: 400px;
-    padding: 36px 32px;
+    max-width: 25rem;
+    padding: var(--wykko-space-8);
   }
 }
+
+/* Short screens: tighten the vertical padding. */
 @media (max-height: 700px) {
   .panel {
-    padding-top: 24px;
+    padding-block-start: var(--wykko-space-6);
   }
+
   .main {
-    padding-bottom: 0;
+    padding-block-end: 0;
   }
 }
+
+/* Photo on the left, form panel on the right */
 @media (min-width: 1024px) {
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
+
   .photo {
     position: relative;
     z-index: auto;
   }
+
   .panel {
     background: var(--wykko-surface-card);
   }
+
   .main {
-    padding-bottom: 0;
+    padding-block-end: 0;
   }
+
   .card {
-    max-width: 400px;
     padding: 0;
     border-radius: 0;
   }
+
   .footer {
     color: var(--wykko-text-muted);
   }

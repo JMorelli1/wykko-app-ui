@@ -1,0 +1,246 @@
+.headerActions {
+  display: grid;
+  gap: var(--wykko-space-2);
+  width: 100%;
+}
+
+.closeHint {
+  composes: hint from "@/components/ui/patterns.module.css";
+}
+
+.notice {
+  margin-block-end: var(--wykko-space-4);
+  padding: var(--wykko-space-3) var(--wykko-space-4);
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-md);
+  background: var(--wykko-surface-card);
+}
+
+.overview {
+  display: grid;
+  gap: var(--wykko-space-6);
+}
+
+/* Counts */
+.counts {
+  display: flex;
+  justify-content: center;
+  gap: var(--wykko-space-3);
+  width: 100%;
+}
+
+.counts > div {
+  flex: 1;
+  justify-content: center;
+  gap: var(--wykko-space-1);
+  min-width: 0;
+  min-height: 6.5rem;
+  padding: var(--wykko-space-3) var(--wykko-space-1);
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-lg);
+  background: var(--wykko-surface-card);
+  text-align: center;
+}
+
+.counts dt {
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-md);
+  font-weight: 600;
+}
+
+/* Beats Highlight's own title size, which other pages keep. */
+.counts dd {
+  font-size: var(--wykko-font-3xl);
+  line-height: 1.15;
+}
+
+/* Events */
+.events {
+  display: grid;
+  gap: var(--wykko-space-3);
+  min-width: 0;
+}
+
+.eventHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--wykko-space-2) var(--wykko-space-4);
+}
+
+.eventHeading {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.eventHeading h2 {
+  margin: 0;
+  font-size: var(--wykko-font-xl);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hint {
+  composes: hint from "@/components/ui/patterns.module.css";
+}
+
+/* One bordered list with divided rows; each row is a single link */
+.eventList {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--wykko-border-default);
+  border-radius: var(--wykko-radius-lg);
+  background: var(--wykko-surface-card);
+  list-style: none;
+  overflow: hidden;
+}
+
+.eventList > li + li {
+  border-block-start: 1px solid var(--wykko-border-default);
+}
+
+.eventRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--wykko-space-2) var(--wykko-space-5);
+  min-height: 4rem;
+  padding: var(--wykko-space-3) var(--wykko-space-4);
+  color: var(--wykko-text-primary);
+  text-decoration: none;
+}
+
+.eventRow:hover {
+  background: var(--wykko-action-quiet-hover);
+}
+
+.eventRow:focus-visible {
+  outline: var(--wykko-focus-outline);
+  outline-offset: -2px;
+}
+
+.eventMain {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.eventName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.eventMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wykko-space-1) var(--wykko-space-3);
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-sm);
+}
+
+/* Each detail wraps as a whole, led by an icon that names what it is */
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wykko-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.metaItem svg,
+.statusLabel svg {
+  flex-shrink: 0;
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.metaItem[data-missing] {
+  color: var(--wykko-status-warning-foreground);
+  font-weight: 600;
+}
+
+/* Status column: one width for every row so chevrons line up */
+.status {
+  display: grid;
+  justify-items: end;
+  gap: var(--wykko-space-1);
+  inline-size: 9rem;
+}
+
+.statusLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wykko-space-1);
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.statusLabel[data-tone] {
+  font-weight: 600;
+}
+
+.statusLabel[data-tone="success"] {
+  color: var(--wykko-status-success-foreground);
+}
+
+.statusLabel[data-tone="warning"] {
+  color: var(--wykko-status-warning-foreground);
+}
+
+/* The number is what matters; the unit stays muted */
+.count {
+  color: var(--wykko-text-primary);
+  font-weight: 600;
+}
+
+.bar {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.25rem;
+  border-radius: var(--wykko-radius-full);
+  background: var(--wykko-border-default);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--wykko-text-link);
+}
+
+.bar[data-complete] > span {
+  background: var(--wykko-status-success-foreground);
+}
+
+.chevron {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--wykko-text-muted);
+}
+
+/* Phones: status drops under the details, chevron stays top-right */
+@media (max-width: 640px) {
+  .eventRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .chevron {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .status {
+    grid-column: 1 / -1;
+    justify-items: start;
+    inline-size: 100%;
+  }
+
+  /* No empty gap under the details while progress loads */
+  .status:empty {
+    display: none;
+  }
+}

@@ -20,7 +20,7 @@ export const currentAccountSchema = z.object({
 export type AccountRole = z.infer<typeof accountRoleSchema>;
 export type CurrentAccount = z.infer<typeof currentAccountSchema>;
 
-/** Choose the shared signed-in landing page. */
-export function landingPath() {
-  return "/overview";
+/** Choose the signed-in landing page for an account role. */
+export function landingPath(role: AccountRole) {
+  return role === "admin" ? "/overview" : "/myevents";
 }

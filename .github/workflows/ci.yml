@@ -53,3 +53,11 @@ jobs:
 
       - name: Test authentication and workspace routes in the browser
         run: pnpm exec playwright test
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

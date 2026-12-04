@@ -285,8 +285,12 @@ test("lays out event cards across screen sizes and supports keyboard actions", a
     judgeCount: 7,
   });
   await expect(creation).toHaveCount(0);
-  await expect(page).toHaveURL("/events/6?tournamentId=42");
-  await expect(page.getByRole("heading", { name: "Kata" })).toBeFocused();
+  await expect(page).toHaveURL(/\/events\?tournamentId=42$/);
+  await expect(page.getByText('Event "Kata" created.')).toBeVisible();
+  await expect(
+    page.getByRole("article", { name: "Kata", exact: true }),
+  ).toBeVisible();
+  await expect(createAction).toBeFocused();
 });
 
 test("manages an event and shows when its assignments are ready", async ({
@@ -546,11 +550,18 @@ test("manages an event and shows when its assignments are ready", async ({
   await expect(
     ringCard("Ring 3").getByText("Assigned", { exact: true }),
   ).toBeVisible();
+  const assignedEvent = (name: string) =>
+    ringCard(name).getByRole("definition").last();
+  await expect(assignedEvent("Ring 1")).toHaveText("-");
+  await expect(assignedEvent("Ring 2")).toHaveText("Sparring");
+  await expect(assignedEvent("Ring 3")).toHaveText(title);
+  // A finished event keeps its ring for the record but frees it for reuse.
   otherEvent.status = "FINISHED";
   await page.reload();
   await expect(
-    ringCard("Ring 2").getByText("Assigned", { exact: true }),
+    ringCard("Ring 2").getByText("Unassigned", { exact: true }),
   ).toBeVisible();
+  await expect(assignedEvent("Ring 2")).toHaveText("-");
 
   await page.goto("/events/12?tournamentId=42");
   const eventAlert = page.getByRole("main").getByRole("alert");

@@ -1,0 +1,190 @@
+/*
+ * A flat scoring sheet: competitors are divided rows inside the Score entry
+ * panel rather than cards of their own.
+ */
+.rows {
+  display: grid;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  gap: var(--wykko-space-3);
+  min-width: 0;
+  padding-block: var(--wykko-space-4);
+  border-block-start: 1px solid var(--wykko-border-default);
+  color: var(--wykko-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.row:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.row:last-child {
+  padding-block-end: 0;
+}
+
+/* Name and saved count */
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--wykko-space-1) var(--wykko-space-4);
+  min-width: 0;
+}
+
+.identity h3 {
+  margin: 0;
+  font-size: var(--wykko-font-base);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wykko-space-1);
+  color: var(--wykko-text-muted);
+  font-size: var(--wykko-font-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress[data-complete] {
+  color: var(--wykko-status-success-foreground);
+  font-weight: 600;
+}
+
+.progress svg {
+  flex-shrink: 0;
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.scores {
+  display: grid;
+  gap: var(--wykko-space-3);
+  min-width: 0;
+}
+
+/* Fixed-width judge fields that wrap instead of stretching */
+.judges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 4.75rem), 5.5rem));
+  gap: var(--wykko-space-2) var(--wykko-space-3);
+}
+
+.field {
+  min-width: 0;
+}
+
+.field label {
+  display: block;
+  margin-block-end: var(--wykko-space-1);
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.field[data-invalid] label {
+  color: var(--wykko-status-error-foreground);
+}
+
+.control {
+  position: relative;
+}
+
+.input {
+  height: 2.5rem;
+  padding-inline: var(--wykko-space-2);
+  font-size: var(--wykko-font-base);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.spinner {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--wykko-space-2);
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-block-start: -0.4375rem;
+  color: var(--wykko-text-muted);
+  animation: spin 0.8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+/* One summary per competitor, one line per judge in error */
+.errors {
+  display: grid;
+  gap: var(--wykko-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--wykko-status-error-foreground);
+  font-size: var(--wykko-font-sm);
+  line-height: 1.45;
+}
+
+.errors li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wykko-space-2);
+  min-width: 0;
+}
+
+.errors svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-block-start: 0.0625rem;
+}
+
+.errors p {
+  min-width: 0;
+  margin: 0;
+}
+
+.errorJudge {
+  font-weight: 600;
+}
+
+/* 44px touch targets */
+@media (pointer: coarse) {
+  .input {
+    height: 2.75rem;
+  }
+}
+
+/* Name column beside the judge fields */
+@media (min-width: 768px) {
+  .row {
+    grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+    gap: var(--wykko-space-6);
+    align-items: start;
+  }
+
+  .identity {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    /* Line the name up with the judge labels' baseline area */
+    padding-block-start: var(--wykko-space-1);
+  }
+}

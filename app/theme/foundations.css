@@ -1,7 +1,39 @@
-/* Shared effects; component-specific measurements stay in CSS Modules. */
+/* Shared scales and effects. CSS Modules use these instead of literal sizes. */
 :root,
 .dark {
   --radius: 0.625rem;
+
+  /* Spacing */
+  --wykko-space-1: 0.25rem;
+  --wykko-space-2: 0.5rem;
+  --wykko-space-3: 0.75rem;
+  --wykko-space-4: 1rem;
+  --wykko-space-5: 1.25rem;
+  --wykko-space-6: 1.5rem;
+  --wykko-space-8: 2rem;
+
+  /* Corner radii */
+  --wykko-radius-sm: 0.25rem;
+  --wykko-radius-md: var(--radius);
+  --wykko-radius-lg: 0.875rem;
+  --wykko-radius-xl: 1.25rem;
+  --wykko-radius-full: 999px;
+
+  /* Font sizes */
+  --wykko-font-2xs: 0.6875rem;
+  --wykko-font-xs: 0.75rem;
+  --wykko-font-sm: 0.8125rem;
+  --wykko-font-md: 0.875rem;
+  --wykko-font-base: 1rem;
+  --wykko-font-lg: 1.125rem;
+  --wykko-font-xl: 1.25rem;
+  --wykko-font-2xl: 1.5rem;
+  --wykko-font-3xl: 2rem;
+
+  /* Focus */
+  --wykko-focus-outline: 2px solid var(--wykko-control-focus-ring);
+
+  /* Effects */
   --wykko-overlay: color-mix(in srgb, var(--wykko-black) 60%, transparent);
   --wykko-photo-overlay: color-mix(
     in srgb,

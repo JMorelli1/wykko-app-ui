@@ -1,3 +1,6 @@
+import { createApiClient } from "@/lib/api/client";
+import { eventKeys } from "@/lib/events/queries";
+import { tournamentKeys } from "@/lib/tournaments/queries";
 import {
   queryOptions,
   useMutation,
@@ -7,9 +10,6 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { createCompetitorClient } from "./client";
-import { createApiClient } from "@/lib/api/client";
-import { tournamentKeys } from "@/lib/tournaments/queries";
-import { eventKeys } from "@/lib/events/queries";
 import { rosterSchema, type CompetitorInput } from "./types";
 
 export const competitorKeys = {

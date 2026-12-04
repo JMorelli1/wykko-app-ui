@@ -1,9 +1,9 @@
-import "server-only";
-import { headers } from "next/headers";
-import { connection } from "next/server";
-import { redirect } from "next/navigation";
-import { cache } from "react";
 import { fetchApi, getSessionCookie } from "@/lib/server/api";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { cache } from "react";
+import "server-only";
 import { currentAccountSchema, type CurrentAccount } from "./types";
 
 export type SessionResult =

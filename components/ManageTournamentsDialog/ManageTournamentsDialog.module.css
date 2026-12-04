@@ -1,0 +1,5 @@
+.hint {
+  margin: var(--wykko-space-2) 0 0;
+  color: var(--wykko-text-secondary);
+  font-size: var(--wykko-font-sm);
+}

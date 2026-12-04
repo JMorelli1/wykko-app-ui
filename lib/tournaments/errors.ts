@@ -1,7 +1,8 @@
 import { ApiError } from "@/lib/api/errors";
 import { authNotice, type AuthNotice } from "@/lib/auth/errors";
 
-export type TournamentAction = "list" | "open" | "save" | "close";
+export type TournamentAction =
+  "list" | "open" | "save" | "close" | "activate" | "export";
 
 /** True when the tournament could not be found (unknown id or a malformed one). */
 export function isNotFound(error: unknown): boolean {
@@ -42,6 +43,16 @@ export function tournamentNotice(
             ? error.serverMessage
             : "Post the results for every event before closing the tournament.",
       };
+    case "ACTIVE_TOURNAMENT_EXISTS":
+      return {
+        title: "Another tournament is already active.",
+        message: "Close the active tournament before activating another one.",
+      };
+    case "TOURNAMENT_NOT_CLOSED":
+      return {
+        title: "Results aren’t ready to export.",
+        message: "Close the tournament before exporting its results.",
+      };
     case "TOURNAMENT_CLOSED":
       return {
         title: "This tournament is closed.",
@@ -78,6 +89,20 @@ export function tournamentNotice(
           title: "Unable to close tournament.",
           message:
             "The tournament remains open. Check your connection and try again.",
+        };
+      }
+      if (action === "activate") {
+        return {
+          title: "Unable to activate tournament.",
+          message:
+            "The tournament is still in setup. Check your connection and try again.",
+        };
+      }
+      if (action === "export") {
+        return {
+          title: "Unable to export results.",
+          message:
+            "The download didn’t start. Check your connection and try again.",
         };
       }
       if (action === "save") {

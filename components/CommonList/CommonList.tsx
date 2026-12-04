@@ -1,30 +1,29 @@
+import { Button } from "@/components/ui/button";
 import { clsx } from "cn";
 import { EditIcon, XIcon } from "lucide-react";
 import { Children, useId } from "react";
-import { Button } from "../ui/button";
 import styles from "./CommonList.module.css";
 import { CommonListItemProps, CommonListProps } from "./CommonList.types";
 
 export function CommonList({
   children,
   totalTitle,
+  className,
   ...props
 }: CommonListProps) {
   const total = Children.toArray(children).length;
   return (
-    // <div className={styles.listWindow}>
     <>
       {totalTitle && (
-        <p className={styles.count}>
+        <p>
           <b>
             {totalTitle}: {total}
           </b>
         </p>
       )}
-      <ul className={styles.commonList} {...props}>
+      <ul {...props} className={clsx(styles.commonList, className)}>
         {children}
       </ul>
-      {/* </div> */}
     </>
   );
 }
@@ -37,22 +36,23 @@ export function CommonListItem({
   removeLabel = "Delete",
   removeDisabled,
   onEdit,
+  className,
   ...props
 }: CommonListItemProps) {
   const id = useId();
   return (
-    <li className={clsx(styles.item, props.className)} {...props}>
+    <li {...props} className={clsx(styles.item, className)}>
       {avatar && <div className={styles.avatarFrame}>{avatar}</div>}
       <div className={styles.textBlock}>
         <h1 id={`${id}-title`}>{title}</h1>
-        <h2>{subtitle}</h2>
+        {subtitle && <h2>{subtitle}</h2>}
       </div>
       <div className={styles.buttonBlock}>
         {onEdit && (
           <Button
-            className={styles.button}
             type="button"
             variant="outline"
+            size="icon-sm"
             aria-labelledby={`${id}-edit ${id}-title`}
             onClick={onEdit}
           >
@@ -64,9 +64,9 @@ export function CommonListItem({
         )}
         {onRemove && (
           <Button
-            className={styles.button}
             type="button"
             variant="destructive"
+            size="icon-sm"
             disabled={removeDisabled}
             aria-labelledby={`${id}-delete ${id}-title`}
             onClick={onRemove}

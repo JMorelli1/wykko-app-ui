@@ -1,61 +1,22 @@
 import { Alert } from "@/components/ui/alert";
-import Link from "next/link";
 import { Suspense } from "react";
-import { AssignedEventWorkspace } from "../_components/AssignedEventDetails";
+import { AssignedEventWorkspace } from "./_components/AssignedEventWorkspace";
 
 export const metadata = { title: "Event | RingReady" };
 
-type AssignedEventPageProps = {
-  params: Promise<{
-    eventId: string;
-  }>;
-  searchParams: Promise<{
-    tournamentId?: string | string[];
-  }>;
-};
-
 export default function AssignedEventPage({
   params,
-  searchParams,
-}: AssignedEventPageProps) {
+}: PageProps<"/myevents/[eventId]">) {
   return (
     <Suspense fallback={<Alert tone="loading" message="Loading event…" />}>
-      <AssignedEventContent params={params} searchParams={searchParams} />
+      <AssignedEventContent params={params} />
     </Suspense>
   );
 }
 
 async function AssignedEventContent({
   params,
-  searchParams,
-}: AssignedEventPageProps) {
+}: Pick<PageProps<"/myevents/[eventId]">, "params">) {
   const { eventId } = await params;
-  const { tournamentId } = await searchParams;
-
-  if (typeof tournamentId !== "string" || !tournamentId) {
-    return (
-      <Alert
-        title="Invalid tournament link."
-        action={<Link href="/myevents">Choose a tournament</Link>}
-      />
-    );
-  }
-
-  const parsedTournamentId = Number(tournamentId);
-
-  if (!Number.isSafeInteger(parsedTournamentId) || parsedTournamentId <= 0) {
-    return (
-      <Alert
-        title="Invalid tournament link."
-        action={<Link href="/myevents">Choose a tournament</Link>}
-      />
-    );
-  }
-
-  return (
-    <AssignedEventWorkspace
-      tournamentId={parsedTournamentId}
-      routeId={eventId}
-    />
-  );
+  return <AssignedEventWorkspace eventId={eventId} />;
 }

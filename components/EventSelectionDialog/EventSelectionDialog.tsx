@@ -5,14 +5,14 @@ import {
 import {
   SelectionList,
   type SelectionOption,
-} from "@/components/SelectionList/SelectionList";
-import { useState, type ReactNode } from "react";
+} from "@/components/SelectionList";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormLayout } from "@/components/ui/form-layout";
+import { eventNotice } from "@/lib/events/notice";
 import { useForm } from "@/lib/forms/useForm";
 import { redirectIfSignedOut } from "@/lib/tournaments/errors";
-import { eventNotice } from "@/lib/events/notice";
+import { useState, type ReactNode } from "react";
 
 type SaveResult = {
   remaining: number[];
@@ -23,6 +23,7 @@ type SaveResult = {
 export function EventSelectionDialog({
   title,
   saveLabel = title,
+  cancelLabel = "Cancel",
   eventName,
   label,
   options,
@@ -42,6 +43,7 @@ export function EventSelectionDialog({
 }: DialogControls & {
   title: string;
   saveLabel?: string;
+  cancelLabel?: string;
   eventName: string;
   label: string;
   options: SelectionOption<number>[];
@@ -200,7 +202,7 @@ export function EventSelectionDialog({
             : []),
           {
             id: "cancel",
-            label: "Cancel",
+            label: cancelLabel,
             kind: "button",
             variant: "outline",
             onClick: onClose,

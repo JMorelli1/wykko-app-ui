@@ -9,5 +9,5 @@ Create one named component per mode and give it one `DialogConfig`. Keep the rou
 - Close, Cancel, Escape, and backdrop clicks can dismiss an idle dialog. Base UI manages focus. Supply `finalFocus` when replacing modes or deleting the trigger requires choosing a different focus target.
 
 [selector]: ../../app/(protected)/(admin)/competitors/_components/CompetitorDialog.tsx
-[forms]: ../../app/(protected)/(admin)/competitors/_components/CompetitorFormDialogs.tsx
-[details]: ../../app/(protected)/(admin)/competitors/_components/CompetitorDetailsDialogs.tsx
+[forms]: ../../app/(protected)/(admin)/competitors/_components/CompetitorDialogVariants.tsx
+[details]: ../../app/(protected)/(admin)/competitors/_components/CompetitorDialogVariants.tsx
