@@ -1,6 +1,6 @@
 import type { FieldIssue } from "@/lib/api/errors";
 import { formatOffset, zonedWallTimeToInstant } from "./datetime";
-import type { CreateTournamentRequest } from "./types";
+import type { CreateTournamentRequest, PatchTournamentRequest } from "./types";
 
 export const MAX_TEXT_LENGTH = 255;
 
@@ -134,4 +134,32 @@ export function validateTournamentForm(
 
   if (Object.keys(errors).length > 0 || !startTimestamp) return { errors };
   return { errors, request: { name, venue, startTimestamp } };
+}
+
+/** True when any field differs from where the form started. */
+export function tournamentFormChanged(
+  initial: TournamentFormValues,
+  values: TournamentFormValues,
+): boolean {
+  return FORM_FIELD_ORDER.some((field) => values[field] !== initial[field]);
+}
+
+/**
+ * The PATCH body for an edit: only the fields that changed. The start is sent when the date or the
+ * time changed, since together they name it.
+ */
+export function changedTournamentFields(
+  initial: TournamentFormValues,
+  values: TournamentFormValues,
+  request: CreateTournamentRequest,
+): PatchTournamentRequest {
+  const changes: PatchTournamentRequest = {};
+  if (request.name !== initial.name.trim()) changes.name = request.name;
+  if (request.venue !== initial.venue.trim()) changes.venue = request.venue;
+  if (
+    values.date.trim() !== initial.date.trim() ||
+    values.time.trim() !== initial.time.trim()
+  )
+    changes.startTimestamp = request.startTimestamp;
+  return changes;
 }

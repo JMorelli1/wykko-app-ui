@@ -5,6 +5,7 @@ import {
   tournamentListSchema,
   tournamentSchema,
   type CreateTournamentRequest,
+  type PatchTournamentRequest,
   type RingInput,
 } from "./types";
 
@@ -43,6 +44,12 @@ export function createTournamentClient() {
       api.empty(`${base}/${id}/rings/${ringId}`, { method: "DELETE" }),
     create: (input: CreateTournamentRequest) =>
       api.request(base, tournamentSchema, { method: "POST", json: input }),
+    edit: (id: number, input: PatchTournamentRequest) =>
+      api.request(
+        `${base}/${encodeURIComponent(String(id))}`,
+        tournamentSchema.refine((tournament) => tournament.tournamentId === id),
+        { method: "PATCH", json: input },
+      ),
     activate: (id: number) =>
       api.request(
         `${base}/${encodeURIComponent(String(id))}/activate`,

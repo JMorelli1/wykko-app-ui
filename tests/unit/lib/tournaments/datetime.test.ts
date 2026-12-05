@@ -1,11 +1,14 @@
 import {
   formatOffset,
   formatStart,
+  instantToZonedDateTime,
   timeZoneLabel,
   zonedWallTimeToInstant,
 } from "@/lib/tournaments/datetime";
 import {
+  changedTournamentFields,
   selectedInstantMs,
+  tournamentFormChanged,
   validateTournamentForm,
 } from "@/lib/tournaments/form";
 import { tournamentSchema } from "@/lib/tournaments/types";
@@ -303,5 +306,65 @@ describe("API response shape", () => {
     { tournamentId: 7, name: "A", startTimestamp: "2026-09-12T15:00:00Z" },
   ])("rejects a malformed tournament %j", (body) => {
     expect(tournamentSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("instantToZonedDateTime", () => {
+  test.each([
+    ["2026-09-12T15:00:00Z", "America/Chicago", "2026-09-12", "10:00"],
+    ["2026-01-12T15:00:00Z", "America/Chicago", "2026-01-12", "09:00"],
+    ["2026-09-12T15:00:00Z", "Asia/Kolkata", "2026-09-12", "20:30"],
+    ["2026-09-12T23:30:00Z", "Asia/Tokyo", "2026-09-13", "08:30"],
+    ["2026-09-12T00:05:00Z", "UTC", "2026-09-12", "00:05"],
+  ])("%s in %s shows %s %s", (iso, zone, date, time) => {
+    expect(instantToZonedDateTime(iso, zone)).toEqual({ date, time });
+  });
+
+  test("round-trips through the form back to the same instant", () => {
+    const iso = "2026-11-01T06:30:00Z"; // 01:30 CDT, before the fall-back repeat
+    const values = instantToZonedDateTime(iso, "America/Chicago");
+    const { request } = form(values.date, values.time, "America/Chicago");
+    expect(Date.parse(request!.startTimestamp)).toBe(Date.parse(iso));
+  });
+});
+
+describe("changedTournamentFields", () => {
+  const initial = {
+    name: "Sunshine Classic",
+    venue: "Jinks Middle School",
+    date: "2026-09-12",
+    time: "10:00",
+  };
+  const patch = (values: typeof initial) =>
+    changedTournamentFields(
+      initial,
+      values,
+      validateTournamentForm(values, "America/Chicago").request!,
+    );
+
+  test("sends nothing when nothing changed, ignoring added whitespace", () => {
+    expect(patch(initial)).toEqual({});
+    expect(patch({ ...initial, name: " Sunshine Classic  " })).toEqual({});
+  });
+
+  test("sends only the trimmed name or venue that changed", () => {
+    expect(patch({ ...initial, name: " Fall Classic " })).toEqual({
+      name: "Fall Classic",
+    });
+    expect(patch({ ...initial, venue: "Gym" })).toEqual({ venue: "Gym" });
+  });
+
+  test.each([
+    [{ date: "2026-09-13" }, "2026-09-13T10:00:00-05:00"],
+    [{ time: "11:15" }, "2026-09-12T11:15:00-05:00"],
+  ])("sends the start when %j changed", (change, startTimestamp) => {
+    expect(patch({ ...initial, ...change })).toEqual({ startTimestamp });
+  });
+
+  test("tournamentFormChanged notices any edit", () => {
+    expect(tournamentFormChanged(initial, initial)).toBe(false);
+    expect(tournamentFormChanged(initial, { ...initial, time: "10:01" })).toBe(
+      true,
+    );
   });
 });

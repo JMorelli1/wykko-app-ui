@@ -57,10 +57,12 @@ export function SelectedTournamentOverview({
   const timeZone = useBrowserTimeZone();
   const [closing, setClosing] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(false);
   const router = useRouter();
   const params = useSearchParams();
   const closeButton = useRef<HTMLButtonElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const closeHintId = useId();
 
@@ -101,7 +103,11 @@ export function SelectedTournamentOverview({
             </div>
           ) : (
             <div className={styles.headerActions}>
-              <Button type="button" variant="outline" disabled>
+              <Button
+                ref={editButton}
+                type="button"
+                onClick={() => setEditing(true)}
+              >
                 Edit Tournament
               </Button>
               <Button
@@ -158,6 +164,15 @@ export function SelectedTournamentOverview({
               scroll: false,
             })
           }
+        />
+      )}
+
+      {editing && !closed && (
+        <TournamentCreationDialog
+          tournament={tournament}
+          onClose={() => setEditing(false)}
+          onSaved={() => setEditing(false)}
+          finalFocus={editButton}
         />
       )}
 

@@ -395,15 +395,26 @@ createServer(async (request, response) => {
       collection === "results" &&
       rest.length === 1 &&
       rest[0] === "export";
+    const isEdit =
+      request.method === "PATCH" &&
+      tournamentRoute === "item" &&
+      collection === undefined;
     const isRingWrite =
       collection === "rings" &&
       ((request.method === "POST" && rest.length === 0) ||
         (["PATCH", "DELETE"].includes(request.method) && rest.length === 1));
-    if (!isRead && !isCreate && !isClose && !isActivate && !isRingWrite)
+    if (
+      !isRead &&
+      !isCreate &&
+      !isEdit &&
+      !isClose &&
+      !isActivate &&
+      !isRingWrite
+    )
       return fail(response, 403, "FORBIDDEN");
     // Like the live security chain: CSRF for writes, then sign-in, then permission.
     if (
-      (isCreate || isClose || isActivate || isRingWrite) &&
+      (isCreate || isEdit || isClose || isActivate || isRingWrite) &&
       (!session ||
         request.headers["x-csrf-token"]?.split(":")[0] !== session.csrf)
     )
@@ -560,6 +571,54 @@ createServer(async (request, response) => {
       return fail(response, 400, "INVALID_ID");
     const found = tournaments.find((t) => t.id === Number(idText));
     if (!found) return fail(response, 404, "TOURNAMENT_NOT_FOUND");
+    if (isEdit) {
+      // Like the live API: only the fields sent change, and each one sent must be valid.
+      let input;
+      try {
+        input = JSON.parse(body);
+      } catch {
+        return fail(response, 400, "INVALID_INPUT");
+      }
+      const fields = [];
+      for (const key of ["name", "venue"]) {
+        const value = input?.[key];
+        if (value == null) continue;
+        if (typeof value !== "string" || value.trim() === "")
+          fields.push({
+            field: key,
+            message: `Tournament ${key} must not be blank`,
+          });
+        else if (value.length > 255)
+          fields.push({
+            field: key,
+            message: `Tournament ${key} must be at most 255 characters`,
+          });
+      }
+      const startMs =
+        input?.startTimestamp == null || input.startTimestamp === ""
+          ? undefined
+          : parseStart(input.startTimestamp);
+      if (input?.startTimestamp && startMs === undefined)
+        fields.push({
+          field: "startTimestamp",
+          message:
+            "startTimestamp must be a valid ISO-8601 date-time with an explicit offset, e.g. 2026-09-12T10:00:00-05:00 or 2026-09-12T15:00:00Z",
+        });
+      if (fields.length)
+        return json(response, 400, {
+          code: "INVALID_INPUT",
+          message: "One or more tournament fields are invalid",
+          fields,
+        });
+      if (failNextTournamentSave) {
+        failNextTournamentSave = false;
+        return fail(response, 500, "TOURNAMENT_SAVE_FAILED");
+      }
+      if (typeof input?.name === "string") found.name = input.name.trim();
+      if (typeof input?.venue === "string") found.venue = input.venue.trim();
+      if (startMs !== undefined) found.startMs = startMs;
+      return json(response, 200, publicTournament(found));
+    }
     if (isClose) {
       found.status = "CLOSED";
       return json(response, 200, publicTournament(found));

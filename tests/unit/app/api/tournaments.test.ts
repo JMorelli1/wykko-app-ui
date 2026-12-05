@@ -18,7 +18,10 @@ import {
   POST as createRing,
   GET as getRings,
 } from "@/app/api/tournaments/[id]/rings/route";
-import { GET as getOne } from "@/app/api/tournaments/[id]/route";
+import {
+  GET as getOne,
+  PATCH as patchTournament,
+} from "@/app/api/tournaments/[id]/route";
 import { GET, POST } from "@/app/api/tournaments/route";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
@@ -549,6 +552,51 @@ test("rejects an invalid tournament id on close before calling the API", async (
   const response = await closeTournament(
     new Request("http://localhost:3000/api/tournaments/bad/close", {
       method: "POST",
+    }),
+    { params: Promise.resolve({ id: "bad" }) },
+  );
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ code: "INVALID_ID" });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test("forwards a tournament edit with its exact body and CSRF token", async () => {
+  const body = '{"name":"Renamed"}';
+  const saved = {
+    tournamentId: 7,
+    name: "Renamed",
+    venue: "B",
+    startTimestamp: "2026-09-12T15:00:00Z",
+  };
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json(saved));
+  vi.stubGlobal("fetch", fetch);
+
+  const response = await patchTournament(
+    new Request("http://localhost:3000/api/tournaments/7", {
+      method: "PATCH",
+      headers: forwardedHeaders,
+      body,
+    }),
+    { params: Promise.resolve({ id: "7" }) },
+  );
+
+  const [url, options] = fetch.mock.calls[0];
+  expect(url.toString()).toBe("http://localhost:8000/tournaments/7");
+  expect(options.method).toBe("PATCH");
+  expect(options.body).toBe(body);
+  expect(options.headers.get("x-csrf-token")).toBe("masked");
+  expect(options.headers.get("cookie")).toBe("SESSION=abc");
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(saved);
+});
+
+test("rejects an invalid tournament id on edit before calling the API", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const response = await patchTournament(
+    new Request("http://localhost:3000/api/tournaments/bad", {
+      method: "PATCH",
+      body: "{}",
     }),
     { params: Promise.resolve({ id: "bad" }) },
   );

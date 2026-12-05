@@ -10,6 +10,7 @@
   min-height: 4rem;
   padding: var(--wykko-space-2) var(--wykko-space-6);
   border-block-end: 1px solid var(--wykko-border-default);
+  background: var(--wykko-nav-background);
 }
 
 .brand {

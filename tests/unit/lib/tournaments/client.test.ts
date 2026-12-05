@@ -386,3 +386,35 @@ test("reports the API's conflict when another tournament is already active", asy
     status: 409,
   });
 });
+
+test("edits by sending only the given fields with PATCH", async () => {
+  const edited = { ...saved, name: "Renamed" };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(csrf())
+    .mockResolvedValueOnce(Response.json(edited));
+  vi.stubGlobal("fetch", fetch);
+  await expect(
+    createTournamentClient().edit(7, { name: "Renamed" }),
+  ).resolves.toEqual(edited);
+  const [url, options] = fetch.mock.calls[1];
+  expect(url).toBe("/api/tournaments/7");
+  expect(options).toMatchObject({
+    method: "PATCH",
+    headers: { "X-CSRF-TOKEN": "masked-token" },
+  });
+  expect(JSON.parse(options.body)).toEqual({ name: "Renamed" });
+});
+
+test("rejects an edit response for a different tournament", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(csrf())
+      .mockResolvedValueOnce(Response.json({ ...saved, tournamentId: 8 })),
+  );
+  await expect(
+    createTournamentClient().edit(7, { name: "Renamed" }),
+  ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+});

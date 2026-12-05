@@ -2,22 +2,30 @@ import { FormField } from "@/components/ui/form-field";
 import { FormHint, FormLayout } from "@/components/ui/form-layout";
 import { ApiError } from "@/lib/api/errors";
 import type { AuthNotice } from "@/lib/auth/errors";
-import { timeZoneLabel } from "@/lib/tournaments/datetime";
+import {
+  instantToZonedDateTime,
+  timeZoneLabel,
+} from "@/lib/tournaments/datetime";
 import {
   redirectIfSignedOut,
   tournamentNotice,
 } from "@/lib/tournaments/errors";
 import {
+  changedTournamentFields,
   FORM_FIELD_ORDER,
   MAX_TEXT_LENGTH,
   selectedInstantMs,
   tournamentApiFieldErrors,
+  tournamentFormChanged,
   validateTournamentForm,
   type TournamentFormErrors,
   type TournamentFormField,
   type TournamentFormValues,
 } from "@/lib/tournaments/form";
-import { useCreateTournament } from "@/lib/tournaments/queries";
+import {
+  useCreateTournament,
+  useEditTournament,
+} from "@/lib/tournaments/queries";
 import type { Tournament } from "@/lib/tournaments/types";
 import { useBrowserTimeZone } from "@/lib/tournaments/use-browser-time-zone";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -29,19 +37,31 @@ const fields = {
   time: { label: "Start Time", type: "time" },
 };
 
+function initialFormValues(
+  tournament: Tournament | undefined,
+  zone: string,
+): TournamentFormValues {
+  if (!tournament) return { name: "", venue: "", date: "", time: "" };
+  return {
+    name: tournament.name,
+    venue: tournament.venue,
+    ...instantToZonedDateTime(tournament.startTimestamp, zone),
+  };
+}
+
+/** Creates a tournament, or edits the one given by sending only the fields that changed. */
 export function useTournamentCreationForm(
-  onCreated: (tournament: Tournament) => void,
+  onSaved: (tournament: Tournament) => void,
+  tournament?: Tournament,
 ) {
   const id = useId();
   const zone = useBrowserTimeZone() ?? "UTC";
   const creation = useCreateTournament();
+  const edit = useEditTournament();
+  const mutation = tournament ? edit : creation;
   const submitting = useRef(false);
-  const [values, setValues] = useState<TournamentFormValues>({
-    name: "",
-    venue: "",
-    date: "",
-    time: "",
-  });
+  const [initial] = useState(() => initialFormValues(tournament, zone));
+  const [values, setValues] = useState<TournamentFormValues>(initial);
   const [errors, setErrors] = useState<TournamentFormErrors>({});
   const [notice, setNotice] = useState<AuthNotice>();
 
@@ -65,10 +85,24 @@ export function useTournamentCreationForm(
       return;
     }
 
+    const changes =
+      tournament && changedTournamentFields(initial, values, request);
+    // Only whitespace changed, so there is nothing to send.
+    if (tournament && changes && Object.keys(changes).length === 0) {
+      onSaved(tournament);
+      return;
+    }
+
     submitting.current = true;
     let saved;
     try {
-      saved = await creation.mutateAsync(request);
+      saved =
+        tournament && changes
+          ? await edit.mutateAsync({
+              id: tournament.tournamentId,
+              input: changes,
+            })
+          : await creation.mutateAsync(request);
     } catch (error) {
       submitting.current = false;
       if (redirectIfSignedOut(error)) return;
@@ -77,7 +111,7 @@ export function useTournamentCreationForm(
       setNotice(tournamentNotice(error, "save"));
       return;
     }
-    onCreated(saved);
+    onSaved(saved);
   }
 
   return {
@@ -85,7 +119,8 @@ export function useTournamentCreationForm(
     values,
     errors,
     notice,
-    saving: creation.isPending || creation.isSuccess,
+    saving: mutation.isPending || mutation.isSuccess,
+    dirty: tournamentFormChanged(initial, values),
     zoneLabel: timeZoneLabel(zone, selectedInstantMs(values, zone)),
     change,
     submit,
