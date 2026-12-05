@@ -11,6 +11,7 @@ import { createTournamentClient } from "./client";
 import { downloadTournamentResults } from "./export";
 import type {
   CreateTournamentRequest,
+  PatchTournamentRequest,
   Ring,
   RingInput,
   Tournament,
@@ -132,6 +133,21 @@ async function storeTournament(
   void client.invalidateQueries({
     queryKey: tournamentKeys.list,
     exact: true,
+  });
+}
+
+export function useEditTournament() {
+  const client = useQueryClient();
+  const [api] = useState(createTournamentClient);
+  return useMutation({
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: number;
+      input: PatchTournamentRequest;
+    }) => api.edit(id, input),
+    onSuccess: (saved) => storeTournament(client, saved),
   });
 }
 

@@ -88,6 +88,24 @@ export function zonedWallTimeToInstant(
     .sort((a, b) => a.ms - b.ms)[0];
 }
 
+/** The wall-clock date (yyyy-mm-dd) and time (HH:mm) an instant shows in a zone, for date and time inputs. */
+export function instantToZonedDateTime(
+  isoTimestamp: string,
+  timeZone: string,
+): { date: string; time: string } {
+  const wall: Record<string, string> = {};
+  for (const part of wallClockFormatter(timeZone).formatToParts(
+    Date.parse(isoTimestamp),
+  )) {
+    if (part.type !== "literal") wall[part.type] = part.value;
+  }
+  const pad = (value: string, width = 2) => value.padStart(width, "0");
+  return {
+    date: `${pad(wall.year, 4)}-${pad(wall.month)}-${pad(wall.day)}`,
+    time: `${pad(wall.hour)}:${pad(wall.minute)}`,
+  };
+}
+
 /** "+05:30", "-05:00", "+00:00" */
 export function formatOffset(offsetMinutes: number): string {
   const sign = offsetMinutes < 0 ? "-" : "+";

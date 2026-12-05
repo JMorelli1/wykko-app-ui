@@ -240,6 +240,73 @@ test("invalid entries are explained, and a failed save keeps them and can be ret
   ).toBeVisible();
 });
 
+test("an administrator edits a tournament's details and they survive a reload", async ({
+  page,
+  request,
+}) => {
+  await signIn(page);
+  await openCreationDialog(page);
+  await fillTournament(page);
+  await saveButton(page).click();
+  await expect(page).toHaveURL(savedOverview);
+
+  const editButton = page.getByRole("button", {
+    name: "Edit Tournament",
+    exact: true,
+  });
+  await editButton.click();
+  const dialog = page.getByRole("dialog", { name: "Edit tournament" });
+  await expect(dialog.getByLabel("Start Date", { exact: true })).toHaveValue(
+    "2026-09-12",
+  );
+  await expect(dialog.getByLabel("Start Time", { exact: true })).toHaveValue(
+    "10:00",
+  );
+  const save = dialog.getByRole("button", { name: "Save Changes" });
+  await expect(save).toBeDisabled();
+
+  await dialog
+    .getByLabel("Tournament Name", { exact: true })
+    .fill("Sunshine Fall Classic");
+  await dialog.getByLabel("Venue", { exact: true }).fill("Jinks Gym");
+  await dialog.getByLabel("Start Date", { exact: true }).fill("2026-09-13");
+  await dialog.getByLabel("Start Time", { exact: true }).fill("09:30");
+
+  // A failed save keeps the entries so it can be retried.
+  await failNextSave(request);
+  await save.click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "The tournament wasn’t saved.",
+  );
+  await expect(dialog.getByLabel("Venue", { exact: true })).toHaveValue(
+    "Jinks Gym",
+  );
+
+  await save.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(editButton).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: "Sunshine Fall Classic", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Jinks Gym")).toBeVisible();
+  await expect(page.getByText(/September 13, 2026/)).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Sunshine Fall Classic", exact: true }),
+  ).toBeVisible();
+  const stored = await (await page.request.get("/api/tournaments")).json();
+  expect(stored).toEqual([
+    {
+      tournamentId: expect.any(Number),
+      name: "Sunshine Fall Classic",
+      venue: "Jinks Gym",
+      // 09:30 at -05:00
+      startTimestamp: "2026-09-13T14:30:00Z",
+    },
+  ]);
+});
+
 test("a connection failure while saving keeps the entries and does not report success", async ({
   page,
 }) => {

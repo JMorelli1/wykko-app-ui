@@ -42,3 +42,6 @@ export interface CreateTournamentRequest {
   venue: string;
   startTimestamp: string;
 }
+
+/** Only the fields being changed; the API leaves the others as they are. */
+export type PatchTournamentRequest = Partial<CreateTournamentRequest>;
